@@ -14,7 +14,8 @@ const {
   setGuildFeature,
   getGuildFeature,
   toggleAutoRole,
-  getAutoRoles
+  getAutoRoles,
+  updateSuggestionStatus
 } = require('../utils/database');
 const { createPanel, createTicketChannel } = require('../utils/ticket');
 const config = require('../config');
@@ -340,6 +341,7 @@ module.exports = {
           );
 
           await msg.edit({ embeds: [embed], components: [] });
+          updateSuggestionStatus(messageId, action === 'approve' ? 'approved' : 'rejected');
 
           await interaction.reply({
             embeds: [baseEmbed({
