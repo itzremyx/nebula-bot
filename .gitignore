@@ -1,0 +1,29 @@
+# Dépendances
+node_modules/
+
+# Logs
+logs/
+*.log
+
+# Base de données SQLite (créée automatiquement)
+data/*.sqlite
+data/*.sqlite-journal
+
+# Fichiers locaux (non versionnés)
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build / cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
