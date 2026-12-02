@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
 
 const FAITS = [
   'Il y a plus d\'étoiles dans l\'Univers observable que de grains de sable sur Terre.',

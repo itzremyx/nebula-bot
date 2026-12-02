@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
 const { version } = require('discord.js');
-const config = require('../../../config');
+const config = require('../../config');
 
 function formatUptime(seconds) {
   const h = Math.floor(seconds / 3600);

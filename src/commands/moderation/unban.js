@@ -1,9 +1,9 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../../utils/embeds');
-const { mod } = require('../../../utils/logger');
-const { sendLog } = require('../../../utils/modlog');
-const { recordModAction } = require('../../../utils/database');
-const config = require('../../../config');
+const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { mod } = require('../../utils/logger');
+const { sendLog } = require('../../utils/modlog');
+const { recordModAction } = require('../../utils/database');
+const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
@@ -23,7 +23,7 @@ module.exports = {
     .addStringOption(option =>
       option.setName('raison').setDescription('Raison du déban')),
   async execute(interaction) {
-    if (!interaction.memberPermissions.has('BanMembers')) return noPermission(interaction);
+    if (!interaction.memberPermissions?.has('BanMembers')) return noPermission(interaction);
 
     const userId = interaction.options.getString('id');
     const reason = interaction.options.getString('raison') ?? 'Aucune raison fournie';

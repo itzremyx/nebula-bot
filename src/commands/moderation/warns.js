@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
-const { getWarns } = require('../../../utils/database');
-const { config: _config } = require('../../../config');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { getWarns } = require('../../utils/database');
+const { config: _config } = require('../../config');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -10,7 +10,7 @@ module.exports = {
     .addUserOption(option =>
       option.setName('membre').setDescription('Le membre dont voir les avertissements').setRequired(true)),
   async execute(interaction) {
-    if (!interaction.memberPermissions.has('ModerateMembers')) {
+    if (!interaction.memberPermissions?.has('ModerateMembers')) {
       return interaction.reply({
         embeds: [baseEmbed({ color: _config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission d\'utiliser cette commande.` })],
         ephemeral: true

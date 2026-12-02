@@ -1,9 +1,9 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
-const { mod } = require('../../../utils/logger');
-const { sendLog } = require('../../../utils/modlog');
-const { recordModAction } = require('../../../utils/database');
-const config = require('../../../config');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { mod } = require('../../utils/logger');
+const { sendLog } = require('../../utils/modlog');
+const { recordModAction } = require('../../utils/database');
+const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
@@ -26,7 +26,7 @@ module.exports = {
       option.setName('membre')
         .setDescription('N\'effacer que les messages de ce membre')),
   async execute(interaction) {
-    if (!interaction.memberPermissions.has('ManageMessages')) return noPermission(interaction);
+    if (!interaction.memberPermissions?.has('ManageMessages')) return noPermission(interaction);
 
     const amount = interaction.options.getInteger('nombre');
     const target = interaction.options.getUser('membre');

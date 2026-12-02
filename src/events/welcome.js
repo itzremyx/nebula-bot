@@ -1,6 +1,5 @@
-const { EmbedBuilder } = require('discord.js');
 const { getWelcomeChannel } = require('../utils/database');
-const { baseEmbed, EMOJIS } = require('../utils/embeds');
+const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../utils/embeds');
 
 module.exports = {
   name: 'guildMemberAdd',
@@ -13,19 +12,31 @@ module.exports = {
       if (!channel || !channel.isTextBased()) return;
 
       const embed = baseEmbed({
-        title: `${EMOJIS.star} Nouveau membre dans la galaxie !`,
-        description: `Bienvenue ${member} sur **${member.guild.name}** ! 🎉\nNous sommes maintenant **${member.guild.memberCount}** membres.`,
+        color: THEME.accent,
+        author: {
+          name: `Nebula • ${member.guild.name}`,
+          iconURL: member.guild.iconURL({ dynamic: true, size: 128 })
+        },
+        title: `${EMOJIS.sparkle}  Une nouvelle étoile rejoint la galaxie`,
+        description: [
+          `${EMOJIS.wave} Bienvenue ${member} !`,
+          '',
+          `Tu es le **${member.guild.memberCount}ᵉ** membre de **${member.guild.name}**.`,
+          '',
+          DIVIDER,
+          `${EMOJIS.planet} N'hésite pas à lire les règles et à te présenter.`,
+          `${EMOJIS.rocket} Que ton aventure commence sous les étoiles !`
+        ].join('\n'),
         fields: [
-          { name: '👤 Compte créé', value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
-          { name: '📍 ID', value: `\`${member.user.id}\``, inline: true },
-          { name: '🤖 Bot', value: member.user.bot ? 'Oui' : 'Non', inline: true }
+          { name: `${EMOJIS.calendar} Compte créé`, value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
+          { name: `${EMOJIS.moon} Membre n°`, value: `\`${member.guild.memberCount}\``, inline: true },
+          { name: `${EMOJIS.star} Membre depuis`, value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
         ],
-        thumbnail: member.user.displayAvatarURL({ dynamic: true }),
-        footerText: 'Nebula • Bienvenue dans la galaxie'
+        thumbnail: member.user.displayAvatarURL({ dynamic: true, size: 512 }),
+        footerText: 'Bienvenue dans la galaxie'
       });
 
       await channel.send({ content: `<@${member.user.id}>`, embeds: [embed] });
-
     } catch (err) {
       console.error('[welcome] Erreur lors de l\'envoi du message de bienvenue :', err.message);
     }

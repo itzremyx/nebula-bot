@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
 
 const FAITS = [
   'Les nébuleuses sont des nurseries cosmiques où naissent les étoiles.',

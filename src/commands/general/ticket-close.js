@@ -1,9 +1,9 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
-const { mod } = require('../../../utils/logger');
-const { sendLog } = require('../../../utils/modlog');
-const { closeTicket } = require('../../../utils/database');
-const config = require('../../../config');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { mod } = require('../../utils/logger');
+const { sendLog } = require('../../utils/modlog');
+const { closeTicket } = require('../../utils/database');
+const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
@@ -18,7 +18,7 @@ module.exports = {
     .setDescription('Ferme le ticket actuel.'),
   async execute(interaction) {
     const channel = interaction.channel;
-    const ticket = require('../../../utils/database').getTicket(channel.id);
+    const ticket = require('../../utils/database').getTicket(channel.id);
 
     if (!ticket) {
       return interaction.reply({
@@ -27,8 +27,8 @@ module.exports = {
       });
     }
 
-    const isStaff = interaction.member.permissions.has('ManageChannels') ||
-      interaction.member.roles.cache.some(r => r.name.toLowerCase().includes('staff') ||
+    const isStaff = interaction.memberPermissions?.has('ManageChannels') ||
+      interaction.member?.roles.cache.some(r => r.name.toLowerCase().includes('staff') ||
                                                r.name.toLowerCase().includes('mod'));
 
     if (!isStaff && ticket.userId !== interaction.user.id) {

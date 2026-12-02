@@ -1,9 +1,9 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../../utils/embeds');
-const { mod } = require('../../../utils/logger');
-const { sendLog } = require('../../../utils/modlog');
-const { addWarn, recordModAction } = require('../../../utils/database');
-const config = require('../../../config');
+const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { mod } = require('../../utils/logger');
+const { sendLog } = require('../../utils/modlog');
+const { addWarn, recordModAction } = require('../../utils/database');
+const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
@@ -28,7 +28,7 @@ module.exports = {
     .addStringOption(option =>
       option.setName('raison').setDescription('Raison de l\'avertissement').setRequired(true)),
   async execute(interaction) {
-    if (!interaction.memberPermissions.has('ModerateMembers')) return noPermission(interaction);
+    if (!interaction.memberPermissions?.has('ModerateMembers')) return noPermission(interaction);
 
     const target = interaction.options.getUser('membre');
     const reason = interaction.options.getString('raison');
@@ -58,7 +58,7 @@ module.exports = {
       // MP fermé ou bot bloqué : on ignore
     }
 
-    const warns = require('../../../utils/database').getWarns(interaction.guildId, target.id);
+    const warns = require('../../utils/database').getWarns(interaction.guildId, target.id);
 
     await interaction.reply({
       embeds: [baseEmbed({

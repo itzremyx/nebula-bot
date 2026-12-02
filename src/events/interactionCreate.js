@@ -1,13 +1,11 @@
 const {
-  StringSelectMenuBuilder,
+  EmbedBuilder,
   ActionRowBuilder,
   ChannelSelectMenuBuilder,
   ChannelType,
-  RoleSelectMenuBuilder,
-  ButtonBuilder,
-  ButtonStyle
+  RoleSelectMenuBuilder
 } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../utils/embeds');
 const {
   setGuildSetting,
   getGuildSetting,
@@ -17,15 +15,22 @@ const {
   getGuildFeature,
   toggleAutoRole,
   getAutoRoles
-} = require('../../utils/database');
-const { createPanel, createTicketChannel } = require('../../utils/ticket');
-const config = require('../../config');
+} = require('../utils/database');
+const { createPanel, createTicketChannel } = require('../utils/ticket');
+const config = require('../config');
 
 function noPermission(interaction) {
   return interaction.reply({
     embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu dois être administrateur pour configurer le bot.` })],
     ephemeral: true
   });
+}
+
+const ON = `${EMOJIS.success} Activé`;
+const OFF = `${EMOJIS.error} Désactivé`;
+
+function statusLine(value, fallback = 'Non configuré') {
+  return value ? `\`\`\`${value}\`\`\`` : `*${fallback}*`;
 }
 
 function buildSetupStatusEmbed(guild) {
@@ -35,15 +40,64 @@ function buildSetupStatusEmbed(guild) {
   const xpEnabled = getGuildFeature(guild.id, 'xp_enabled');
   const autoRoles = getAutoRoles(guild.id);
 
+  const filled = [modLogs, welcomeChannel, suggestChannel].filter(Boolean).length
+    + (xpEnabled === 'true' ? 1 : 0)
+    + (autoRoles.length ? 1 : 0);
+
   return baseEmbed({
-    title: `${EMOJIS.info} Dashboard - Configuration actuelle`,
+    color: THEME.accent,
+    author: { name: 'Nebula • Dashboard', iconURL: guild.client.user.displayAvatarURL({ dynamic: true }) },
+    title: `${EMOJIS.chart}  Configuration du serveur`,
+    description: [
+      `${EMOJIS.sparkle} État des modules de Nebula sur **${guild.name}**.`,
+      '',
+      DIVIDER
+    ].join('\n'),
     fields: [
-      { name: '📍 Salon de logs', value: modLogs ? `<#${modLogs}>` : 'Non configuré', inline: true },
-      { name: '🎉 Salon de bienvenue', value: welcomeChannel ? `<#${welcomeChannel}>` : 'Non configuré', inline: true },
-      { name: '💬 Salon de suggestions', value: suggestChannel ? `<#${suggestChannel}>` : 'Non configuré', inline: true },
-      { name: '✨ Système XP', value: xpEnabled === 'true' ? 'Activé' : 'Désactivé', inline: true },
-      { name: '🎭 Auto-rôles', value: autoRoles.length ? autoRoles.map(r => `<@&${r}>`).join(', ') : 'Aucun', inline: false }
-    ]
+      {
+        name: `${EMOJIS.lock} Logs de modération`,
+        value: statusLine(modLogs ? `<#${modLogs}>` : null),
+        inline: true
+      },
+      {
+        name: `${EMOJIS.wave} Bienvenue`,
+        value: statusLine(welcomeChannel ? `<#${welcomeChannel}>` : null),
+        inline: true
+      },
+      {
+        name: `${EMOJIS.star} Suggestions`,
+        value: statusLine(suggestChannel ? `<#${suggestChannel}>` : null),
+        inline: true
+      },
+      {
+        name: `${EMOJIS.sparkle} Progression XP`,
+        value: xpEnabled === 'true' ? ON : OFF,
+        inline: true
+      },
+      {
+        name: `${EMOJIS.shield} Auto-rôles`,
+        value: autoRoles.length ? autoRoles.map(r => `<@&${r}>`).join('\n') : '*Aucun rôle configuré*',
+        inline: true
+      },
+      {
+        name: `${EMOJIS.chart} Modules actifs`,
+        value: `\`${filled}/5\` configurés`,
+        inline: true
+      }
+    ],
+    thumbnail: guild.iconURL({ dynamic: true, size: 256 }),
+    footerText: `Dashboard • ${guild.name}`
+  });
+}
+
+/**
+ * Petit embed d'aide affiché avant un sélecteur (salon, rôle...).
+ */
+function selectorEmbed(emoji, title, description) {
+  return baseEmbed({
+    color: THEME.accent,
+    title: `${emoji}  ${title}`,
+    description: [description, '', DIVIDER].join('\n')
   });
 }
 
@@ -73,9 +127,25 @@ module.exports = {
 
     // --- Menus déroulants (string select) ---
     if (interaction.isStringSelectMenu()) {
-      if (!interaction.member.permissions.has('Administrator')) {
-        return interaction.reply({ content: 'Tu dois être administrateur pour configurer le bot.', ephemeral: true });
+      if (interaction.customId === 'setup_autoroles') {
+        if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
+
+        const role = interaction.values[0];
+        const added = toggleAutoRole(interaction.guildId, role);
+        await interaction.reply({
+          embeds: [baseEmbed({
+            color: config.successColor,
+            title: added ? `${EMOJIS.success}  Auto-rôle ajouté` : `${EMOJIS.success}  Auto-rôle retiré`,
+            description: added
+              ? `<@&${role}> est désormais **auto-attribuable**.\n\n${DIVIDER}\n${EMOJIS.info} Les membres pourront désormais obtenir ce rôle.`
+              : `<@&${role}> a été **retiré** des auto-rôles.`
+          })],
+          ephemeral: true
+        });
+        return;
       }
+
+      if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
 
       if (interaction.customId === 'setup_main') {
         const value = interaction.values[0];
@@ -83,28 +153,24 @@ module.exports = {
         if (value === 'logs') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_logs_channel')
-            .setPlaceholder('Choisissez un salon pour les logs de modération...')
+            .setPlaceholder('✦ Choisir le salon des logs de modération...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [baseEmbed({
-              title: `${EMOJIS.planet} Configuration des logs`,
-              description: 'Sélectionnez le salon textuel où Nebula enregistrera les actions de modération.'
-            })],
+            embeds: [selectorEmbed(EMOJIS.lock, 'Logs de modération',
+              'Sélectionne le salon textuel où Nebula consignera chaque action de modération.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
           });
         } else if (value === 'welcome') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_welcome_channel')
-            .setPlaceholder('Choisissez un salon pour les messages de bienvenue...')
+            .setPlaceholder('✦ Choisir le salon de bienvenue...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [baseEmbed({
-              title: `${EMOJIS.star} Configuration bienvenue`,
-              description: 'Sélectionnez le salon où les messages de bienvenue seront envoyés.'
-            })],
+            embeds: [selectorEmbed(EMOJIS.wave, 'Bienvenue',
+              'Sélectionne le salon où les nouveaux membres seront accueillis sous les étoiles.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
           });
@@ -113,37 +179,34 @@ module.exports = {
 
           await interaction.reply({
             embeds: [baseEmbed({
-              title: `${EMOJIS.success} Panel de tickets créé`,
-              description: 'Le panel de tickets a été envoyé dans ce salon.'
+              color: config.successColor,
+              title: `${EMOJIS.success}  Panel de tickets déployé`,
+              description: `Le centre de support a été publié dans <#${interaction.channelId}>.\n\n${DIVIDER}\n${EMOJIS.ticket} Les membres peuvent désormais ouvrir un ticket en un clic.`
             })],
             ephemeral: true
           });
         } else if (value === 'suggest') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_suggest_channel')
-            .setPlaceholder('Choisissez un salon pour les suggestions...')
+            .setPlaceholder('✦ Choisir le salon des suggestions...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [baseEmbed({
-              title: `${EMOJIS.star} Configuration suggestions`,
-              description: 'Sélectionnez le salon où les suggestions /suggest seront postées.'
-            })],
+            embeds: [selectorEmbed(EMOJIS.star, 'Suggestions',
+              'Sélectionne le salon où la commande /suggest publiera les idées de la communauté.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
           });
         } else if (value === 'autoroles') {
           const roleSelect = new RoleSelectMenuBuilder()
             .setCustomId('setup_autoroles')
-            .setPlaceholder('Choisissez un rôle auto-attribuable...')
+            .setPlaceholder('✦ Choisir un rôle auto-attribuable...')
             .setMinValues(1)
             .setMaxValues(1);
 
           await interaction.reply({
-            embeds: [baseEmbed({
-              title: `${EMOJIS.info} Auto-rôles`,
-              description: 'Sélectionnez un rôle à ajouter ou retirer de la liste des auto-rôles.'
-            })],
+            embeds: [selectorEmbed(EMOJIS.shield, 'Auto-rôles',
+              'Sélectionne un rôle pour l\'ajouter ou le retirer de la liste des auto-rôles.')],
             components: [new ActionRowBuilder().addComponents(roleSelect)],
             ephemeral: true
           });
@@ -151,11 +214,20 @@ module.exports = {
           const current = getGuildFeature(interaction.guildId, 'xp_enabled');
           const newValue = current === 'true' ? 'false' : 'true';
           setGuildFeature(interaction.guildId, 'xp_enabled', newValue);
+          const enabled = newValue === 'true';
 
           await interaction.reply({
             embeds: [baseEmbed({
-              title: `${EMOJIS.success} Système XP mis à jour`,
-              description: `Le système de niveaux est maintenant ${newValue === 'true' ? 'activé' : 'désactivé'}.`
+              color: enabled ? config.successColor : config.errorColor,
+              title: `${enabled ? EMOJIS.success : EMOJIS.error}  Progression XP ${enabled ? 'activée' : 'désactivée'}`,
+              description: [
+                enabled
+                  ? 'Les membres gagnent désormais de l\'XP en discutant.'
+                  : 'Les membres ne gagnent plus d\'XP en discutant.',
+                '',
+                DIVIDER,
+                `${EMOJIS.info} Consulte ta progression avec \`/rank\`.`
+              ].join('\n')
             })],
             ephemeral: true
           });
@@ -165,70 +237,67 @@ module.exports = {
             ephemeral: true
           });
         } else if (value === 'close') {
-          await interaction.message.delete().catch(() => {});
-          await interaction.reply({ content: 'Panneau fermé.', ephemeral: true });
+          await interaction.update({
+            embeds: [baseEmbed({
+              color: THEME.deep,
+              title: `${EMOJIS.moon}  Dashboard fermé`,
+              description: `À la prochaine, ${interaction.user.username}.`
+            })],
+            components: []
+          });
         }
       }
       return;
     }
 
-    if (interaction.customId === 'setup_autoroles') {
-      const role = interaction.values[0];
-      const added = toggleAutoRole(interaction.guildId, role);
+    // --- Sélection de salon (channel select) ---
+    if (interaction.isChannelSelectMenu()) {
+      if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
+
+      const channelId = interaction.values[0];
+
+      const confirmations = {
+        setup_logs_channel: {
+          title: 'Logs de modération',
+          emoji: EMOJIS.lock,
+          body: `Chaque sanction sera désormais consignée dans <#${channelId}>.`
+        },
+        setup_welcome_channel: {
+          title: 'Bienvenue',
+          emoji: EMOJIS.wave,
+          body: `Les nouveaux membres seront accueillis dans <#${channelId}>.`
+        },
+        setup_suggest_channel: {
+          title: 'Suggestions',
+          emoji: EMOJIS.star,
+          body: `La commande /suggest publiera les idées dans <#${channelId}>.`
+        }
+      };
+
+      const conf = confirmations[interaction.customId];
+      if (!conf) return;
+
+      if (interaction.customId === 'setup_logs_channel') {
+        setGuildSetting(interaction.guildId, 'mod_logs_channel_id', channelId);
+      } else if (interaction.customId === 'setup_welcome_channel') {
+        setWelcomeChannel(interaction.guildId, channelId);
+      } else if (interaction.customId === 'setup_suggest_channel') {
+        setGuildFeature(interaction.guildId, 'suggestion_channel_id', channelId);
+      }
+
       await interaction.reply({
         embeds: [baseEmbed({
-          title: added ? `${EMOJIS.success} Auto-rôle ajouté` : `${EMOJIS.success} Auto-rôle retiré`,
-          description: `<@&${role}> est maintenant ${added ? 'auto-attribuable' : 'retiré des auto-rôles'}.`
+          color: config.successColor,
+          title: `${EMOJIS.success}  ${conf.title} configuré`,
+          description: [
+            conf.body,
+            '',
+            DIVIDER,
+            `${EMOJIS.planet} ${channelId ? `Salon ${EMOJIS.dot} <#${channelId}>` : ''}`
+          ].join('\n')
         })],
         ephemeral: true
       });
-      return;
-    }
-
-    // --- Sélection de salon (channel select) ---
-    if (interaction.isChannelSelectMenu()) {
-      if (!interaction.member.permissions.has('Administrator')) {
-        return interaction.reply({ content: 'Tu dois être administrateur pour configurer le bot.', ephemeral: true });
-      }
-
-      if (interaction.customId === 'setup_logs_channel') {
-        const channelId = interaction.values[0];
-        setGuildSetting(interaction.guildId, 'mod_logs_channel_id', channelId);
-
-        await interaction.reply({
-          embeds: [baseEmbed({
-            title: `${EMOJIS.success} Salon de logs configuré`,
-            description: `<#${channelId}> est maintenant le salon de logs de modération.`
-          })],
-          ephemeral: true
-        });
-      }
-
-      if (interaction.customId === 'setup_welcome_channel') {
-        const channelId = interaction.values[0];
-        setWelcomeChannel(interaction.guildId, channelId);
-
-        await interaction.reply({
-          embeds: [baseEmbed({
-            title: `${EMOJIS.success} Salon de bienvenue configuré`,
-            description: `<#${channelId}> est maintenant le salon de bienvenue.`
-          })],
-          ephemeral: true
-        });
-      }
-
-      if (interaction.customId === 'setup_suggest_channel') {
-        const channelId = interaction.values[0];
-        setGuildFeature(interaction.guildId, 'suggestion_channel_id', channelId);
-
-        await interaction.reply({
-          embeds: [baseEmbed({
-            title: `${EMOJIS.success} Salon de suggestions configuré`,
-            description: `<#${channelId}> est maintenant le salon pour la commande /suggest.`
-          })],
-          ephemeral: true
-        });
-      }
       return;
     }
 
@@ -240,42 +309,55 @@ module.exports = {
       }
 
       if (interaction.customId.startsWith('suggest_')) {
-        if (!interaction.member.permissions.has('ManageMessages')) {
-          return interaction.reply({ content: 'Tu dois pouvoir gérer les messages pour modérer une suggestion.', ephemeral: true });
+        if (!interaction.memberPermissions?.has('ManageMessages')) {
+          return interaction.reply({
+            embeds: [baseEmbed({
+              color: config.errorColor,
+              description: `${EMOJIS.error} Tu dois pouvoir gérer les messages pour modérer une suggestion.`
+            })],
+            ephemeral: true
+          });
         }
 
-        const parts = interaction.customId.split('_');
-        const action = parts[1]; // approve, reject, pending
-        const messageId = parts[2];
+        const [, action, messageId] = interaction.customId.split('_');
 
-        const statusMap = { approve: 'approved', reject: 'rejected', pending: 'pending' };
-        const status = statusMap[action];
+        const STATUSES = {
+          approve: { label: 'Acceptée', emoji: '✅', color: config.successColor },
+          reject: { label: 'Refusée', emoji: '❌', color: config.errorColor }
+        };
+        const status = STATUSES[action];
+        if (!status) return;
 
         try {
           const msg = await interaction.channel.messages.fetch(messageId);
-          if (msg) {
-            // Mettre à jour l'embed de la suggestion
-            const embed = msg.embeds[0];
-            const statusEmoji = { approved: '✅', rejected: '❌', pending: '⏳' }[status];
-            const statusColor = { approved: 0x16a34a, rejected: 0xdc2626, pending: 0xf59e0b }[status];
+          const embed = EmbedBuilder.from(msg.embeds[0]);
 
-            embed.setColor(statusColor);
-            embed.setTitle(`${statusEmoji} Suggestion ${status === 'pending' ? 'en attente' : status === 'approved' ? 'acceptée' : 'refusée'}`);
-            embed.addFields({ name: '🛡️ Statut', value: `Par ${interaction.user.tag}`, inline: true });
+          embed.setColor(status.color);
+          embed.setTitle(`${status.emoji}  Suggestion ${status.label.toLowerCase()}`);
+          embed.setFields(
+            ...msg.embeds[0].fields.filter(f => f.name !== '📊 Statut' && !f.name.includes('Statut')),
+            { name: `${EMOJIS.chart} Statut`, value: `\`${status.emoji} ${status.label}\` • par ${interaction.user}`, inline: true }
+          );
 
-            await msg.edit({ embeds: [embed] });
-          }
+          await msg.edit({ embeds: [embed], components: [] });
+
+          await interaction.reply({
+            embeds: [baseEmbed({
+              color: status.color,
+              title: `${status.emoji}  Suggestion ${status.label.toLowerCase()}`,
+              description: `La suggestion a bien été marquée comme **${status.label.toLowerCase()}**.\n\n${DIVIDER}\n${EMOJIS.moon} Décision de ${interaction.user}.`
+            })],
+            ephemeral: true
+          });
         } catch (err) {
-          // Message introuvable
+          await interaction.reply({
+            embeds: [baseEmbed({
+              color: config.errorColor,
+              description: `${EMOJIS.error} Impossible de retrouver cette suggestion.`
+            })],
+            ephemeral: true
+          });
         }
-
-        await interaction.reply({
-          embeds: [baseEmbed({
-            title: `${EMOJIS.success} Suggestion mise à jour`,
-            description: `Statut changé en : ${status}.`
-          })],
-          ephemeral: true
-        });
       }
       return;
     }

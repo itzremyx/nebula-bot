@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../../utils/embeds');
+const { baseEmbed, EMOJIS } = require('../../utils/embeds');
 
 function formatNumber(num) {
   return new Intl.NumberFormat('fr-FR').format(num);

@@ -1,9 +1,9 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../../utils/embeds');
-const { mod } = require('../../../utils/logger');
-const { sendLog } = require('../../../utils/modlog');
-const { clearWarns } = require('../../../utils/database');
-const config = require('../../../config');
+const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { mod } = require('../../utils/logger');
+const { sendLog } = require('../../utils/modlog');
+const { clearWarns } = require('../../utils/database');
+const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
@@ -19,7 +19,7 @@ module.exports = {
     .addUserOption(option =>
       option.setName('membre').setDescription('Le membre dont effacer les avertissements').setRequired(true)),
   async execute(interaction) {
-    if (!interaction.memberPermissions.has('ModerateMembers')) return noPermission(interaction);
+    if (!interaction.memberPermissions?.has('ModerateMembers')) return noPermission(interaction);
 
     const target = interaction.options.getUser('membre');
     const warns = clearWarns(interaction.guildId, target.id);
