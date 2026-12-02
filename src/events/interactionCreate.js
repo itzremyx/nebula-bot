@@ -19,6 +19,7 @@ const {
 } = require('../utils/database');
 const { createPanel, createTicketChannel } = require('../utils/ticket');
 const { publishRolesPanel, resolveAutoRoles, handleRolesInteraction } = require('../utils/roles');
+const { handleHelpInteraction, CUSTOM_ID: HELP_CUSTOM_ID } = require('../utils/help');
 const config = require('../config');
 
 function noPermission(interaction) {
@@ -131,6 +132,11 @@ module.exports = {
     if (interaction.isStringSelectMenu()) {
       if (interaction.customId === 'roles_toggle_select') {
         await handleRolesInteraction(interaction);
+        return;
+      }
+
+      if (interaction.customId === HELP_CUSTOM_ID) {
+        await handleHelpInteraction(interaction);
         return;
       }
 

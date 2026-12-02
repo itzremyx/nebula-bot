@@ -35,6 +35,8 @@ function loadDirectory(dir, category) {
     const mod = require(full);
 
     if (category === 'commands' && mod.data && mod.execute) {
+      // Le dossier d'origine sert de catégorie par défaut (utilisé par /help)
+      if (!mod.category) mod.category = path.basename(dir);
       client.commands.set(mod.data.name, mod);
       logger.info(`Commande chargée : ${mod.data.name}`);
     } else if (category === 'events' && mod.name && mod.execute) {

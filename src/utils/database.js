@@ -91,9 +91,20 @@ db.exec(`CREATE TABLE IF NOT EXISTS links (
   user_id TEXT NOT NULL,
   mc_name TEXT NOT NULL,
   mc_uuid TEXT,
+  verified INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending',
   linked_at TEXT NOT NULL,
   PRIMARY KEY (guild_id, user_id)
 )`);
+
+// Migration : ajout des colonnes aux bases existantes
+for (const [column, ddl] of [
+  ['verified', `ALTER TABLE links ADD COLUMN verified INTEGER NOT NULL DEFAULT 0`],
+  ['status', `ALTER TABLE links ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'`]
+]) {
+  const exists = db.prepare(`PRAGMA table_info(links)`).all().some(c => c.name === column);
+  if (!exists) db.exec(ddl);
+}
 
 // Index pour les requêtes fréquentes
 db.exec(`CREATE INDEX IF NOT EXISTS idx_mod_actions_guild ON mod_actions (guild_id, created_at)`);
@@ -102,6 +113,31 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_guild ON xp (guild_id, xp DESC)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets (guild_id, user_id, status)`);
 
 const now = () => new Date().toISOString();
+
+/**
+ * Transforme une ligne de la table links en objet exploitable.
+ */
+function mapLink(row) {
+  return {
+    userId: row.user_id,
+    mcName: row.mc_name,
+    mcUuid: row.mc_uuid,
+    verified: Number(row.verified) === 1,
+    status: row.status ?? 'linked',
+    linkedAt: row.linked_at
+  };
+}
+
+/**
+ * Toutes les liaisons d'un serveur qui réclament un même pseudo
+ * (comparaison insensible à la casse).
+ */
+function getLinksByMCName(guildId, mcName) {
+  const wanted = String(mcName ?? '').toLowerCase();
+  return db.prepare(`SELECT * FROM links WHERE guild_id = ?`).all(guildId)
+    .filter(row => row.mc_name.toLowerCase() === wanted)
+    .map(mapLink);
+}
 
 module.exports = {
   db,
@@ -366,12 +402,51 @@ module.exports = {
 
   /**
    * Lie un compte Minecraft à un membre Discord.
+   * `status` : 'verified' (identité prouvée), 'pending' (à valider par le staff)
+   * ou 'linked' (liaison simple, non vérifiable).
    */
-  linkAccount(guildId, userId, mcName, mcUuid) {
+  linkAccount(guildId, userId, mcName, mcUuid, { verified = false, status = 'pending' } = {}) {
     db.prepare(
-      `INSERT OR REPLACE INTO links (guild_id, user_id, mc_name, mc_uuid, linked_at)
-       VALUES (?, ?, ?, ?, ?)`
-    ).run(guildId, userId, mcName, mcUuid ?? null, now());
+      `INSERT OR REPLACE INTO links (guild_id, user_id, mc_name, mc_uuid, verified, status, linked_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(guildId, userId, mcName, mcUuid ?? null, verified ? 1 : 0, status, now());
+  },
+
+  /**
+   * Valide une demande de liaison en attente.
+   * Retourne true si une demande a bien été mise à jour.
+   */
+  approveLink(guildId, userId) {
+    const result = db.prepare(
+      `UPDATE links SET status = 'verified' WHERE guild_id = ? AND user_id = ? AND status = 'pending'`
+    ).run(guildId, userId);
+    return Number(result.changes) > 0;
+  },
+
+  /**
+   * Refuse et supprime une demande de liaison en attente.
+   */
+  rejectLink(guildId, userId) {
+    const result = db.prepare(
+      `DELETE FROM links WHERE guild_id = ? AND user_id = ? AND status = 'pending'`
+    ).run(guildId, userId);
+    return Number(result.changes) > 0;
+  },
+
+  /**
+   * Liste les demandes de liaison en attente d'un serveur.
+   */
+  getPendingLinks(guildId) {
+    return db.prepare(
+      `SELECT * FROM links WHERE guild_id = ? AND status = 'pending' ORDER BY linked_at`
+    ).all(guildId).map(row => ({
+      userId: row.user_id,
+      mcName: row.mc_name,
+      mcUuid: row.mc_uuid,
+      verified: Number(row.verified) === 1,
+      status: row.status,
+      linkedAt: row.linked_at
+    }));
   },
 
   /**
@@ -387,27 +462,33 @@ module.exports = {
    */
   getLink(guildId, userId) {
     const row = db.prepare(`SELECT * FROM links WHERE guild_id = ? AND user_id = ?`).get(guildId, userId);
-    return row ? {
-      userId: row.user_id,
-      mcName: row.mc_name,
-      mcUuid: row.mc_uuid,
-      linkedAt: row.linked_at
-    } : null;
+    return row ? mapLink(row) : null;
   },
 
   /**
-   * Retrouve le membre Discord associé à un pseudo Minecraft (insensible à la casse).
+   * Retrouve le membre Discord associé à un pseudo Minecraft.
+   * Priorité à la liaison validée : deux joueurs peuvent réclamer le même
+   * pseudo, seul celui confirmé par le staff fait foi.
    */
   getLinkByMCName(guildId, mcName) {
-    const row = db.prepare(
-      `SELECT * FROM links WHERE guild_id = ? AND LOWER(mc_name) = LOWER(?)`
-    ).get(guildId, mcName);
-    return row ? {
-      userId: row.user_id,
-      mcName: row.mc_name,
-      mcUuid: row.mc_uuid,
-      linkedAt: row.linked_at
-    } : null;
+    const rows = getLinksByMCName(guildId, mcName);
+    if (!rows.length) return null;
+
+    return rows.find(r => r.status === 'verified') ?? rows.find(r => r.status === 'linked') ?? rows[0];
+  },
+
+  /**
+   * Toutes les liaisons d'un serveur réclamant un même pseudo.
+   * En serveur cracké, rien ne prouve qu'un joueur possède son pseudo :
+   * un conflit se règle par le staff, pas par l'API Mojang.
+   */
+  getLinksByMCName,
+
+  /**
+   * Vrai si un membre autre que `userId` réclame déjà ce pseudo.
+   */
+  isMCNameTakenByOther(guildId, mcName, userId) {
+    return getLinksByMCName(guildId, mcName).some(row => row.userId !== userId);
   },
 
   /**

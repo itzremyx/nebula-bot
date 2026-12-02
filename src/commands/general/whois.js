@@ -1,16 +1,27 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../../utils/embeds');
-const { getLink, getLinkByMCName, getXP, getXPRank } = require('../../utils/database');
+const { getLink, getLinkByMCName, getLinksByMCName, getXP, getXPRank } = require('../../utils/database');
 const { skinUrl, isValidUsername } = require('../../utils/minecraft');
 const config = require('../../config');
 
+// Libellé et couleur du statut d'une liaison
+const STATUS_LABEL = {
+  verified: { label: 'Vérifié', emoji: EMOJIS.shield, color: config.successColor },
+  linked: { label: 'Enregistré', emoji: EMOJIS.info, color: THEME.glow },
+  pending: { label: 'En attente de validation', emoji: EMOJIS.warn, color: config.warningColor }
+};
+
 /**
  * Construit l'embed d'une liaison.
+ * `others` : autres membres réclamant le même pseudo (conflit).
  */
-function buildWhoisEmbed(guild, entry, discordUser, xp, rank) {
+function buildWhoisEmbed(guild, entry, discordUser, xp, rank, others = []) {
+  const status = STATUS_LABEL[entry.status] ?? STATUS_LABEL.linked;
+
   const fields = [
     { name: `${EMOJIS.planet} Pseudo`, value: `\`${entry.mcName}\``, inline: true },
     { name: `${EMOJIS.dot} Discord`, value: discordUser ? `<@${discordUser.id}>` : '*Membre parti*', inline: true },
+    { name: `${status.emoji} Statut`, value: status.label, inline: true },
     { name: `${EMOJIS.comet} UUID`, value: `\`${entry.mcUuid ?? 'inconnu'}\``, inline: false }
   ];
 
@@ -30,10 +41,22 @@ function buildWhoisEmbed(guild, entry, discordUser, xp, rank) {
     });
   }
 
+  if (others.length) {
+    fields.push({
+      name: `${EMOJIS.warn} Pseudo réclamé par ${others.length + 1} membres`,
+      value: [
+        'En serveur **cracké**, le bot ne peut pas prouver qui possède ce pseudo.',
+        ...others.map(o => `> ${EMOJIS.dot} <@${o.userId}> ${EMOJIS.dot} ${STATUS_LABEL[o.status]?.label ?? o.status}`),
+        `${EMOJIS.info} Le staff tranche avec \`/link-approve\` ou \`/link-reject\`.`
+      ].join('\n'),
+      inline: false
+    });
+  }
+
   return baseEmbed({
-    color: THEME.glow,
+    color: status.color,
     author: {
-      name: `Nebula • Profil Minecraft`,
+      name: 'Nebula • Profil Minecraft',
       iconURL: guild.iconURL({ dynamic: true, size: 128 })
     },
     title: `${EMOJIS.galaxy}  ${entry.mcName}`,
@@ -43,7 +66,7 @@ function buildWhoisEmbed(guild, entry, discordUser, xp, rank) {
       DIVIDER
     ].join('\n'),
     fields,
-    thumbnail: skinUrl(entry.mcUuid),
+    thumbnail: skinUrl(entry.mcUuid, entry.verified),
     footerText: 'Profils galactiques'
   });
 }
@@ -107,12 +130,16 @@ module.exports = {
       });
     }
 
+    // Autres membres réclamant le même pseudo (conflit en serveur cracké)
+    const others = getLinksByMCName(interaction.guildId, entry.mcName)
+      .filter(row => row.userId !== entry.userId);
+
     const discordUser = await interaction.client.users.fetch(entry.userId).catch(() => null);
     const xp = discordUser ? getXP(entry.userId, interaction.guildId) : null;
     const rank = xp && xp.xp > 0 ? getXPRank(interaction.guildId, entry.userId) : null;
 
     await interaction.reply({
-      embeds: [buildWhoisEmbed(interaction.guild, entry, discordUser, xp, rank)]
+      embeds: [buildWhoisEmbed(interaction.guild, entry, discordUser, xp, rank, others)]
     });
   }
 };

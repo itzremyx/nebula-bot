@@ -42,12 +42,34 @@ Bot Discord de modération sur le thème de la galaxie, conçu pour un **serveur
 - Des rôles de récompense peuvent être attribués par palier (voir `src/config.js`)
 
 ## 🧭 Minecraft
-- `/link <pseudo>` — relie ton compte Minecraft à ton compte Discord (vérifié auprès de Mojang)
-- `/unlink` — retire la liaison
-- `/whois [pseudo]` — affiche le membre Discord et la progression liés à un pseudo Minecraft
+- `/link <pseudo> [@membre]` — relie un compte Minecraft à un compte Discord (option `membre` réservée au staff)
+- `/unlink [@membre]` — retire la liaison (le staff peut retirer celle d'un autre membre)
+- `/whois [pseudo] [@membre]` — affiche le membre Discord, le statut de la liaison et la progression
+- `/link-review` *(staff)* — liste les demandes de liaison en attente
+- `/link-approve @membre` *(staff)* — valide une demande ; le membre est prévenu par MP
+- `/link-reject @membre [raison]` *(staff)* — refuse et supprime une demande
+
+### Serveur cracké ou premium
+Le mode se règle dans `src/config.js` avec `minecraftMode` :
+
+| Mode | Comportement |
+|------|--------------|
+| `'cracked'` *(défaut)* | Aucun appel à Mojang : le bot ne peut pas prouver qu'un joueur possède son pseudo. L'UUID est calculé hors-ligne (MD5 de `OfflinePlayer:<pseudo>`), exactement comme le serveur. |
+| `'premium'` | Le pseudo est vérifié auprès de l'API Mojang ; un pseudo inexistant est refusé et seul le vrai propriétaire peut se lier. |
+
+En mode cracké, **rien n'empêche deux membres de réclamer le même pseudo**. Avec
+`requireLinkApproval: true` (par défaut), la seconde demande passe au statut
+*en attente de validation* et le staff est prévenu dans `linkReviewChannelId`
+(ou consulte la file avec `/link-review`). `/link-approve` et `/link-reject`
+tranchent le conflit. Les liaisons créées par un membre du staff sont validées d'office.
+
+Trois statuts existent : `verified` (identité prouvée ou validée par le staff),
+`pending` (en attente) et `linked` (liaison simple, non vérifiable, mode cracké).
+Les skins ne s'affichent que pour les comptes vérifiés : un UUID hors-ligne
+ne correspond à aucune texture réelle.
 
 ## ℹ️ Utilitaires
-- `/help` — liste toutes les commandes du bot
+- `/help` — commandes classées par catégorie dans un menu déroulant (Sommaire, Général, Communauté, Progression, Minecraft, Tickets, Modération, Configuration)
 - `/ping`, `/info`, `/userinfo [@membre]`, `/serverinfo`
 - `/astronomy`, `/nebula-fact` — faits aléatoires sur l'espace
 - `/avatar [@membre]`, `/banner [@membre]` — affiche l'avatar ou la bannière
@@ -69,6 +91,8 @@ Toutes les actions de modération sont enregistrées :
    - `clientId` : ID de l'application (client ID)
    - `guildId` : ID de ton serveur Minecraft
    - `modLogsChannelId` : ID du salon de logs par défaut (optionnel si utilisé via `/setup`)
+   - `minecraftMode` : `'cracked'` (serveur sans auth Mojang) ou `'premium'`
+   - `linkReviewChannelId` : ID du salon où arrivent les demandes de liaison à valider (optionnel)
 4. Installe les dépendances : `npm install`
 5. Lance le bot : `npm start`
 
@@ -98,7 +122,7 @@ src/
     welcome.js          # Message de bienvenue aux nouveaux membres
     leveling.js         # Système XP (messageCreate)
   commands/
-    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns
+    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, link-approve, link-reject, link-review
     general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close
   utils/
     database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
@@ -107,6 +131,7 @@ src/
     modlog.js           # Envoi des actions dans le salon Discord de logs
     ticket.js           # Logique des tickets (panel + création salons)
     roles.js            # Panel de rôles auto-attribuables
+    help.js             # Menu déroulant de /help (catégories de commandes)
 data/
   nebula.sqlite         # Base de données (créée automatiquement)
 logs/

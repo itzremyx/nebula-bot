@@ -35,6 +35,23 @@ module.exports = {
   // Cooldowns (en ms)
   levelingCooldownMs: 60000, // 1 XP par minute max par utilisateur
 
+  // --- Comptes Minecraft ---
+  // 'cracked' : serveur sans authentification Mojang (par défaut).
+  //             L'API Mojang n'est PAS interrogée : impossible de prouver
+  //             qu'un joueur possède un pseudo. L'UUID est calculé hors-ligne.
+  // 'premium' : serveur avec authentification Mojang. Le pseudo est vérifié
+  //             auprès de l'API, ce qui empêche d'usurper un pseudo existant.
+  minecraftMode: 'cracked',
+
+  // En mode cracké, un pseudo déjà réclamé par un autre membre doit être
+  // validé par le staff avant d'être attribué. Passer à false pour laisser
+  // le premier arrivé gagner sans validation (déconseillé).
+  requireLinkApproval: true,
+
+  // Salon où sont envoyées les demandes de liaison à valider (optionnel :
+  // sans ID, le staff les consulte avec /link-review).
+  linkReviewChannelId: '',
+
   // Rôles de récompense par palier de niveau.
   // L'ID du rôle se trouve via clic droit sur le rôle → « Copier l'identifiant ».
   // Laisse le tableau vide pour désactiver les récompenses.
