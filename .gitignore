@@ -9,6 +9,9 @@ logs/
 data/*.sqlite
 data/*.sqlite-journal
 
+# Transcripts de tickets (générés automatiquement)
+data/transcripts/
+
 # Fichiers locaux (non versionnés)
 .env
 .env.local

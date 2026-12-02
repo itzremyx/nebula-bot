@@ -7,7 +7,7 @@ const {
 } = require('discord.js');
 
 const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('./embeds');
-const { createTicket } = require('./database');
+const { createTicket, getOpenTickets, closeTicket } = require('./database');
 const config = require('../config');
 
 /**
@@ -95,6 +95,39 @@ async function createPanel(channel) {
 async function createTicketChannel(guild, user, category, interaction) {
   const categoryObj = CATEGORIES.find(c => c.id === category);
   if (!categoryObj) return null;
+
+  // Un seul ticket ouvert par membre à la fois
+  const open = getOpenTickets(guild.id, user.id);
+  if (open.length) {
+    // Nettoyer les tickets dont le salon a été supprimé manuellement
+    let live = null;
+    for (const entry of open) {
+      if (guild.channels.cache.has(entry.channelId)) {
+        if (!live) live = entry;
+      } else {
+        closeTicket(entry.channelId);
+      }
+    }
+
+    if (live) {
+      if (interaction) {
+        await interaction.reply({
+          embeds: [baseEmbed({
+            color: config.warningColor,
+            title: `${EMOJIS.warn}  Ticket déjà ouvert`,
+            description: [
+              `Tu as déjà un ticket en cours : <#${live.channelId}>.`,
+              '',
+              DIVIDER,
+              `${EMOJIS.info} Ferme-le avec \`/ticket-close\` avant d'en ouvrir un nouveau.`
+            ].join('\n')
+          })],
+          ephemeral: true
+        });
+      }
+      return null;
+    }
+  }
 
   // Chercher ou créer une catégorie "Tickets"
   let ticketCategory = guild.channels.cache.find(

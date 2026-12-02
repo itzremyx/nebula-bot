@@ -35,6 +35,15 @@ module.exports = {
   // Cooldowns (en ms)
   levelingCooldownMs: 60000, // 1 XP par minute max par utilisateur
 
+  // Rôles de récompense par palier de niveau.
+  // L'ID du rôle se trouve via clic droit sur le rôle → « Copier l'identifiant ».
+  // Laisse le tableau vide pour désactiver les récompenses.
+  levelRoles: [
+    // { level: 5,  roleId: '123456789012345678' },
+    // { level: 10, roleId: '123456789012345678' },
+    // { level: 20, roleId: '123456789012345678' }
+  ],
+
   // Purge max
   maxPurgeCount: 100,
 

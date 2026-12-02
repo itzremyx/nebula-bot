@@ -23,7 +23,7 @@ module.exports = {
         embeds: [baseEmbed({
           title: `${EMOJIS.info} Bannière de ${fetchedUser.username}`,
           image: fetchedUser.bannerURL({ dynamic: true, size: 1024 }),
-          footerText: 'Nebula • Bannière stellaire'
+          footerText: 'Bannière stellaire'
         })]
       });
     } catch (err) {

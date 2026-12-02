@@ -30,15 +30,24 @@ Bot Discord de modération sur le thème de la galaxie, conçu pour un **serveur
 - `/suggest <suggestion>` — poste une suggestion avec boutons Accepter / Refuser / En attente (staff uniquement)
 
 ## 🎭 Auto-rôles
-- `/setup` → **Auto-rôles** : gère les rôles que les membres peuvent s'attribuer eux-mêmes
+- `/setup` → **Auto-rôles** : ajoute ou retire un rôle de la liste auto-attribuable
+- `/setup` → **Panel de rôles** : publie le menu où les membres obtiennent eux-mêmes ces rôles (boutons, ou menu déroulant au-delà de 25 rôles)
 
 ## ✨ Système XP / Niveaux
 - `/setup` → **Système XP** : active/désactive le système de niveaux
 - `/rank [@membre]` — affiche le niveau et la progression XP d'un membre
+- `/leaderboard [limite]` — classement XP du serveur
 - Les membres gagnent de l'XP en discutant (anti-spam : 1 fois par minute)
 - Montée de niveau annoncée automatiquement dans le salon
+- Des rôles de récompense peuvent être attribués par palier (voir `src/config.js`)
+
+## 🧭 Minecraft
+- `/link <pseudo>` — relie ton compte Minecraft à ton compte Discord (vérifié auprès de Mojang)
+- `/unlink` — retire la liaison
+- `/whois [pseudo]` — affiche le membre Discord et la progression liés à un pseudo Minecraft
 
 ## ℹ️ Utilitaires
+- `/help` — liste toutes les commandes du bot
 - `/ping`, `/info`, `/userinfo [@membre]`, `/serverinfo`
 - `/astronomy`, `/nebula-fact` — faits aléatoires sur l'espace
 - `/avatar [@membre]`, `/banner [@membre]` — affiche l'avatar ou la bannière
@@ -55,13 +64,15 @@ Toutes les actions de modération sont enregistrées :
    - **Presence Intent**
    - **Server Members Intent**
    - **Message Content Intent**
-3. Copie `.env.example` vers `.env` et remplis les valeurs :
-   - `DISCORD_TOKEN` : token du bot
-   - `CLIENT_ID` : ID de l'application (client ID)
-   - `GUILD_ID` : ID de ton serveur Minecraft
-   - `MOD_LOGS_CHANNEL_ID` : ID du salon de logs par défaut (optionnel si utilisé via `/setup`)
+3. Renseigne tes valeurs directement dans **`src/config.js`** (pas de fichier `.env`) :
+   - `token` : token du bot
+   - `clientId` : ID de l'application (client ID)
+   - `guildId` : ID de ton serveur Minecraft
+   - `modLogsChannelId` : ID du salon de logs par défaut (optionnel si utilisé via `/setup`)
 4. Installe les dépendances : `npm install`
 5. Lance le bot : `npm start`
+
+> **Node.js 22.5 ou plus est requis** : la base SQLite utilise le module natif `node:sqlite`.
 
 Les commandes slash s'enregistrent automatiquement sur ton serveur au démarrage.
 
@@ -80,7 +91,7 @@ Les commandes slash s'enregistrent automatiquement sur ton serveur au démarrage
 ```
 src/
   index.js              # Point d'entrée + chargement commandes/événements
-  config.js             # Configuration (.env)
+  config.js             # Configuration (token, clientId, guildId, thème)
   events/
     ready.js            # Connexion + enregistrement commandes slash
     interactionCreate.js# Commandes slash + menus déroulants + boutons
@@ -88,13 +99,14 @@ src/
     leveling.js         # Système XP (messageCreate)
   commands/
     moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns
-    general/            # ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, ticket-close
+    general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close
   utils/
-    database.js         # Base SQLite (warns, tickets, suggestions, auto-roles, XP, stats mod, paramètres)
+    database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
     logger.js           # Journaux console + fichiers (bot.log, moderation.log)
     embeds.js           # Embeds thème galaxie + logs de modération
     modlog.js           # Envoi des actions dans le salon Discord de logs
     ticket.js           # Logique des tickets (panel + création salons)
+    roles.js            # Panel de rôles auto-attribuables
 data/
   nebula.sqlite         # Base de données (créée automatiquement)
 logs/

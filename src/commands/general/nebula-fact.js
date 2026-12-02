@@ -21,7 +21,7 @@ module.exports = {
       embeds: [baseEmbed({
         title: `${EMOJIS.galaxy} Fait nébuleux`,
         description: fait,
-        footerText: 'Nebula • Gardienne des galaxies'
+        footerText: 'Gardienne des galaxies'
       })]
     });
   }

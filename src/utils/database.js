@@ -86,9 +86,20 @@ db.exec(`CREATE TABLE IF NOT EXISTS guild_features (
   PRIMARY KEY (guild_id, feature)
 )`);
 
+db.exec(`CREATE TABLE IF NOT EXISTS links (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  mc_name TEXT NOT NULL,
+  mc_uuid TEXT,
+  linked_at TEXT NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+)`);
+
 // Index pour les requêtes fréquentes
 db.exec(`CREATE INDEX IF NOT EXISTS idx_mod_actions_guild ON mod_actions (guild_id, created_at)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_warns_user ON warns (guild_id, user_id)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_guild ON xp (guild_id, xp DESC)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets (guild_id, user_id, status)`);
 
 const now = () => new Date().toISOString();
 
@@ -182,6 +193,20 @@ module.exports = {
    */
   closeTicket(channelId) {
     db.prepare(`UPDATE tickets SET status = 'closed' WHERE channel_id = ?`).run(channelId);
+  },
+
+  /**
+   * Liste les tickets encore ouverts d'un membre sur un serveur.
+   */
+  getOpenTickets(guildId, userId) {
+    return db.prepare(
+      `SELECT channel_id, category, created_at FROM tickets
+       WHERE guild_id = ? AND user_id = ? AND status = 'open'`
+    ).all(guildId, userId).map(row => ({
+      channelId: row.channel_id,
+      category: row.category,
+      createdAt: row.created_at
+    }));
   },
 
   /**
@@ -310,6 +335,79 @@ module.exports = {
   getXP(userId, guildId) {
     const row = db.prepare(`SELECT xp, level FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
     return row ? { xp: row.xp, level: row.level } : { xp: 0, level: 1 };
+  },
+
+  /**
+   * Retourne le classement XP d'un serveur.
+   * Forme : [{ userId, xp, level }]
+   */
+  getTopXP(guildId, limit = 10) {
+    return db.prepare(
+      `SELECT user_id, xp, level FROM xp
+       WHERE guild_id = ? AND xp > 0
+       ORDER BY xp DESC LIMIT ?`
+    ).all(guildId, limit).map(row => ({
+      userId: row.user_id,
+      xp: row.xp,
+      level: row.level
+    }));
+  },
+
+  /**
+   * Position d'un membre dans le classement XP (1 = premier).
+   */
+  getXPRank(guildId, userId) {
+    const row = db.prepare(
+      `SELECT COUNT(*) AS higher FROM xp
+       WHERE guild_id = ? AND xp > COALESCE((SELECT xp FROM xp WHERE user_id = ? AND guild_id = ?), 0)`
+    ).get(guildId, userId, guildId);
+    return Number(row.higher) + 1;
+  },
+
+  /**
+   * Lie un compte Minecraft à un membre Discord.
+   */
+  linkAccount(guildId, userId, mcName, mcUuid) {
+    db.prepare(
+      `INSERT OR REPLACE INTO links (guild_id, user_id, mc_name, mc_uuid, linked_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(guildId, userId, mcName, mcUuid ?? null, now());
+  },
+
+  /**
+   * Retire la liaison Minecraft d'un membre. Retourne true si une liaison existait.
+   */
+  unlinkAccount(guildId, userId) {
+    const result = db.prepare(`DELETE FROM links WHERE guild_id = ? AND user_id = ?`).run(guildId, userId);
+    return Number(result.changes) > 0;
+  },
+
+  /**
+   * Récupère la liaison Minecraft d'un membre.
+   */
+  getLink(guildId, userId) {
+    const row = db.prepare(`SELECT * FROM links WHERE guild_id = ? AND user_id = ?`).get(guildId, userId);
+    return row ? {
+      userId: row.user_id,
+      mcName: row.mc_name,
+      mcUuid: row.mc_uuid,
+      linkedAt: row.linked_at
+    } : null;
+  },
+
+  /**
+   * Retrouve le membre Discord associé à un pseudo Minecraft (insensible à la casse).
+   */
+  getLinkByMCName(guildId, mcName) {
+    const row = db.prepare(
+      `SELECT * FROM links WHERE guild_id = ? AND LOWER(mc_name) = LOWER(?)`
+    ).get(guildId, mcName);
+    return row ? {
+      userId: row.user_id,
+      mcName: row.mc_name,
+      mcUuid: row.mc_uuid,
+      linkedAt: row.linked_at
+    } : null;
   },
 
   /**

@@ -17,7 +17,7 @@ module.exports = {
           { name: '📶 Latence API', value: `${wsPing} ms`, inline: true },
           { name: '⚡ Latence message', value: `${msgPing} ms`, inline: true }
         ],
-        footerText: 'Nebula • Latence stellaire'
+        footerText: 'Latence stellaire'
       })]
     });
   }

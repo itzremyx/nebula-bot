@@ -55,6 +55,12 @@ module.exports = {
           emoji: '🎭'
         },
         {
+          label: 'Panel de rôles',
+          description: 'Publier le menu où les membres choisissent leurs rôles',
+          value: 'roles',
+          emoji: '🎭'
+        },
+        {
           label: 'Système XP / Niveaux',
           description: 'Activer ou désactiver le système de niveaux',
           value: 'xp',

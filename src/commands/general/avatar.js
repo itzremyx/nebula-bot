@@ -14,7 +14,7 @@ module.exports = {
       embeds: [baseEmbed({
         title: `${EMOJIS.info} Avatar de ${target.username}`,
         image: target.displayAvatarURL({ dynamic: true, size: 1024 }),
-        footerText: 'Nebula • Avatar stellaire'
+        footerText: 'Avatar stellaire'
       })]
     });
   }

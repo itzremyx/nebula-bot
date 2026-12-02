@@ -18,6 +18,7 @@ const {
   updateSuggestionStatus
 } = require('../utils/database');
 const { createPanel, createTicketChannel } = require('../utils/ticket');
+const { publishRolesPanel, resolveAutoRoles, handleRolesInteraction } = require('../utils/roles');
 const config = require('../config');
 
 function noPermission(interaction) {
@@ -128,21 +129,8 @@ module.exports = {
 
     // --- Menus déroulants (string select) ---
     if (interaction.isStringSelectMenu()) {
-      if (interaction.customId === 'setup_autoroles') {
-        if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
-
-        const role = interaction.values[0];
-        const added = toggleAutoRole(interaction.guildId, role);
-        await interaction.reply({
-          embeds: [baseEmbed({
-            color: config.successColor,
-            title: added ? `${EMOJIS.success}  Auto-rôle ajouté` : `${EMOJIS.success}  Auto-rôle retiré`,
-            description: added
-              ? `<@&${role}> est désormais **auto-attribuable**.\n\n${DIVIDER}\n${EMOJIS.info} Les membres pourront désormais obtenir ce rôle.`
-              : `<@&${role}> a été **retiré** des auto-rôles.`
-          })],
-          ephemeral: true
-        });
+      if (interaction.customId === 'roles_toggle_select') {
+        await handleRolesInteraction(interaction);
         return;
       }
 
@@ -211,6 +199,43 @@ module.exports = {
             components: [new ActionRowBuilder().addComponents(roleSelect)],
             ephemeral: true
           });
+        } else if (value === 'roles') {
+          const roleIds = getAutoRoles(interaction.guildId);
+          const roles = resolveAutoRoles(interaction.guild, roleIds);
+
+          if (!roles.length) {
+            await interaction.reply({
+              embeds: [baseEmbed({
+                color: config.warningColor,
+                title: `${EMOJIS.warn}  Aucun auto-rôle configuré`,
+                description: [
+                  'Ajoute d\'abord au moins un rôle via **Auto-rôles**, puis republie le panel.',
+                  '',
+                  DIVIDER,
+                  `${EMOJIS.info} Les membres ne peuvent choisir que des rôles marqués auto-attribuables.`
+                ].join('\n')
+              })],
+              ephemeral: true
+            });
+            return;
+          }
+
+          const messageId = await publishRolesPanel(interaction.channel, interaction.guild, roles);
+
+          await interaction.reply({
+            embeds: [baseEmbed({
+              color: config.successColor,
+              title: `${EMOJIS.success}  Panel de rôles publié`,
+              description: [
+                `Le menu de rôles est disponible dans <#${interaction.channelId}>.`,
+                '',
+                DIVIDER,
+                `${EMOJIS.shield} **${roles.length}** rôle(s) proposés`,
+                `${EMOJIS.dot} Message \`${messageId}\``
+              ].join('\n')
+            })],
+            ephemeral: true
+          });
         } else if (value === 'xp') {
           const current = getGuildFeature(interaction.guildId, 'xp_enabled');
           const newValue = current === 'true' ? 'false' : 'true';
@@ -247,6 +272,42 @@ module.exports = {
             components: []
           });
         }
+      }
+      return;
+    }
+
+    // --- Sélection de rôle (role select) ---
+    if (interaction.isRoleSelectMenu()) {
+      if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
+
+      if (interaction.customId === 'setup_autoroles') {
+        const roleId = interaction.values[0];
+        const role = interaction.guild.roles.cache.get(roleId);
+        const added = toggleAutoRole(interaction.guildId, roleId);
+
+        const me = interaction.guild.members.me;
+        const warning = added && role && me.roles.highest.position <= role.position
+          ? `\n\n${EMOJIS.warn} **Attention :** ce rôle est au-dessus du mien dans la hiérarchie, je ne pourrai pas l'attribuer.`
+          : '';
+
+        await interaction.reply({
+          embeds: [baseEmbed({
+            color: added ? config.successColor : config.warningColor,
+            title: added ? `${EMOJIS.success}  Auto-rôle ajouté` : `${EMOJIS.success}  Auto-rôle retiré`,
+            description: [
+              added
+                ? `<@&${roleId}> est désormais **auto-attribuable**.`
+                : `<@&${roleId}> a été **retiré** des auto-rôles.`,
+              '',
+              DIVIDER,
+              added
+                ? `${EMOJIS.info} Publie le menu avec \`/setup\` → **Panel de rôles**.`
+                : `${EMOJIS.info} Il n'apparaîtra plus dans le panel.`,
+              warning
+            ].join('\n')
+          })],
+          ephemeral: true
+        });
       }
       return;
     }
@@ -304,6 +365,10 @@ module.exports = {
 
     // --- Boutons (ticket et suggestions) ---
     if (interaction.isButton()) {
+      if (interaction.customId.startsWith('roles_toggle')) {
+        await handleRolesInteraction(interaction);
+        return;
+      }
       if (interaction.customId.startsWith('ticket_')) {
         const category = interaction.customId.replace('ticket_', '');
         await createTicketChannel(interaction.guild, interaction.user, category, interaction);

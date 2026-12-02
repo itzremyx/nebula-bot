@@ -23,7 +23,7 @@ module.exports = {
       embeds: [baseEmbed({
         title: `${EMOJIS.star} Fait d\'astronomie`,
         description: fait,
-        footerText: 'Nebula • Le saviez-vous ?'
+        footerText: 'Le saviez-vous ?'
       })]
     });
   }
