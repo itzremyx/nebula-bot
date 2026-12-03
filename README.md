@@ -123,7 +123,10 @@ sert le même contenu sous la forme attendue par la page « Journaux » du site.
    - **Presence Intent**
    - **Server Members Intent**
    - **Message Content Intent**
-   - **Voice States Intent** (pour l'XP vocal)
+
+   L'intent **Voice States** n'est pas privilégié : il est déclaré dans le code
+   (`GatewayIntentBits.GuildVoiceStates`, dans `src/index.js`) et ne demande
+   aucune activation dans le portail.
 3. Renseigne tes valeurs directement dans **`src/config.js`** (pas de fichier `.env`) :
    - `token` : token du bot
    - `clientId` : ID de l'application (client ID)
