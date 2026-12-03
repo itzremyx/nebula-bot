@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 
 const FAITS = [
   'Les nébuleuses sont des nurseries cosmiques où naissent les étoiles.',
@@ -19,9 +19,9 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.galaxy} Fait nébuleux`,
+        title: `Fait nébuleux`,
         description: fait,
-        footerText: 'Gardienne des galaxies'
+        footerText: 'Avatar'
       })]
     });
   }

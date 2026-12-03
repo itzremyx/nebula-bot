@@ -1,5 +1,5 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
 const { recordModAction } = require('../../utils/database');
@@ -7,14 +7,14 @@ const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission de gérer les rôles.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission de gérer les rôles.` })],
     ephemeral: true
   });
 }
 
 function cannotManage(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Je ne peux pas gérer ce rôle (hiérarchie Discord).` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Je ne peux pas gérer ce rôle (hiérarchie Discord).` })],
     ephemeral: true
   });
 }
@@ -23,6 +23,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('addrole')
     .setDescription('Ajoute un rôle à un membre.')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .addUserOption(option =>
       option.setName('membre').setDescription('Le membre').setRequired(true))
     .addRoleOption(option =>
@@ -36,14 +37,14 @@ module.exports = {
 
     if (!member) {
       return interaction.reply({
-        embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Ce membre n\'est pas sur le serveur.` })],
+        embeds: [baseEmbed({ color: config.errorColor, title: `❌ Ce membre n\'est pas sur le serveur.` })],
         ephemeral: true
       });
     }
 
     if (member.roles.cache.has(role.id)) {
       return interaction.reply({
-        embeds: [baseEmbed({ color: config.warningColor, description: `${EMOJIS.warn} Ce membre possède déjà ce rôle.` })],
+        embeds: [baseEmbed({ color: config.warningColor, title: `⚠️ Ce membre possède déjà ce rôle.` })],
         ephemeral: true
       });
     }
@@ -56,11 +57,11 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.success} Rôle ajouté`,
+        title: `✅ Rôle ajouté`,
         fields: [
-          { name: '👤 Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
-          { name: '🏷️ Rôle', value: `<@&${role.id}>`, inline: true },
-          { name: '🛡️ Modérateur', value: interaction.user.tag, inline: true }
+          { name: 'Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
+          { name: 'Rôle', value: `<@&${role.id}>`, inline: true },
+          { name: 'Modérateur', value: interaction.user.tag, inline: true }
         ]
       })]
     });
@@ -68,7 +69,6 @@ module.exports = {
     mod(`ADDROLE | ${interaction.user.tag} (${interaction.user.id}) a ajouté le rôle ${role.name} à ${target.tag} (${target.id})`);
     await sendLog(interaction.client, {
       action: 'Ajout de rôle',
-      emoji: EMOJIS.success,
       guildId: interaction.guildId,
       moderator: interaction.user,
       target,

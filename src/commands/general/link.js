@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, DIVIDER } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 const { resolveProfile, isValidUsername, skinUrl, isCracked } = require('../../utils/minecraft');
-const { linkAccount, getLink, getLinkByMCName, isMCNameTakenByOther } = require('../../utils/database');
+const { linkAccount, getLink, getClaimedLinkByMCName } = require('../../utils/database');
 const config = require('../../config');
 
 /**
@@ -17,16 +17,15 @@ async function notifyStaff(interaction, profile) {
     await channel.send({
       embeds: [baseEmbed({
         color: config.warningColor,
-        author: { name: 'Nebula • Liaison à valider' },
-        title: `${EMOJIS.shield}  Demande de liaison`,
+        author: { name: 'Liaison à valider' },
+        title: `Demande de liaison`,
         description: [
           `${interaction.user} demande à relier le pseudo **${profile.name}**,`,
           'déjà réclamé par un autre membre.',
           '',
-          DIVIDER,
-          `${EMOJIS.info} Membre ${EMOJIS.dot} ${interaction.user.tag} (\`${interaction.user.id}\`)`,
-          `${EMOJIS.planet} Pseudo ${EMOJIS.dot} \`${profile.name}\``,
-          `${EMOJIS.rocket} Valider ${EMOJIS.dot} \`/link-approve membre:@${interaction.user.username}\``
+          `Membre · ${interaction.user.tag} (\`${interaction.user.id}\`)`,
+          `Pseudo · \`${profile.name}\``,
+          `Valider · \`/link-approve membre:@${interaction.user.username}\``
         ].join('\n'),
         footerText: 'Validation staff'
       })]
@@ -59,7 +58,7 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          description: `${EMOJIS.error} Seul le staff peut lier un autre membre.`
+          title: `❌ Seul le staff peut lier un autre membre.`
         })],
         ephemeral: true
       });
@@ -72,12 +71,11 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          title: `${EMOJIS.error}  Pseudo invalide`,
+          title: `❌ Pseudo invalide`,
           description: [
             'Un pseudo Minecraft contient **3 à 16 caractères** : lettres, chiffres et `_` uniquement.',
             '',
-            DIVIDER,
-            `${EMOJIS.info} Exemple : \`Steve_74\``
+            `Exemple : \`Steve_74\``
           ].join('\n')
         })],
         ephemeral: true
@@ -94,12 +92,11 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Compte déjà lié`,
+          title: `⚠️ Compte déjà lié`,
           description: [
             `${targetUser ? `${user} est` : 'Ton compte Discord est'} déjà relié à **${existing.mcName}** (${state}).`,
             '',
-            DIVIDER,
-            `${EMOJIS.info} Utilise \`${unlinkCmd}\` pour retirer la liaison.`
+            `Utilise \`${unlinkCmd}\` pour retirer la liaison.`
           ].join('\n')
         })],
         ephemeral: true
@@ -116,12 +113,11 @@ module.exports = {
       return interaction.editReply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          title: `${EMOJIS.meteor}  Service Mojang indisponible`,
+          title: `Service Mojang indisponible`,
           description: [
             'Impossible de vérifier ce pseudo pour le moment.',
             '',
-            DIVIDER,
-            `${EMOJIS.info} Réessaie dans quelques minutes.`
+            `Réessaie dans quelques minutes.`
           ].join('\n')
         })]
       });
@@ -131,12 +127,11 @@ module.exports = {
       return interaction.editReply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          title: `${EMOJIS.error}  Pseudo introuvable`,
+          title: `❌ Pseudo introuvable`,
           description: [
             `Aucun compte Minecraft Java ne porte le pseudo **${pseudo}**.`,
             '',
-            DIVIDER,
-            `${EMOJIS.info} Sur un serveur premium, seuls les comptes Mojang existants sont acceptés.`
+            `Sur un serveur premium, seuls les comptes Mojang existants sont acceptés.`
           ].join('\n')
         })]
       });
@@ -144,11 +139,14 @@ module.exports = {
 
     // Un autre membre réclame-t-il déjà ce pseudo ?
     // En serveur cracké, le bot ne peut pas prouver qui le possède réellement.
-    const taken = getLinkByMCName(interaction.guildId, profile.name);
-    const conflicted = isMCNameTakenByOther(interaction.guildId, profile.name, user.id);
+    // `claimed` ignore les demandes `pending` : une simple demande en attente
+    // ne prouve rien et peut appartenir au membre lui-même, ce qui produisait
+    // un message « déjà réclamé par vous ».
+    const claimed = getClaimedLinkByMCName(interaction.guildId, profile.name);
+    const conflicted = Boolean(claimed) && claimed.userId !== user.id;
 
     if (conflicted && config.requireLinkApproval && !targetUser) {
-      linkAccount(interaction.guildId, user.id, profile.name, profile.mcUuid, {
+      linkAccount(interaction.guildId, user.id, profile.name, profile.uuid, {
         verified: false,
         status: 'pending'
       });
@@ -158,19 +156,18 @@ module.exports = {
       return interaction.editReply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          author: { name: 'Nebula • Vérification' },
-          title: `${EMOJIS.warn}  Pseudo déjà réclamé`,
+          author: { name: 'Vérification' },
+          title: `⚠️ Pseudo déjà réclamé`,
           description: [
-            `Le pseudo **${profile.name}** est déjà utilisé par un autre membre Discord.`,
+            `Le pseudo **${profile.name}** est déjà rattaché au compte de <@${claimed.userId}>.`,
             '',
             '> Sur un serveur **cracké**, le bot ne peut pas prouver qu\'un joueur',
             '> possède réellement ce pseudo. Ta demande est transmise au **staff**.',
             '',
-            DIVIDER,
-            `${EMOJIS.planet} **Pseudo** ${EMOJIS.dot} \`${profile.name}\``,
-            `${EMOJIS.info} **Statut** ${EMOJIS.dot} En attente de validation`,
+            `**Pseudo** · \`${profile.name}\``,
+            `**Statut** · En attente de validation`,
             '',
-            `${EMOJIS.moon} Utilise \`/whois\` pour vérifier ta demande plus tard.`
+            `Utilise \`/whois\` pour vérifier ta demande plus tard.`
           ].join('\n'),
           footerText: 'Vérification des comptes'
         })]
@@ -181,42 +178,41 @@ module.exports = {
     const staffOverride = Boolean(targetUser);
     const trusted = profile.verified || staffOverride;
 
-    linkAccount(interaction.guildId, user.id, profile.name, profile.mcUuid, {
+    linkAccount(interaction.guildId, user.id, profile.name, profile.uuid, {
       verified: trusted,
       status: trusted ? 'verified' : 'linked'
     });
 
     const conflictNote = conflicted
-      ? `${EMOJIS.warn} **Attention :** ce pseudo est déjà réclamé par <@${taken.userId}>, dont la liaison reste prioritaire.`
+      ? `⚠️ **Attention :** ce pseudo est déjà réclamé par <@${claimed.userId}>, dont la liaison reste prioritaire.`
       : null;
 
     return interaction.editReply({
       embeds: [baseEmbed({
         color: config.successColor,
         author: {
-          name: `Nebula • ${interaction.guild.name}`,
+          name: `${interaction.guild.name}`,
           iconURL: interaction.guild.iconURL({ dynamic: true, size: 128 })
         },
         title: isCracked()
-          ? `${EMOJIS.success}  Pseudo enregistré`
-          : `${EMOJIS.success}  Compte Minecraft lié`,
+          ? `✅ Pseudo enregistré`
+          : `✅ Compte Minecraft lié`,
         description: [
           targetUser && targetUser.id !== interaction.user.id
-            ? `${EMOJIS.sparkle} Le compte de ${user} est relié à **${profile.name}**.`
-            : `${EMOJIS.sparkle} Ton compte est relié à **${profile.name}**.`,
+            ? `Le compte de ${user} est relié à **${profile.name}**.`
+            : `Ton compte est relié à **${profile.name}**.`,
           '',
-          DIVIDER,
-          `${EMOJIS.planet} **Pseudo** ${EMOJIS.dot} \`${profile.name}\``,
-          `${EMOJIS.comet} **UUID ${isCracked() ? 'hors-ligne' : 'Mojang'}** ${EMOJIS.dot} \`${profile.uuidFormatted}\``,
+          `**Pseudo** · \`${profile.name}\``,
+          `**UUID ${isCracked() ? 'hors-ligne' : 'Mojang'}** · \`${profile.uuidFormatted}\``,
           '',
           profile.verified
-            ? `${EMOJIS.shield} **Identité** ${EMOJIS.dot} Vérifiée par Mojang`
+            ? `**Identité** · Vérifiée par Mojang`
             : staffOverride
-              ? `${EMOJIS.shield} **Identité** ${EMOJIS.dot} Validée par le staff`
-              : `${EMOJIS.info} **Identité** ${EMOJIS.dot} Non vérifiable (serveur cracké)`,
+              ? `**Identité** · Validée par le staff`
+              : `**Identité** · Non vérifiable (serveur cracké)`,
           conflictNote,
           '',
-          `${EMOJIS.info} Consulte la liaison avec \`/whois\`.`
+          `Consulte la liaison avec \`/whois\`.`
         ].filter(Boolean).join('\n'),
         thumbnail: skinUrl(profile.uuid, profile.verified),
         footerText: 'Liaison Minecraft'

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politique de confidentialité — Nebula</title>
+<meta name="description" content="Données réellement stockées par le bot Discord Nebula, durées de conservation, connexions sortantes et droits RGPD.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+
+  <nav class="nav" aria-label="Navigation principale">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <path d="M6 2.5h4M8 2.5v1.2"/>
+          <path d="M5 7.2a3.6 3.6 0 0 1 6 0"/>
+          <path d="M4.4 9.5h7.2l-1 3.4a1.6 1.6 0 0 1-1.5 1.1h-1.8a1.6 1.6 0 0 1-1.5-1.1z"/>
+          <path d="M8 8.4v.9"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">Nebula</span>
+        <span class="brand__meta">Modération · Minecraft</span>
+      </span>
+    </a>
+
+    <div class="nav__group">
+      <span class="nav__label">Le bot</span>
+      <a class="nav__link" href="index.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
+        Vue d'ensemble
+      </a>
+      <a class="nav__link" href="logs.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
+        Journaux
+      </a>
+      <a class="nav__link" href="levels.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
+        Niveaux
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label">Documents</span>
+      <a class="nav__link" href="terms.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
+        Conditions
+      </a>
+      <a class="nav__link" href="privacy.html" aria-current="page">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
+        Confidentialité
+      </a>
+    </div>
+
+    <p class="nav__foot">
+      <strong>Contact</strong>
+      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
+      Dernière mise à jour : 3 décembre 2026
+    </p>
+  </nav>
+
+  <main class="main">
+    <div class="wrap">
+
+      <header class="page-head">
+        <p class="eyebrow">Document juridique · RGPD</p>
+        <h1>Politique de confidentialité</h1>
+        <p class="lede">
+          Ce que le bot Discord <strong>Nebula</strong> enregistre, pourquoi, pendant
+          combien de temps, et comment le faire supprimer. Chaque ligne du tableau
+          ci-dessous correspond à une table réellement créée par le bot.
+        </p>
+      </header>
+
+      <ul class="brief">
+        <li>Aucun historique de messages n'est constitué ni conservé.</li>
+        <li>Le contenu enregistré se limite aux raisons de modération, aux suggestions et aux liaisons Minecraft.</li>
+        <li>Les données restent sur un seul serveur db SQLite ; aucun sous-traitant analytique.</li>
+        <li>Le contenu des messages est lu uniquement pour compter l'XP, sans être stocké.</li>
+      </ul>
+
+      <h2>1. Responsable du traitement</h2>
+      <p>
+        Le responsable du traitement est l'exploitant du bot, joignable sous le pseudo
+        Discord <code>h.a.t.i.n.g</code> et par courriel à
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
+        Le bot relève du règlement général sur la protection des données (RGPD),
+        et le droit applicable est le droit français.
+      </p>
+
+      <h2>2. Données enregistrées</h2>
+
+      <p>
+        Nebula utilise une base SQLite locale (<code>data/nebula.sqlite</code>) contenant
+        les tables suivantes. Les colonnes indiquées sont celles effectivement écrites,
+        pas un schéma théorique.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Tables SQLite du bot et données associées</caption>
+          <thead>
+            <tr>
+              <th scope="col">Table</th>
+              <th scope="col">Données</th>
+              <th scope="col">Finalité</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>warns</code></td>
+              <td>ID du membre sanctionné, ID du modérateur, <span class="tag tag--warn">raison en texte libre</span>, horodatage, salon d'origine</td>
+              <td>Suivi des avertissements et traçabilité des décisions</td>
+            </tr>
+            <tr>
+              <td><code>mod_actions</code></td>
+              <td>ID du modérateur, type d'action, ID de la cible, date</td>
+              <td>Statistiques de modération (<code>/stats-mod</code>)</td>
+            </tr>
+            <tr>
+              <td><code>tickets</code></td>
+              <td>ID d'ouverture, catégorie, statut, date de création</td>
+              <td>Suivi des tickets de support</td>
+            </tr>
+            <tr>
+              <td><code>suggestions</code></td>
+              <td>ID de l'auteur, <span class="tag tag--warn">contenu de la suggestion</span>, statut</td>
+              <td>Recueil et vote des suggestions de la communauté</td>
+            </tr>
+            <tr>
+              <td><code>xp</code></td>
+              <td>ID du membre, ID du serveur, XP, niveau, date du dernier message comptabilisé</td>
+              <td>Progression affichée par <code>/rank</code> et <code>/leaderboard</code></td>
+            </tr>
+            <tr>
+              <td><code>links</code></td>
+              <td>Pseudo Minecraft, UUID, statut de vérification, date de liaison</td>
+              <td>Association d'un compte Minecraft à un membre Discord</td>
+            </tr>
+            <tr>
+              <td><code>auto_roles</code></td>
+              <td>ID du serveur, ID du rôle, libellé du bouton</td>
+              <td>Panneau de rôles libre-service</td>
+            </tr>
+            <tr>
+              <td><code>guild_settings</code></td>
+              <td>ID du serveur, salons configurés, rôles staff</td>
+              <td>Configuration du bot par serveur</td>
+            </tr>
+            <tr>
+              <td><code>guild_features</code></td>
+              <td>ID du serveur, nom de l'option, valeur</td>
+              <td>Activation ou désactivation des modules</td>
+            </tr>
+            <tr>
+              <td><code>ticket_messages</code></td>
+              <td><span class="tag tag--ok">Vide</span></td>
+              <td>Déclarée par le schéma, jamais alimentée par le bot</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="note__body">
+          <span class="note__title">Ce qui n'est jamais enregistré</span>
+          <p>
+            Le contenu de tes messages Discord, tes pièces jointes, ta liste d'amis, tes
+            messages privés, ton adresse IP ou ton adresse électronique. Le bot ne
+            constitue pas d'historique de conversation : le texte des messages est lu en
+            mémoire pour attribuer l'XP, puis oublié.
+          </p>
+        </div>
+      </div>
+
+      <h2>3. Base légale</h2>
+      <ul>
+        <li>
+          <strong>Exécution du service</strong> (article 6.1.b du RGPD) : progression XP,
+          rôles, tickets et suggestions, qui ne fonctionnent pas sans les identifiants
+          concernés.
+        </li>
+        <li>
+          <strong>Intérêt légitime</strong> (article 6.1.f) : tenue du registre des
+          sanctions, nécessaire à la sécurité et à la cohérence de la modération.
+        </li>
+        <li>
+          <strong>Consentement</strong> (article 6.1.a) : liaison d'un compte Minecraft ;
+          le membre choisit de la demander, et peut la retirer avec <code>/unlink</code>.
+        </li>
+      </ul>
+
+      <h2>4. Durées de conservation</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Donnée</th>
+              <th scope="col">Conservation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Transcripts de tickets (HTML)</td>
+              <td>30 jours, puis suppression automatique au démarrage du bot</td>
+            </tr>
+            <tr>
+              <td>Avertissements et actions de modération</td>
+              <td>Jusqu'à leur retrait par le staff (<code>/clearwarns</code>) ou la suppression du serveur</td>
+            </tr>
+            <tr>
+              <td>Progression XP</td>
+              <td>Jusqu'à la suppression du serveur ou la réinitialisation demandée</td>
+            </tr>
+            <tr>
+              <td>Liaisons Minecraft</td>
+              <td>Jusqu'à <code>/unlink</code> ou au rejet d'une demande en attente</td>
+            </tr>
+            <tr>
+              <td>Suggestions</td>
+              <td>Tant que le message de suggestion existe sur le serveur</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        La durée de conservation des transcripts est fixée par la valeur
+        <code>transcriptRetentionDays</code> du fichier de configuration, réglée à
+        <strong>30 jours</strong> par défaut. Les fichiers plus anciens sont purgés à
+        chaque démarrage.
+      </p>
+
+      <h2>5. Destinataires</h2>
+      <p>
+        Les données ne sont ni vendues, ni louées, ni transmises à des fins publicitaires.
+        Elles sont accessibles :
+      </p>
+      <ul>
+        <li>au staff du serveur, dans la limite de ses permissions Discord ;</li>
+        <li>à l'exploitant du bot, pour la maintenance technique ;</li>
+        <li>à Discord Inc., en tant que plateforme d'hébergement du service.</li>
+      </ul>
+
+      <h2>6. Connexions sortantes</h2>
+      <p>
+        Le bot n'effectue que les appels réseau strictement nécessaires à son
+        fonctionnement. Aucun traceur, aucune régie publicitaire, aucun service
+        d'analyse d'audience n'est embarqué.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <caption>Services tiers contactés par le bot</caption>
+          <thead>
+            <tr>
+              <th scope="col">Service</th>
+              <th scope="col">Condition</th>
+              <th scope="col">Donnée transmise</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>API Discord</td>
+              <td>Toujours</td>
+              <td>Identifiants Discord nécessaires à l'exécution des commandes</td>
+            </tr>
+            <tr>
+              <td>API Mojang</td>
+              <td>Uniquement si le serveur est en mode <code>premium</code></td>
+              <td>Pseudo Minecraft, pour résoudre l'UUID officiel</td>
+            </tr>
+            <tr>
+              <td>Crafatar</td>
+              <td>Uniquement pour un compte dont l'identité est prouvée</td>
+              <td>UUID Minecraft, pour afficher la tête du personnage</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        En mode <code>cracked</code>, qui est le mode par défaut, l'API Mojang n'est
+        jamais appelée : l'UUID est calculé localement à partir du pseudo.
+      </p>
+
+      <h2>7. Hébergement et sécurité</h2>
+      <p>
+        Le bot et sa base de données sont hébergés sur un serveur unique. L'accès à la
+        base est restreint à l'exploitant. Les identifiants d'authentification du bot ne
+        sont jamais publiés ni versionnés. Les fichiers de données et les transcripts
+        sont exclus du dépôt Git.
+      </p>
+      <p>
+        Aucun système n'étant infaillible, ces mesures réduisent le risque sans
+        l'éliminer totalement. En cas d'incident affectant des données personnelles,
+        l'exploitant s'engage à en informer les personnes concernées dans les délais
+        prévus par le RGPD.
+      </p>
+
+      <h2>8. Tes droits</h2>
+      <p>
+        Conformément aux articles 15 à 22 du RGPD, tu disposes des droits suivants :
+      </p>
+      <ul>
+        <li><strong>Accès</strong> : obtenir une copie des données te concernant.</li>
+        <li><strong>Rectification</strong> : corriger une donnée inexacte.</li>
+        <li><strong>Effacement</strong> : demander la suppression de tes données.</li>
+        <li><strong>Limitation</strong> : restreindre temporairement un traitement contesté.</li>
+        <li><strong>Opposition</strong> : t'opposer à un traitement fondé sur l'intérêt légitime.</li>
+        <li><strong>Portabilité</strong> : recevoir tes données dans un format lisible.</li>
+      </ul>
+      <p>
+        Pour exercer ces droits, écris à
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a> en précisant ton
+        identifiant Discord. Une réponse est apportée dans un délai maximal d'un mois.
+        En cas de désaccord persistant, tu peux saisir la
+        <a href="https://www.cnil.fr" rel="noopener">CNIL</a>.
+      </p>
+
+      <h2>9. Suppression de tes données</h2>
+      <p>Plusieurs commandes permettent d'agir directement, sans passer par l'exploitant :</p>
+      <ul>
+        <li><code>/unlink</code> — supprime la liaison entre ton compte Discord et ton pseudo Minecraft.</li>
+        <li><code>/clearwarns</code> — réservée au staff, efface les avertissements d'un membre.</li>
+      </ul>
+      <p>
+        Pour une suppression complète (XP, suggestions, avertissements restants), adresse
+        une demande par courriel. La suppression est effective sous 30 jours, sauf
+        obligation légale de conservation.
+      </p>
+
+      <h2>10. Mineurs</h2>
+      <p>
+        Discord exige un âge minimum de 13 ans, ou l'âge légal applicable dans ton pays.
+        Le bot ne collecte pas sciemment de données au-delà de ce que décrit cette page.
+        Si tu constates qu'un mineur a transmis des données personnelles inappropriées,
+        signale-le à l'adresse de contact.
+      </p>
+
+      <h2>11. Modification de cette politique</h2>
+      <p>
+        Cette politique peut être mise à jour pour suivre une évolution du bot ou de la
+        réglementation. La date de dernière mise à jour figure en haut de page.
+      </p>
+
+      <p class="footnote">
+        Dernière mise à jour : 3 décembre 2026. Responsable du traitement :
+        <code>h.a.t.i.n.g</code> — contact : <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
+        Droit applicable : français, RGPD.
+      </p>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

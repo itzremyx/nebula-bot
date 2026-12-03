@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -20,16 +20,16 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.info} Informations membre`,
+        title: `Informations membre`,
         thumbnail: target.displayAvatarURL({ dynamic: true }),
         fields: [
-          { name: '👤 Nom', value: target.username, inline: true },
-          { name: '🏷️ Tag', value: target.tag, inline: true },
-          { name: '🆔 ID', value: `\`${target.id}\``, inline: true },
-          { name: '📅 Compte créé', value: `<t:${createdAt}:F>`, inline: true },
-          { name: '🎮 Rejoint le', value: joinedAt ? `<t:${joinedAt}:F>` : 'Inconnu', inline: true },
-          { name: '🏷️ Rôles', value: roles, inline: false },
-          { name: '🤖 Bot', value: target.bot ? 'Oui' : 'Non', inline: true }
+          { name: 'Nom', value: target.username, inline: true },
+          { name: 'Tag', value: target.tag, inline: true },
+          { name: 'ID', value: `\`${target.id}\``, inline: true },
+          { name: 'Compte créé', value: `<t:${createdAt}:F>`, inline: true },
+          { name: 'Rejoint le', value: joinedAt ? `<t:${joinedAt}:F>` : 'Inconnu', inline: true },
+          { name: 'Rôles', value: roles, inline: false },
+          { name: 'Bot', value: target.bot ? 'Oui' : 'Non', inline: true }
         ]
       })]
     });

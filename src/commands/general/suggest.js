@@ -1,5 +1,5 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../../utils/embeds');
+const { baseEmbed, THEME } = require('../../utils/embeds');
 const { createSuggestion, getGuildFeature } = require('../../utils/database');
 const config = require('../../config');
 
@@ -21,7 +21,7 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          description: `${EMOJIS.error} Aucun salon de suggestions configuré.\n${DIVIDER}\n${EMOJIS.info} Un administrateur doit le définir via \`/setup\` → *Salon de suggestions*.`
+          title: `❌ Aucun salon de suggestions configuré.\nUn administrateur doit le définir via \`/setup\` → *Salon de suggestions*.`
         })],
         ephemeral: true
       });
@@ -31,7 +31,7 @@ module.exports = {
       const channel = await interaction.client.channels.fetch(channelId);
       if (!channel || !channel.isTextBased()) {
         return interaction.reply({
-          embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Le salon de suggestions est introuvable.` })],
+          embeds: [baseEmbed({ color: config.errorColor, title: `❌ Le salon de suggestions est introuvable.` })],
           ephemeral: true
         });
       }
@@ -39,18 +39,18 @@ module.exports = {
       const embed = baseEmbed({
         color: THEME.accent,
         author: {
-          name: 'Nebula • Suggestions',
+          name: 'Suggestions',
           iconURL: interaction.user.displayAvatarURL({ dynamic: true })
         },
-        title: `${EMOJIS.star}  Nouvelle suggestion`,
-        description: [`> ${suggestion.replace(/\n/g, '\n> ')}`, '', DIVIDER].join('\n'),
+        title: `Nouvelle suggestion`,
+        description: `> ${suggestion.replace(/\n/g, '\n> ')}`,
         fields: [
-          { name: `${EMOJIS.moon} Auteur`, value: `${interaction.user}`, inline: true },
-          { name: `${EMOJIS.calendar} Date`, value: `<t:${Math.floor(Date.now() / 1000)}:f>`, inline: true },
-          { name: `${EMOJIS.chart} Statut`, value: '`⏳ En attente`', inline: true }
+          { name: `Auteur`, value: `${interaction.user}`, inline: true },
+          { name: `Date`, value: `<t:${Math.floor(Date.now() / 1000)}:f>`, inline: true },
+          { name: `Statut`, value: '`En attente`', inline: true }
         ],
         thumbnail: interaction.user.displayAvatarURL({ dynamic: true, size: 256 }),
-        footerText: 'Suggestions stellaires'
+        footerText: 'Suggestions'
       });
 
       const msg = await channel.send({ embeds: [embed] });
@@ -75,12 +75,11 @@ module.exports = {
       await interaction.reply({
         embeds: [baseEmbed({
           color: config.successColor,
-          title: `${EMOJIS.success}  Suggestion envoyée`,
+          title: `✅ Suggestion envoyée`,
           description: [
             `Ta suggestion a été publiée dans <#${channelId}>.`,
             '',
-            DIVIDER,
-            `${EMOJIS.planet} Le staff l'examinera sous peu.`
+            `Le staff l'examinera sous peu.`
           ].join('\n')
         })],
         ephemeral: true
@@ -88,7 +87,7 @@ module.exports = {
     } catch (err) {
       console.error('[suggest] Erreur :', err.message);
       await interaction.reply({
-        embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Impossible d'envoyer la suggestion.` })],
+        embeds: [baseEmbed({ color: config.errorColor, title: `❌ Impossible d'envoyer la suggestion.` })],
         ephemeral: true
       });
     }

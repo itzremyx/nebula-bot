@@ -4,7 +4,7 @@ const {
   StringSelectMenuOptionBuilder
 } = require('discord.js');
 
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('./embeds');
+const { baseEmbed, THEME } = require('./embeds');
 const config = require('../config');
 
 const CUSTOM_ID = 'help_category';
@@ -15,43 +15,36 @@ const CATEGORIES = [
   {
     key: 'general',
     label: 'Général',
-    emoji: EMOJIS.galaxy,
     blurb: 'Informations sur le serveur et ses membres.'
   },
   {
     key: 'community',
     label: 'Communauté',
-    emoji: EMOJIS.sparkle,
     blurb: 'Suggestions, anecdotes et astronomie.'
   },
   {
     key: 'progression',
     label: 'Progression',
-    emoji: EMOJIS.star,
     blurb: 'XP, niveaux et classement galactique.'
   },
   {
     key: 'minecraft',
     label: 'Minecraft',
-    emoji: EMOJIS.planet,
     blurb: 'Liaison des comptes et profils de joueurs.'
   },
   {
     key: 'tickets',
     label: 'Tickets',
-    emoji: EMOJIS.ticket,
     blurb: 'Support et fermeture des tickets.'
   },
   {
     key: 'moderation',
     label: 'Modération',
-    emoji: EMOJIS.shield,
     blurb: 'Sanctions et gestion des membres.'
   },
   {
     key: 'config',
     label: 'Configuration',
-    emoji: EMOJIS.gear,
     blurb: 'Mise en place de Nebula sur le serveur.'
   }
 ];
@@ -148,7 +141,7 @@ function visibleCategories(groups) {
 
 function authorOf(guild) {
   return {
-    name: `Nebula • ${guild?.name ?? 'Serveur'}`,
+    name: guild?.name ?? 'Serveur',
     iconURL: guild?.iconURL?.({ dynamic: true, size: 128 })
   };
 }
@@ -163,17 +156,16 @@ function buildOverviewEmbed(guild, groups) {
   return baseEmbed({
     color: THEME.accent,
     author: authorOf(guild),
-    title: `${EMOJIS.galaxy}  Centre d'aide`,
+    title: `Centre d'aide`,
     description: [
-      `${EMOJIS.sparkle} **${total}** commandes réparties en **${categories.length}** catégories.`,
+      `**${total}** commandes réparties en **${categories.length}** catégories.`,
       '',
       '> Choisis une catégorie dans le **menu déroulant** ci-dessous.',
-      `> Une commande marquée ${EMOJIS.shield} demande des permissions de staff.`,
+      '> Les commandes suivies de `staff` demandent des permissions de modération.',
       '',
-      DIVIDER,
       ...categories.map(cat => {
         const count = groups[cat.key].length;
-        return `${cat.emoji} **${cat.label}** ${EMOJIS.dot} \`${count}\` commande(s)`;
+        return `\`${count}\` · ${cat.label}`;
       })
     ].join('\n'),
     thumbnail: guild?.iconURL?.({ dynamic: true, size: 256 }),
@@ -186,20 +178,19 @@ function buildOverviewEmbed(guild, groups) {
  */
 function buildCategoryEmbed(guild, category, entries) {
   return baseEmbed({
-    color: THEME.glow,
+    color: THEME.accent,
     author: authorOf(guild),
-    title: `${category.emoji}  ${category.label}`,
+    title: category.label,
     description: [
-      `*${category.blurb}*`,
+      category.blurb,
       '',
-      DIVIDER,
       ...entries.map(entry => [
-        `${entry.staffOnly ? EMOJIS.shield : EMOJIS.dot} **\`/${entry.name}\`**`,
+        `**\`/${entry.name}\`**${entry.staffOnly ? ' · staff' : ''}`,
         `> ${entry.description}`
       ].join('\n'))
     ].join('\n'),
     thumbnail: guild?.iconURL?.({ dynamic: true, size: 256 }),
-    footerText: `Aide ${EMOJIS.dot} ${category.label}`
+    footerText: `Aide · ${category.label}`
   });
 }
 
@@ -214,13 +205,12 @@ function buildHelpComponents(groups, selectedKey) {
     .setLabel('Sommaire')
     .setValue('overview')
     .setDescription('Vue d\'ensemble des catégories')
-    .setEmoji(EMOJIS.comet);
 
   if (!selectedKey) overview.setDefault(true);
 
   const menu = new StringSelectMenuBuilder()
     .setCustomId(CUSTOM_ID)
-    .setPlaceholder(`${EMOJIS.galaxy} Choisir une catégorie...`)
+    .setPlaceholder('Choisir une catégorie')
     .setMinValues(1)
     .setMaxValues(1)
     .addOptions(overview)
@@ -228,8 +218,7 @@ function buildHelpComponents(groups, selectedKey) {
       const option = new StringSelectMenuOptionBuilder()
         .setLabel(cat.label)
         .setValue(cat.key)
-        .setDescription(`${groups[cat.key].length} commande(s)`)
-        .setEmoji(cat.emoji);
+        .setDescription(`${groups[cat.key].length} commande${groups[cat.key].length > 1 ? 's' : ''}`)
 
       if (cat.key === selectedKey) option.setDefault(true);
       return option;
@@ -249,7 +238,7 @@ function buildHelpView(guild, commands, selectedKey) {
     return {
       embeds: [baseEmbed({
         color: config.warningColor,
-        description: `${EMOJIS.warn} Aucune commande n'est chargée.`
+        title: `⚠️ Aucune commande n'est chargée.`
       })],
       components: []
     };
@@ -292,7 +281,7 @@ async function handleHelpInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Cette catégorie n'existe plus.`
+        title: `❌ Cette catégorie n'existe plus.`
       })],
       ephemeral: true
     });

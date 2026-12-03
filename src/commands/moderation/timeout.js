@@ -1,5 +1,5 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
 const { recordModAction } = require('../../utils/database');
@@ -20,21 +20,21 @@ const DUREES = [
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission d\'utiliser cette commande.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission d\'utiliser cette commande.` })],
     ephemeral: true
   });
 }
 
 function cannotModerate(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Je ne peux pas modérer un administrateur.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Je ne peux pas modérer un administrateur.` })],
     ephemeral: true
   });
 }
 
 function memberNotFound(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Ce membre n\'est pas sur le serveur.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Ce membre n\'est pas sur le serveur.` })],
     ephemeral: true
   });
 }
@@ -43,13 +43,14 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('timeout')
     .setDescription('Met un membre en timeout (mise en sourdine temporaire).')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption(option =>
       option.setName('membre').setDescription('Le membre à mettre en timeout').setRequired(true))
     .addStringOption(option =>
       option.setName('duree')
         .setDescription('Durée du timeout')
         .setRequired(true)
-        .addChoices(DUREES.map(([name, ms]) => ({ name, value: String(ms) }))))
+        .addChoices(...DUREES.map(([name, ms]) => ({ name, value: String(ms) }))))
     .addStringOption(option =>
       option.setName('raison').setDescription('Raison du timeout')),
   async execute(interaction) {
@@ -68,12 +69,12 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.star} Timeout appliqué`,
+        title: `Timeout appliqué`,
         fields: [
-          { name: '👤 Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
-          { name: '🛡️ Modérateur', value: interaction.user.tag, inline: true },
-          { name: '⏳ Durée', value: durationName, inline: true },
-          { name: '📝 Raison', value: reason }
+          { name: 'Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
+          { name: 'Modérateur', value: interaction.user.tag, inline: true },
+          { name: 'Durée', value: durationName, inline: true },
+          { name: 'Raison', value: reason }
         ]
       })]
     });
@@ -81,7 +82,6 @@ module.exports = {
     mod(`TIMEOUT | ${interaction.user.tag} (${interaction.user.id}) a mis ${target.tag} (${target.id}) en timeout pendant ${durationName} — Raison: ${reason}`);
     await sendLog(interaction.client, {
       action: 'Timeout',
-      emoji: '⏳',
       guildId: interaction.guildId,
       moderator: interaction.user,
       target,

@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -12,9 +12,9 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.info} Avatar de ${target.username}`,
+        title: `Avatar de ${target.username}`,
         image: target.displayAvatarURL({ dynamic: true, size: 1024 }),
-        footerText: 'Avatar stellaire'
+        footerText: 'Avatar'
       })]
     });
   }

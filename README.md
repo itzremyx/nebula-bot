@@ -1,8 +1,8 @@
-# Nebula — Bot de modération Galaxie
+# Nebula
 
-Bot Discord de modération sur le thème de la galaxie, conçu pour un **serveur communautaire Minecraft** (un seul serveur).
+Bot Discord de modération pour un **serveur communautaire Minecraft** (un seul serveur).
 
-## 🛡️ Modération
+## Modération
 - `/warn @membre <raison>` — Avertit un membre
 - `/timeout @membre <durée> [raison]` — Met un membre en timeout
 - `/untimeout @membre [raison]` — Retire le timeout
@@ -17,23 +17,25 @@ Bot Discord de modération sur le thème de la galaxie, conçu pour un **serveur
 - `/clearwarns @membre` — Efface tous les avertissements
 - `/stats-mod [@membre]` — Statistiques de modération (30 jours)
 
-## 🎫 Tickets
+## Tickets
 - `/setup` → **Panel de tickets** : crée un menu avec boutons (Stuff, Joueurs, Partenariat, Autre)
 - Quand un joueur clique, un salon privé est créé pour lui + le staff
-- `/ticket-close` — ferme le ticket actuel et supprime le salon après 5 secondes
+- `/ticket-close` — ferme le ticket actuel, sauvegarde la transcription et supprime le salon après 5 secondes
+- Les transcriptions sont conservées `transcriptRetentionDays` jours (30 par défaut) puis purgées au démarrage
 
-## 🎉 Bienvenue
-- `/setup` → **Salon de bienvenue** : choisit le salon où les nouveaux membres sont accueillis avec un embed galaxie
+## Bienvenue
+- `/setup` → **Salon de bienvenue** : choisit le salon où les nouveaux membres sont accueillis avec un embed de bienvenue
 
-## 💬 Suggestions
+## Suggestions
 - `/setup` → **Salon de suggestions** : définit le salon pour `/suggest`
 - `/suggest <suggestion>` — poste une suggestion avec boutons Accepter / Refuser / En attente (staff uniquement)
 
-## 🎭 Auto-rôles
+## Auto-rôles
 - `/setup` → **Auto-rôles** : ajoute ou retire un rôle de la liste auto-attribuable
 - `/setup` → **Panel de rôles** : publie le menu où les membres obtiennent eux-mêmes ces rôles (boutons, ou menu déroulant au-delà de 25 rôles)
+- Les auto-rôles sont aussi attribués **automatiquement à l'arrivée** d'un nouveau membre (les rôles placés au-dessus du bot sont ignorés)
 
-## ✨ Système XP / Niveaux
+## Système XP / Niveaux
 - `/setup` → **Système XP** : active/désactive le système de niveaux
 - `/rank [@membre]` — affiche le niveau et la progression XP d'un membre
 - `/leaderboard [limite]` — classement XP du serveur
@@ -41,7 +43,7 @@ Bot Discord de modération sur le thème de la galaxie, conçu pour un **serveur
 - Montée de niveau annoncée automatiquement dans le salon
 - Des rôles de récompense peuvent être attribués par palier (voir `src/config.js`)
 
-## 🧭 Minecraft
+## Minecraft
 - `/link <pseudo> [@membre]` — relie un compte Minecraft à un compte Discord (option `membre` réservée au staff)
 - `/unlink [@membre]` — retire la liaison (le staff peut retirer celle d'un autre membre)
 - `/whois [pseudo] [@membre]` — affiche le membre Discord, le statut de la liaison et la progression
@@ -63,21 +65,39 @@ En mode cracké, **rien n'empêche deux membres de réclamer le même pseudo**. 
 (ou consulte la file avec `/link-review`). `/link-approve` et `/link-reject`
 tranchent le conflit. Les liaisons créées par un membre du staff sont validées d'office.
 
-Trois statuts existent : `verified` (identité prouvée ou validée par le staff),
-`pending` (en attente) et `linked` (liaison simple, non vérifiable, mode cracké).
-Les skins ne s'affichent que pour les comptes vérifiés : un UUID hors-ligne
-ne correspond à aucune texture réelle.
+**Un seul détenteur par pseudo** : approuver une demande sur un pseudo déjà
+validé pour quelqu'un d'autre rétrograde l'ancien détenteur (sa liaison est
+conservée, seule la mention « vérifié » lui est retirée). Rien n'est supprimé.
 
-## ℹ️ Utilitaires
+Les pseudos sont comparés **sans tenir compte de la casse** (`Notch` et `notch`
+désignent le même joueur), comme sur un serveur Minecraft. En revanche l'UUID
+hors-ligne dépend de la casse, exactement comme côté serveur.
+
+Trois statuts existent (`status`) : `verified` (validé par le staff),
+`pending` (en attente) et `linked` (liaison simple, non vérifiable, mode cracké).
+La colonne `verified` est distincte et ne vaut `1` que si **Mojang** a confirmé
+l'identité : c'est elle, et elle seule, qui autorise l'affichage du skin. Un UUID
+hors-ligne ne correspond à aucune texture réelle.
+
+`/link-review` affiche 10 demandes par page (`page:<n>` pour les suivantes).
+
+## Utilitaires
 - `/help` — commandes classées par catégorie dans un menu déroulant (Sommaire, Général, Communauté, Progression, Minecraft, Tickets, Modération, Configuration)
 - `/ping`, `/info`, `/userinfo [@membre]`, `/serverinfo`
 - `/astronomy`, `/nebula-fact` — faits aléatoires sur l'espace
 - `/avatar [@membre]`, `/banner [@membre]` — affiche l'avatar ou la bannière
 
-## 📋 Logs
+## Logs
 Toutes les actions de modération sont enregistrées :
-1. Dans le fichier `logs/moderation.log`
+1. Dans le fichier `logs/moderation.log` (dossier réglable avec `logDir`)
 2. Dans un salon Discord configurable via `/setup` → **Salon de logs**
+
+En cas de plantage ou d'arrêt (Ctrl+C, `SIGTERM`), le bot ferme proprement le client Discord
+et la base SQLite. Une erreur non gérée est journalisée avec la trace complète.
+
+Le serveur HTTP du bot expose ces journaux en lecture : `GET /api/logs?limit=<n>` renvoie
+les dernières entrées déjà analysées (horodatage, niveau, message), et `GET /logs-data.js`
+sert le même contenu sous la forme attendue par la page « Journaux » du site.
 
 ## Installation
 
@@ -93,8 +113,22 @@ Toutes les actions de modération sont enregistrées :
    - `modLogsChannelId` : ID du salon de logs par défaut (optionnel si utilisé via `/setup`)
    - `minecraftMode` : `'cracked'` (serveur sans auth Mojang) ou `'premium'`
    - `linkReviewChannelId` : ID du salon où arrivent les demandes de liaison à valider (optionnel)
+   - `staffRoleIds` : IDs des rôles considérés comme staff, en plus des permissions Discord (optionnel)
+   - `maxPurgeCount` : nombre maximum de messages supprimables par `/purge` (100 par défaut)
+   - `transcriptRetentionDays` : durée de conservation des transcriptions de tickets (30 par défaut)
+   - `dbPath` / `logDir` : emplacements de la base SQLite et des journaux
 4. Installe les dépendances : `npm install`
 5. Lance le bot : `npm start`
+
+### Tests
+
+```bash
+npm test
+```
+
+La suite couvre le chargement des commandes, les permissions par défaut, la liaison
+Minecraft, les auto-rôles, les niveaux et les handlers d'arrêt. Chaque fichier de test
+utilise une base SQLite temporaire : `data/nebula.sqlite` n'est jamais touchée.
 
 > **Node.js 22.5 ou plus est requis** : la base SQLite utilise le module natif `node:sqlite`.
 
@@ -109,6 +143,11 @@ Les commandes slash s'enregistrent automatiquement sur ton serveur au démarrage
 - Gérer les rôles
 - Gérer les salons (pour les tickets et slowmode)
 - Lire les historiques, envoyer des messages, intégrer des liens, utiliser les commandes slash
+
+Les commandes de modération déclarent leur permission Discord par défaut : elles
+n'apparaissent donc que pour les membres qui la possèdent (sauf si un admin les
+autorise explicitement). Pour les membres du staff qui n'ont pas la permission
+Discord correspondante, ajoute leur rôle à `staffRoleIds` dans `src/config.js`.
 
 ## Structure du projet
 
@@ -127,19 +166,91 @@ src/
   utils/
     database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
     logger.js           # Journaux console + fichiers (bot.log, moderation.log)
-    embeds.js           # Embeds thème galaxie + logs de modération
+    embeds.js           # Embeds de base + logs de modération
     modlog.js           # Envoi des actions dans le salon Discord de logs
     ticket.js           # Logique des tickets (panel + création salons)
-    roles.js            # Panel de rôles auto-attribuables
+    transcript.js       # Transcriptions HTML des tickets + purge
+    roles.js            # Panel de rôles auto-attribuables + auto-rôles à l'arrivée
+    permissions.js      # Détection du staff (permissions + staffRoleIds)
+    levels.js           # Courbe d'XP et plafond de niveau
+    process.js          # Arrêt propre et handlers d'erreurs non gérées
+    minecraft.js        # Pseudo, UUID hors-ligne, profil Mojang
     help.js             # Menu déroulant de /help (catégories de commandes)
+    logparse.js         # Analyse des journaux (partagée par le site et le serveur)
+    levelSettings.js    # Réglages XP persistés en base (fenêtre, paliers de rôles)
+  web/
+    server.js           # Serveur HTTP du site + API (/api/logs, /api/levels)
+tests/
+  helpers/              # Amorçage (config de test, base temporaire) + faux objets Discord
+  *.test.js             # Commandes, liaison MC, auto-rôles, niveaux, permissions, process
 data/
   nebula.sqlite         # Base de données (créée automatiquement)
+  transcripts/          # Transcriptions de tickets (purgées après transcriptRetentionDays)
 logs/
   bot.log               # Journaux généraux
   moderation.log        # Journaux de modération
+site/
+  index.html            # Vue d'ensemble du dossier de vérification
+  terms.html            # Conditions d'utilisation
+  privacy.html          # Politique de confidentialité (RGPD)
+  logs.html             # Journaux d'exécution, filtrables
+  levels.html           # Simulateur de courbe d'XP et de paliers
+  build-logs.js         # Génère logs-data.js depuis logs/bot.log
+  style.css, fonts.css  # Feuille unique + polices IBM Plex locales
 ```
 
-## Thème
+## Site public
 
-- **Nom du bot** : Nebula
-- **Biographie** : "Gardienne des galaxies et protectrice des serveurs communautaires Minecraft. Elle veille sur les membres sous les étoiles et applique les règles avec équité, là où les nébuleuses brillent."
+Le dossier `site/` contient le site de vérification Discord : conditions
+d'utilisation, politique de confidentialité, journaux et simulateur de niveaux.
+Aucune dépendance npm.
+
+**Le bot sert lui-même ce site.** Au démarrage, `src/web/server.js` écoute sur
+`dashboardPort` (`25718` par défaut, surchargeable par `SERVER_PORT` ou `PORT`)
+et sert les pages de `site/` ainsi que deux routes d'API :
+
+| Route | Méthode | Rôle |
+| --- | --- | --- |
+| `/healthz` | GET | État du serveur, `{"ok":true}` |
+| `/api/logs?limit=<n>` | GET | Dernières entrées du journal (1 à 500, 200 par défaut) |
+| `/logs-data.js` | GET | Le même contenu sous forme de script `window.NEBULA_LOGS` |
+| `/api/levels` | GET | Fenêtre XP et paliers actuels, `canWrite` selon le jeton |
+| `/api/levels` | POST | Enregistre les réglages (`Bearer` ou `X-Dashboard-Token`) |
+
+Seules les pages connues sont servies (`PAGES` dans `server.js`) : tout autre
+chemin répond 404, et les remontées `..` sont refusées.
+
+**Réglages.** `dashboardEnabled` active le serveur, `dashboardHost` vaut `0.0.0.0`
+par défaut. Pour autoriser l'écriture depuis la page « Niveaux », renseigne
+`dashboardToken` dans `src/config.js` : tant qu'il est vide, la page s'affiche en
+lecture seule et `POST /api/levels` répond 503. Le jeton se saisit dans la page,
+reste dans l'onglet et se compare côté serveur en temps constant (`timingSafeEqual`).
+Changer la fenêtre ou les paliers s'applique sans redémarrage : la commande écrit
+en base et met à jour la configuration en mémoire.
+
+Le serveur n'empêche jamais le bot de démarrer : un port déjà pris est journalisé
+et Discord continue de tourner seul.
+
+```bash
+npm run site:logs     # régénère site/logs-data.js depuis logs/bot.log
+npm run test:site     # vérifie le calcul des pages (courbe XP, filtres de logs)
+```
+
+Ouvrir `site/index.html` depuis le disque reste possible : la page « Journaux »
+affiche alors l'export figé produit par `npm run site:logs`, et la page
+« Niveaux » se réduit au calculateur qui produit le bloc à coller dans
+`src/config.js`. Servi par le bot, le même HTML lit les journaux en direct
+(rafraîchis toutes les 20 s) et enregistre les réglages.
+
+## Style des embeds
+
+Les embeds suivent une seule direction graphique, décrite dans `src/utils/embeds.js`.
+
+- Palette réduite à quatre couleurs sémantiques (`src/config.js`) : ardoise par défaut,
+  bleu foncé pour une action ou une sélection, rouge éteint pour un refus, vert éteint
+  pour une réussite, ambre éteint pour un avertissement.
+- Les icônes ✅ ❌ ⚠️ n'apparaissent que dans le titre, jamais dans les champs.
+- Les chiffres sont écrits en code inline (`` `12` ``), la signature de la ligne
+  d'action est un simple `›`.
+- Le pied de page est toujours préfixé par `Nebula •` et nomme la section
+  (`Tickets`, `Niveaux`, `Modération`…).

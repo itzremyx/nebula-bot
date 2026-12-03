@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 const { version } = require('discord.js');
 const config = require('../../config');
 
@@ -20,16 +20,15 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.galaxy} À propos de Nebula`,
+        title: `À propos`,
         description:
-          'Nebula est la gardienne des galaxies de ce serveur communautaire Minecraft. '
-          + 'Elle veille sur les membres sous les étoiles et applique les règles avec équité, '
-          + 'là où les nébuleuses brillent.',
+          'Nebula gère un serveur communautaire Minecraft : modération, '
+          + 'liaison des comptes Minecraft, niveaux et support par tickets.',
         fields: [
-          { name: '🖥️ Serveurs', value: String(client.guilds.cache.size), inline: true },
-          { name: '👥 Utilisateurs', value: String(client.guilds.cache.reduce((acc, g) => acc + g.memberCount, 0)), inline: true },
-          { name: '📚 Bibliothèque', value: `discord.js v${version}`, inline: true },
-          { name: '⏱️ Temps de fonctionnement', value: uptime, inline: true }
+          { name: 'Serveurs', value: `\`${client.guilds.cache.size}\``, inline: true },
+          { name: 'Utilisateurs', value: `\`${client.guilds.cache.reduce((acc, g) => acc + g.memberCount, 0)}\``, inline: true },
+          { name: 'Bibliothèque', value: `\`discord.js v${version}\``, inline: true },
+          { name: 'Temps de fonctionnement', value: `\`${uptime}\``, inline: true }
         ],
         thumbnail: client.user.displayAvatarURL()
       })]

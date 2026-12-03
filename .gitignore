@@ -26,7 +26,17 @@ Thumbs.db
 *.swp
 *.swo
 
+# Contexte Scout (local, ne doit pas être commité)
+.scout/
+
 # Build / cache
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Graphe de connaissance (généré localement)
+graphify-out/
+
+# Export des journaux pour le site (généré par `npm run site:logs`).
+# `logs/` n'étant pas versionné, on ne fige pas non plus sa copie publique.
+site/logs-data.js

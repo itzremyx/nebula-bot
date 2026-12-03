@@ -151,8 +151,8 @@ async function buildTranscript(channel, ticket) {
 </head>
 <body>
 <header>
-  <h1>🌌 Transcript — ${escapeHtml(channel.name)}</h1>
-  <p>Nebula • Centre de support</p>
+  <h1>Transcript — ${escapeHtml(channel.name)}</h1>
+  <p>Centre de support</p>
   <dl>
     <div><dt>Catégorie</dt><dd>${escapeHtml(ticket.category ?? '—')}</dd></div>
     <div><dt>Ouvert par</dt><dd>${escapeHtml(ticket.userEntry ?? ticket.userId ?? '—')}</dd></div>
@@ -175,4 +175,33 @@ ${rows || '<p style="text-align:center;color:#64748b">Aucun message dans ce tick
   return { filePath, fileName, messageCount: messages.length, html };
 }
 
-module.exports = { buildTranscript, TRANSCRIPT_DIR };
+/**
+ * Supprime les transcripts plus vieux que `maxAgeDays`.
+ * Sans ça, `data/transcripts/` grossit indéfiniment.
+ * Retourne le nombre de fichiers supprimés.
+ */
+function pruneTranscripts(maxAgeDays = 30, now = Date.now()) {
+  if (!fs.existsSync(TRANSCRIPT_DIR)) return 0;
+
+  const cutoff = now - maxAgeDays * 24 * 60 * 60 * 1000;
+  let removed = 0;
+
+  for (const name of fs.readdirSync(TRANSCRIPT_DIR)) {
+    if (!name.endsWith('.html')) continue;
+
+    const filePath = path.join(TRANSCRIPT_DIR, name);
+    try {
+      const { mtimeMs } = fs.statSync(filePath);
+      if (mtimeMs < cutoff) {
+        fs.unlinkSync(filePath);
+        removed += 1;
+      }
+    } catch (err) {
+      console.warn(`[transcript] Nettoyage impossible de ${name} : ${err.message}`);
+    }
+  }
+
+  return removed;
+}
+
+module.exports = { buildTranscript, pruneTranscripts, TRANSCRIPT_DIR };

@@ -6,7 +6,7 @@ const {
   ButtonStyle
 } = require('discord.js');
 
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('./embeds');
+const { baseEmbed, THEME } = require('./embeds');
 const { createTicket, getOpenTickets, closeTicket } = require('./database');
 const config = require('../config');
 
@@ -16,30 +16,26 @@ const config = require('../config');
 const CATEGORIES = [
   {
     id: 'stuff',
-    label: '🧰 Stuff',
+    label: 'Stuff',
     description: 'Objets perdus, inventaire, échanges',
-    emoji: '🧰',
     style: ButtonStyle.Primary
   },
   {
     id: 'joueurs',
-    label: '👥 Joueurs',
+    label: 'Joueurs',
     description: 'Signalement, conflit, comportement',
-    emoji: '👥',
     style: ButtonStyle.Primary
   },
   {
     id: 'partenariat',
-    label: '🤝 Partenariat',
+    label: 'Partenariat',
     description: 'Demande de partenariat serveur',
-    emoji: '🤝',
     style: ButtonStyle.Secondary
   },
   {
     id: 'autre',
-    label: '❓ Autre',
+    label: 'Autre',
     description: 'Toute autre question ou demande',
-    emoji: '❓',
     style: ButtonStyle.Secondary
   }
 ];
@@ -50,27 +46,26 @@ const CATEGORIES = [
 async function createPanel(channel) {
   const embed = baseEmbed({
     color: THEME.accent,
-    author: { name: 'Nebula • Centre de support' },
-    title: `${EMOJIS.galaxy}  Support du serveur`,
+    author: { name: 'Centre de support' },
+    title: `Support du serveur`,
     description: [
-      `${EMOJIS.star} Bienvenue dans le **centre de support** de Nebula.`,
+      `Bienvenue dans le **centre de support** de Nebula.`,
       '',
       'Choisis la catégorie qui correspond à ta demande ci-dessous.',
       'Un salon privé sera créé rien que pour toi et le staff.',
       '',
-      DIVIDER
     ].join('\n'),
     fields: CATEGORIES.map(c => ({
       name: c.label,
       value: `\`${c.description}\``,
       inline: true
     })),
-    footerText: 'Support stellaire • Ouvert 24/7',
+    footerText: 'Tickets',
     thumbnail: channel.guild.iconURL({ dynamic: true, size: 256 })
   });
 
   embed.addFields({
-    name: `${EMOJIS.lock} Confidentialité`,
+    name: `Confidentialité`,
     value: '> Ton ticket est visible uniquement par toi et l\'équipe du serveur.',
     inline: false
   });
@@ -114,12 +109,11 @@ async function createTicketChannel(guild, user, category, interaction) {
         await interaction.reply({
           embeds: [baseEmbed({
             color: config.warningColor,
-            title: `${EMOJIS.warn}  Ticket déjà ouvert`,
+            title: `⚠️ Ticket déjà ouvert`,
             description: [
               `Tu as déjà un ticket en cours : <#${live.channelId}>.`,
               '',
-              DIVIDER,
-              `${EMOJIS.info} Ferme-le avec \`/ticket-close\` avant d'en ouvrir un nouveau.`
+              `Ferme-le avec \`/ticket-close\` avant d'en ouvrir un nouveau.`
             ].join('\n')
           })],
           ephemeral: true
@@ -179,31 +173,30 @@ async function createTicketChannel(guild, user, category, interaction) {
   // Embed d'ouverture dans le ticket
   const embed = baseEmbed({
     color: THEME.accent,
-    author: { name: 'Nebula • Support', iconURL: guild.iconURL({ dynamic: true }) },
-    title: `${EMOJIS.ticket}  Ticket ouvert`,
+    author: { name: 'Support', iconURL: guild.iconURL({ dynamic: true }) },
+    title: `Ticket ouvert`,
     description: [
       `Bonjour ${user}, merci d'avoir ouvert un ticket.`,
       '',
-      `${EMOJIS.star} **Catégorie** ${EMOJIS.dot} ${categoryObj.label}`,
-      `${EMOJIS.planet} **Ouvert par** ${EMOJIS.dot} ${user}`,
-      `${EMOJIS.calendar} **Créé le** ${EMOJIS.dot} <t:${Math.floor(Date.now() / 1000)}:f>`,
+      `**Catégorie** · ${categoryObj.label}`,
+      `**Ouvert par** · ${user}`,
+      `**Créé le** · <t:${Math.floor(Date.now() / 1000)}:f>`,
       '',
-      DIVIDER,
       'Décris ta demande ci-dessous, un membre du staff te répondra très vite.'
     ].join('\n'),
     fields: [
       {
-        name: `${EMOJIS.lock} Fermeture`,
+        name: `Fermeture`,
         value: 'Utilise `/ticket-close` une fois ta demande résolue.',
         inline: true
       },
       {
-        name: `${EMOJIS.wave} Patience`,
+        name: `Patience`,
         value: 'Tout abus de ticket peut entraîner une sanction.',
         inline: true
       }
     ],
-    footerText: 'Support stellaire'
+    footerText: 'Tickets'
   });
 
   await ticketChannel.send({
@@ -216,8 +209,8 @@ async function createTicketChannel(guild, user, category, interaction) {
     await interaction.reply({
       embeds: [baseEmbed({
         color: config.successColor,
-        title: `${EMOJIS.success} Ticket créé`,
-        description: `Ton salon privé : <#${ticketChannel.id}>\n\nLe staff arrive !`
+        title: `✅ Ticket créé`,
+        description: `Ton salon privé : <#${ticketChannel.id}>.`
       })],
       ephemeral: true
     });

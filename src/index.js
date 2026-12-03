@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const logger = require('./utils/logger');
+const { installProcessHandlers } = require('./utils/process');
 
 const client = new Client({
   intents: [
@@ -52,6 +53,29 @@ function loadDirectory(dir, category) {
 
 loadDirectory(path.join(__dirname, 'commands'), 'commands');
 loadDirectory(path.join(__dirname, 'events'), 'events');
+
+// Handlers de robustesse : promesses rejetées, exceptions, arrêt propre
+// (SIGINT / SIGTERM). Isolés dans un utilitaire pour être testables.
+installProcessHandlers({
+  client,
+  closeDatabase: require('./utils/database').close
+});
+
+// Réglages XP enregistrés (page « Niveaux » du site, /setup) : ils prennent le
+// pas sur src/config.js pour l'attribution des rôles dès le démarrage.
+try {
+  require('./utils/levelSettings').loadPersistedLevelSettings(config.guildId);
+} catch (err) {
+  logger.error(`Réglages XP non rechargés : ${err.message}`);
+}
+
+// Site public + API (journaux, réglages XP). Une panne du serveur HTTP ne doit
+// jamais empêcher le bot de se connecter à Discord : tout est encapsulé.
+try {
+  require('./web/server').startDashboard();
+} catch (err) {
+  logger.error(`Site public indisponible : ${err.message}`);
+}
 
 client.login(config.token).catch(err => {
   logger.error(`Impossible de se connecter à Discord : ${err.message}`);

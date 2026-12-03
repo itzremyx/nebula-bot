@@ -5,7 +5,7 @@ const {
   StringSelectMenuBuilder
 } = require('discord.js');
 
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('./embeds');
+const { baseEmbed, THEME } = require('./embeds');
 const { getGuildFeature, setGuildFeature } = require('./database');
 
 const MAX_BUTTONS = 25;
@@ -18,26 +18,25 @@ function buildRolesEmbed(guild, roles) {
   return baseEmbed({
     color: THEME.accent,
     author: {
-      name: `Nebula • ${guild.name}`,
+      name: `${guild.name}`,
       iconURL: guild.iconURL({ dynamic: true, size: 128 })
     },
-    title: `${EMOJIS.galaxy}  Rôles auto-attribuables`,
+    title: `Rôles auto-attribuables`,
     description: [
-      `${EMOJIS.sparkle} Choisis les rôles qui te correspondent.`,
+      `Choisis les rôles qui te correspondent.`,
       '',
       '> Clique sur un bouton pour **obtenir** ou **retirer** un rôle.',
       '> Tu peux en cumuler autant que tu veux.',
       '',
-      DIVIDER,
-      `${EMOJIS.info} La liste est gérée par le staff.`
+      `La liste est gérée par le staff.`
     ].join('\n'),
     fields: roles.length
       ? roles.map(r => ({
-        name: `${EMOJIS.planet} ${r.name}`,
+        name: `${r.name}`,
         value: `\`${r.members.size} membre(s)\``,
         inline: true
       }))
-      : [{ name: `${EMOJIS.warn} Aucun rôle`, value: '*Le staff n\'a pas encore configuré d\'auto-rôle.*' }],
+      : [{ name: `Aucun rôle`, value: '*Le staff n\'a pas encore configuré d\'auto-rôle.*' }],
     thumbnail: guild.iconURL({ dynamic: true, size: 256 }),
     footerText: 'Menu de rôles'
   });
@@ -71,13 +70,12 @@ function buildRolesComponents(roles) {
 
   const select = new StringSelectMenuBuilder()
     .setCustomId(`${CUSTOM_ID}_select`)
-    .setPlaceholder('✦ Choisir des rôles...')
+    .setPlaceholder('Choisir des rôles...')
     .setMinValues(0)
     .setMaxValues(25)
     .addOptions(roles.slice(0, 25).map(role => ({
       label: role.name,
       value: role.id,
-      emoji: '🎭'
     })));
 
   return [new ActionRowBuilder().addComponents(select)];
@@ -117,6 +115,34 @@ function resolveAutoRoles(guild, roleIds) {
 }
 
 /**
+ * Applique les auto-rôles à un membre qui vient d'arriver.
+ * Appelé depuis `guildMemberAdd` : sans ça, les rôles configurés via
+ * `/setup` ne sont donnés qu'au clic sur le panel, jamais à l'arrivée.
+ * Retourne la liste des rôles effectivement ajoutés.
+ */
+async function applyAutoRoles(member) {
+  const { getAutoRoles } = require('./database');
+
+  const allowed = getAutoRoles(member.guild.id);
+  if (!allowed.length) return [];
+
+  const me = member.guild.members.me;
+  if (!me || !me.permissions.has('ManageRoles')) return [];
+
+  const granted = [];
+  for (const role of resolveAutoRoles(member.guild, allowed)) {
+    if (member.roles.cache.has(role.id)) continue;
+    // Ne jamais tenter d'ajouter un rôle au-dessus (ou égal à) celui du bot
+    if (me.roles.highest.position <= role.position) continue;
+
+    const ok = await member.roles.add(role).then(() => true).catch(() => false);
+    if (ok) granted.push(role);
+  }
+
+  return granted;
+}
+
+/**
  * Gère un clic sur un bouton du panel de rôles, ou une sélection multiple.
  */
 async function handleRolesInteraction(interaction) {
@@ -128,7 +154,7 @@ async function handleRolesInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Ce menu de rôles n'est plus actif.`
+        title: `❌ Ce menu de rôles n'est plus actif.`
       })],
       ephemeral: true
     });
@@ -166,7 +192,7 @@ async function handleRolesInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Ce rôle n'est pas auto-attribuable.`
+        title: `❌ Ce rôle n'est pas auto-attribuable.`
       })],
       ephemeral: true
     });
@@ -177,7 +203,7 @@ async function handleRolesInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Ce rôle n'existe plus.`
+        title: `❌ Ce rôle n'existe plus.`
       })],
       ephemeral: true
     });
@@ -188,7 +214,7 @@ async function handleRolesInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Je ne peux pas gérer ce rôle : il est trop haut dans la hiérarchie.`
+        title: `❌ Je ne peux pas gérer ce rôle : il est trop haut dans la hiérarchie.`
       })],
       ephemeral: true
     });
@@ -203,7 +229,7 @@ async function handleRolesInteraction(interaction) {
     return interaction.reply({
       embeds: [baseEmbed({
         color: config.errorColor,
-        description: `${EMOJIS.error} Impossible de modifier ce rôle.`
+        title: `❌ Impossible de modifier ce rôle.`
       })],
       ephemeral: true
     });
@@ -221,21 +247,21 @@ function replyRolesResult(interaction, added, removed) {
   if (!added.length && !removed.length) {
     return interaction.reply({
       embeds: [baseEmbed({
-        color: THEME.deep,
-        description: `${EMOJIS.info} Aucun changement.`
+        color: THEME.accent,
+        description: `Aucun changement.`
       })],
       ephemeral: true
     });
   }
 
   const lines = [];
-  if (added.length) lines.push(`${EMOJIS.success} **Ajouté** ${EMOJIS.dot} ${added.join(', ')}`);
-  if (removed.length) lines.push(`${EMOJIS.error} **Retiré** ${EMOJIS.dot} ${removed.join(', ')}`);
+  if (added.length) lines.push(`✅ **Ajouté** · ${added.join(', ')}`);
+  if (removed.length) lines.push(`❌ **Retiré** · ${removed.join(', ')}`);
 
   return interaction.reply({
     embeds: [baseEmbed({
       color: added.length ? config.successColor : config.errorColor,
-      title: `${EMOJIS.shield}  Rôles mis à jour`,
+      title: `Rôles mis à jour`,
       description: lines.join('\n')
     })],
     ephemeral: true
@@ -247,6 +273,7 @@ module.exports = {
   buildRolesEmbed,
   buildRolesComponents,
   resolveAutoRoles,
+  applyAutoRoles,
   handleRolesInteraction,
   CUSTOM_ID
 };

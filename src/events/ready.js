@@ -1,6 +1,7 @@
 const { Routes, REST, ActivityType } = require('discord.js');
 const config = require('../config');
 const logger = require('../utils/logger');
+const { pruneTranscripts } = require('../utils/transcript');
 
 module.exports = {
   name: 'ready',
@@ -9,7 +10,15 @@ module.exports = {
     logger.info(`Connecté en tant que ${client.user.tag} (${client.user.id})`);
     logger.info(`Serveur surveillé : ${client.guilds.cache.size}`);
 
-    client.user.setActivity('🌌 La galaxie de Minecraft', { type: ActivityType.Watching });
+    client.user.setActivity('Minecraft', { type: ActivityType.Watching });
+
+    // Purge des vieux transcripts : sans ça `data/transcripts/` grossit sans fin.
+    try {
+      const removed = pruneTranscripts(config.transcriptRetentionDays ?? 30);
+      if (removed) logger.info(`Nettoyage : ${removed} transcript(s) expiré(s) supprimé(s).`);
+    } catch (err) {
+      logger.warn(`Nettoyage des transcripts impossible : ${err.message}`);
+    }
 
     const commands = [];
     for (const command of client.commands.values()) {

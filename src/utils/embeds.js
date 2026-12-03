@@ -1,51 +1,21 @@
 const { EmbedBuilder } = require('discord.js');
 const config = require('../config');
 
-const EMOJIS = {
-  success: '✅',
-  error: '❌',
-  warn: '⚠️',
-  info: 'ℹ️',
-  star: '⭐',
-  sparkle: '✨',
-  galaxy: '🌌',
-  planet: '🪐',
-  meteor: '☄️',
-  moon: '🌙',
-  comet: '🌠',
-  rocket: '🚀',
-  ticket: '🎫',
-  lock: '🔒',
-  shield: '🛡️',
-  calendar: '📅',
-  chart: '📊',
-  gear: '⚙️',
-  bell: '🔔',
-  wave: '👋',
-  dot: '•'
-};
-
-// Palette galaxie
+// Une couleur par intention, le reste reste ardoise.
 const THEME = {
-  primary: config.embedColor, // violette galaxie
-  accent: 0x7c3aed,
-  glow: 0xa855f7,
-  deep: 0x312e81,
-  night: 0x0f172a
+  primary: config.embedColor,
+  accent: config.accentColor
 };
-
-// Séparateur visuel réutilisable
-const DIVIDER = '▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬';
 
 /**
- * Crée un embed avec le thème galaxie (couleur, footer, horodatage).
+ * Crée un embed neutre (couleur, footer, horodatage).
  */
 function baseEmbed(data = {}) {
   const embed = new EmbedBuilder({
     color: data.color ?? config.embedColor,
     timestamp: data.timestamp ?? true,
     footer: {
-      text: `Nebula • ${data.footerText ?? 'Modération stellaire'}`,
+      text: `Nebula • ${data.footerText ?? 'Modération'}`,
       iconURL: data.iconURL
     }
   });
@@ -62,46 +32,24 @@ function baseEmbed(data = {}) {
 }
 
 /**
- * Embed de succès standard.
- */
-function successEmbed(title, description) {
-  return baseEmbed({
-    color: config.successColor,
-    title: `${EMOJIS.success} ${title}`,
-    description
-  });
-}
-
-/**
- * Embed d'erreur standard.
- */
-function errorEmbed(description, title = 'Oups') {
-  return baseEmbed({
-    color: config.errorColor,
-    title: `${EMOJIS.error} ${title}`,
-    description
-  });
-}
-
-/**
- * Crée un embed dédié aux logs de modération.
+ * Embed dédié aux logs de modération.
  */
 function modLogEmbed(data) {
   const fields = [
-    { name: '👤 Membre', value: `${data.target.tag} (\`${data.target.id}\`)`, inline: true },
-    { name: '🛡️ Modérateur', value: `${data.moderator.tag} (\`${data.moderator.id}\`)`, inline: true },
-    { name: '📝 Raison', value: data.reason ?? 'Aucune raison fournie' }
+    { name: 'Membre', value: `${data.target.tag} (\`${data.target.id}\`)`, inline: true },
+    { name: 'Modérateur', value: `${data.moderator.tag} (\`${data.moderator.id}\`)`, inline: true },
+    { name: 'Raison', value: data.reason ?? 'Aucune raison fournie' }
   ];
 
   if (data.duration) {
-    fields.push({ name: '⏳ Durée', value: data.duration, inline: true });
+    fields.push({ name: 'Durée', value: data.duration, inline: true });
   }
   if (data.channel) {
-    fields.push({ name: '📍 Salon', value: `<#${data.channel}>` });
+    fields.push({ name: 'Salon', value: `<#${data.channel}>` });
   }
 
   return baseEmbed({
-    title: `${data.emoji ?? '🔧'} ${data.action}`,
+    title: data.action,
     color: data.color ?? config.embedColor,
     fields
   });
@@ -110,9 +58,5 @@ function modLogEmbed(data) {
 module.exports = {
   baseEmbed,
   modLogEmbed,
-  successEmbed,
-  errorEmbed,
-  EMOJIS,
-  THEME,
-  DIVIDER
+  THEME
 };

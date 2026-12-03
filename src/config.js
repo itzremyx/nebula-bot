@@ -10,30 +10,30 @@ module.exports = {
   // Salon de logs par défaut (optionnel, configurable aussi via /setup)
   modLogsChannelId: '',
 
-  // Thème galaxie
-  embedColor: 0x6b21a8,      // violette galaxie
-  errorColor: 0xdc2626,      // rouge
-  successColor: 0x16a34a,    // vert
-  warningColor: 0xf59e0b,    // orange
+  // Palette : ardoise neutre, une couleur par intention
+  embedColor: 0x2b3038,      // ardoise, par défaut
+  accentColor: 0x1f3a5f,     // bleu foncé : action, sélection, moment
+  errorColor: 0xa8403f,      // rouge éteint
+  successColor: 0x3f7d5c,    // vert éteint
+  warningColor: 0xa8823c,    // ambre éteint
 
-  // Émojis thème galaxie
-  EMOJIS: {
-    star: '✨',
-    planet: '🪐',
-    meteor: '☄️',
-    galaxy: '🌌',
-    warn: '⚠️',
-    success: '✅',
-    info: 'ℹ️',
-    error: '❌'
-  },
-
-  // Chemins
+  // Chemins (relatifs à la racine du projet)
   logDir: 'logs',
   dbPath: 'data/nebula.sqlite',
 
   // Cooldowns (en ms)
   levelingCooldownMs: 60000, // 1 XP par minute max par utilisateur
+
+  // --- Site public et API ---
+  // Le bot sert lui-même le dossier site/ en HTTP : journaux en direct et
+  // enregistrement des réglages XP. Port : SERVER_PORT puis PORT, sinon celui-ci.
+  dashboardEnabled: true,
+  dashboardPort: 25718,
+  dashboardHost: '0.0.0.0',
+  // Jeton exigé pour enregistrer les réglages depuis le site, envoyé en en-tête
+  // `Authorization: Bearer …`. Vide = site en lecture seule. Ne jamais
+  // versionner une valeur réelle : le dépôt est public.
+  dashboardToken: '',
 
   // --- Comptes Minecraft ---
   // 'cracked' : serveur sans authentification Mojang (par défaut).
@@ -61,17 +61,19 @@ module.exports = {
     // { level: 20, roleId: '123456789012345678' }
   ],
 
-  // Purge max
+  // Rôles considérés comme staff, en plus des permissions Discord
+  // (Administrateur / Gérer les salons). On se base sur des IDs et non sur
+  // les noms de rôles, qui peuvent être renommés ou trompeurs.
+  staffRoleIds: [
+    // '123456789012345678'
+  ],
+
+  // Nombre maximum de messages supprimables avec /purge
   maxPurgeCount: 100,
 
-  // Intents Discord requis
-  intents: [
-    'Guilds',
-    'GuildMembers',
-    'GuildMessages',
-    'MessageContent',
-    'GuildMessageReactions'
-  ]
+  // Durée de conservation des transcripts de tickets (jours).
+  // Les fichiers plus anciens sont purgés au démarrage du bot.
+  transcriptRetentionDays: 30
 };
 
 if (!module.exports.token) {

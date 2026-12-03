@@ -1,10 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../../utils/embeds');
+const { baseEmbed, THEME } = require('../../utils/embeds');
 const { getXP } = require('../../utils/database');
-
-function xpForLevel(level) {
-  return 50 * (level - 1) ** 2;
-}
+const { MAX_LEVEL, xpForLevel, progressFor } = require('../../utils/levels');
 
 const TITLES = [
   { min: 1, name: 'Poussière d\'étoile' },
@@ -29,40 +26,35 @@ module.exports = {
     const target = interaction.options.getUser('membre') || interaction.user;
     const data = getXP(target.id, interaction.guildId);
 
-    const currentLevelXP = xpForLevel(data.level);
-    const nextLevelXP = xpForLevel(data.level + 1);
-    const span = nextLevelXP - currentLevelXP;
-    const progress = span > 0
-      ? Math.min(100, Math.max(0, Math.floor(((data.xp - currentLevelXP) / span) * 100)))
-      : 100;
+    const nextLevelXP = data.level >= MAX_LEVEL ? data.xp : xpForLevel(data.level + 1);
+    const progress = progressFor(data.xp, data.level);
 
     const barLength = 14;
     const filled = Math.round((progress / 100) * barLength);
     const bar = '▰'.repeat(filled) + '▱'.repeat(barLength - filled);
-    const remaining = Math.max(0, nextLevelXP - data.xp);
+    const remaining = data.level >= MAX_LEVEL ? 0 : Math.max(0, nextLevelXP - data.xp);
 
     await interaction.reply({
       embeds: [baseEmbed({
-        color: THEME.glow,
+        color: THEME.accent,
         author: {
-          name: `Nebula • Progression`,
+          name: 'Progression',
           iconURL: target.displayAvatarURL({ dynamic: true })
         },
-        title: `${EMOJIS.sparkle}  ${target.username}`,
+        title: `${target.username}`,
         description: [
           `**${rankTitle(data.level)}**`,
           '',
           `\`${bar}\` **${progress}%**`,
           '',
-          DIVIDER
         ].join('\n'),
         fields: [
-          { name: `${EMOJIS.star} Niveau`, value: `\`${data.level}\``, inline: true },
-          { name: `${EMOJIS.comet} XP`, value: `\`${data.xp}\` / \`${nextLevelXP}\``, inline: true },
-          { name: `${EMOJIS.moon} Restant`, value: `\`${remaining}\` XP`, inline: true }
+          { name: `Niveau`, value: `\`${data.level}\``, inline: true },
+          { name: `XP`, value: `\`${data.xp}\` / \`${nextLevelXP}\``, inline: true },
+          { name: `Restant`, value: data.level >= MAX_LEVEL ? '`Niveau maximum`' : `\`${remaining}\` XP`, inline: true }
         ],
         thumbnail: target.displayAvatarURL({ dynamic: true, size: 512 }),
-        footerText: 'Progression galactique'
+        footerText: 'Niveaux'
       })]
     });
   }

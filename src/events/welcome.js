@@ -1,9 +1,21 @@
 const { getWelcomeChannel } = require('../utils/database');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../utils/embeds');
+const { baseEmbed, THEME } = require('../utils/embeds');
+const { applyAutoRoles } = require('../utils/roles');
 
 module.exports = {
   name: 'guildMemberAdd',
   async execute(member) {
+    // Les auto-rôles sont indépendants du message de bienvenue : un serveur
+    // peut vouloir donner un rôle à l'arrivée sans salon d'accueil.
+    try {
+      const granted = await applyAutoRoles(member);
+      if (granted.length) {
+        console.log(`[welcome] ${granted.length} rôle(s) donné(s) à ${member.user.tag}`);
+      }
+    } catch (err) {
+      console.error('[welcome] Erreur attribution des auto-rôles :', err.message);
+    }
+
     const channelId = getWelcomeChannel(member.guild.id);
     if (!channelId) return;
 
@@ -14,26 +26,20 @@ module.exports = {
       const embed = baseEmbed({
         color: THEME.accent,
         author: {
-          name: `Nebula • ${member.guild.name}`,
+          name: member.guild.name,
           iconURL: member.guild.iconURL({ dynamic: true, size: 128 })
         },
-        title: `${EMOJIS.sparkle}  Une nouvelle étoile rejoint la galaxie`,
+        title: member.user.username,
         description: [
-          `${EMOJIS.wave} Bienvenue ${member} !`,
+          `Arrivée sur **${member.guild.name}**, membre \`${member.guild.memberCount}\`.`,
           '',
-          `Tu es le **${member.guild.memberCount}ᵉ** membre de **${member.guild.name}**.`,
-          '',
-          DIVIDER,
-          `${EMOJIS.planet} N'hésite pas à lire les règles et à te présenter.`,
-          `${EMOJIS.rocket} Que ton aventure commence sous les étoiles !`
+          'Lis les règles, puis présente-toi quand tu veux.'
         ].join('\n'),
         fields: [
-          { name: `${EMOJIS.calendar} Compte créé`, value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
-          { name: `${EMOJIS.moon} Membre n°`, value: `\`${member.guild.memberCount}\``, inline: true },
-          { name: `${EMOJIS.star} Membre depuis`, value: `<t:${Math.floor(Date.now() / 1000)}:R>`, inline: true }
+          { name: 'Compte créé', value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true }
         ],
         thumbnail: member.user.displayAvatarURL({ dynamic: true, size: 512 }),
-        footerText: 'Bienvenue dans la galaxie'
+        footerText: 'Bienvenue'
       });
 
       await channel.send({ content: `<@${member.user.id}>`, embeds: [embed] });

@@ -1,18 +1,16 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../../utils/embeds');
+const { baseEmbed, THEME } = require('../../utils/embeds');
 const { getTopXP, getXPRank, getXP } = require('../../utils/database');
 const config = require('../../config');
 
-const MEDALS = ['🥇', '🥈', '🥉'];
-
 /**
- * Formate une entrée du classement.
+ * Formate une entrée du classement : rang, pseudo, niveau et XP.
  */
 function entryLine(position, user, data, isAuthor) {
-  const medal = MEDALS[position - 1] ?? `\`${String(position).padStart(2, '0')}\``;
-  const name = user ? user.username : `Utilisateur inconnu`;
-  const marker = isAuthor ? ' **← toi**' : '';
-  return `${medal} **${name}**${marker}\n> Niveau \`${data.level}\` ${EMOJIS.dot} \`${data.xp}\` XP`;
+  const rank = `\`${String(position).padStart(2, '0')}\``;
+  const name = user ? user.username : 'Utilisateur inconnu';
+  const marker = isAuthor ? ' · toi' : '';
+  return `${rank} ${name}${marker} — niveau \`${data.level}\`, \`${data.xp}\` XP`;
 }
 
 module.exports = {
@@ -33,12 +31,11 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Classement vide`,
+          title: `Classement`,
           description: [
             'Personne n\'a encore gagné d\'XP sur ce serveur.',
             '',
-            DIVIDER,
-            `${EMOJIS.info} Le système XP doit être activé via \`/setup\` → **Système XP**.`
+            'Le système XP s\'active via `/setup` → **Système XP**.'
           ].join('\n')
         })],
         ephemeral: true
@@ -56,25 +53,25 @@ module.exports = {
 
     const inTop = top.some(e => e.userId === interaction.user.id);
     const myLine = myRank && !inTop
-      ? `\n${DIVIDER}\n${EMOJIS.planet} **Ta position** ${EMOJIS.dot} \`#${myRank}\` ${EMOJIS.dot} Niveau \`${myXP.level}\` ${EMOJIS.dot} \`${myXP.xp}\` XP`
+      ? `\nTa position : \`#${myRank}\`, niveau \`${myXP.level}\`, \`${myXP.xp}\` XP`
       : '';
 
     await interaction.reply({
       embeds: [baseEmbed({
-        color: THEME.glow,
+        color: THEME.accent,
         author: {
-          name: `Nebula • Classement`,
+          name: 'Classement',
           iconURL: interaction.guild.iconURL({ dynamic: true, size: 128 })
         },
-        title: `${EMOJIS.galaxy}  Top ${top.length} de la galaxie`,
+        title: interaction.guild.name,
         description: [
-          `${EMOJIS.sparkle} Les membres les plus actifs de **${interaction.guild.name}**.`,
+          `**${top.length}** membres, du plus actif au moins actif.`,
           '',
           ...lines,
           myLine
         ].join('\n'),
         thumbnail: interaction.guild.iconURL({ dynamic: true, size: 256 }),
-        footerText: 'Progression galactique'
+        footerText: 'Niveaux'
       })]
     });
   }

@@ -1,9 +1,33 @@
 const { addXP, getGuildFeature } = require('../utils/database');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../utils/embeds');
+const { baseEmbed, THEME } = require('../utils/embeds');
 const config = require('../config');
 
 // Anti-spam : un seul gain d'XP par utilisateur et par serveur sur la fenêtre de cooldown
 const levelingCooldowns = new Map();
+
+// Purge périodique des entrées expirées : sans ça la Map grossit à l'infini
+// (une entrée par membre × serveur, jamais libérée).
+const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
+setInterval(() => {
+  const cooldown = config.levelingCooldownMs ?? 60000;
+  const cutoff = Date.now() - cooldown;
+  for (const [key, timestamp] of levelingCooldowns) {
+    if (timestamp < cutoff) levelingCooldowns.delete(key);
+  }
+}, SWEEP_INTERVAL_MS).unref();
+
+/**
+ * Enregistre le passage d'un membre et indique s'il peut gagner de l'XP.
+ * Exporté pour les tests.
+ */
+function takeCooldown(userKey, now = Date.now()) {
+  const cooldown = config.levelingCooldownMs ?? 60000;
+  const last = levelingCooldowns.get(userKey);
+  if (last && now - last < cooldown) return false;
+
+  levelingCooldowns.set(userKey, now);
+  return true;
+}
 
 /**
  * Attribue les rôles de récompense correspondant au niveau atteint.
@@ -34,6 +58,8 @@ async function grantLevelRoles(member, level) {
 
 module.exports = {
   name: 'messageCreate',
+  takeCooldown,
+  levelingCooldowns,
   async execute(message) {
     if (message.author.bot) return;
     if (!message.guild) return;
@@ -44,10 +70,7 @@ module.exports = {
     const now = Date.now();
     const userKey = `${message.author.id}-${message.guild.id}`;
 
-    const cooldown = config.levelingCooldownMs ?? 60000;
-    const last = levelingCooldowns.get(userKey);
-    if (last && now - last < cooldown) return;
-    levelingCooldowns.set(userKey, now);
+    if (!takeCooldown(userKey, now)) return;
 
     const xpGain = Math.floor(Math.random() * 5) + 5; // 5-9 XP
     const result = addXP(message.author.id, message.guild.id, xpGain);
@@ -65,7 +88,7 @@ module.exports = {
     const fields = [];
     if (granted.length) {
       fields.push({
-        name: `${EMOJIS.shield} Récompense`,
+        name: `Récompense`,
         value: granted.map(r => `<@&${r.id}>`).join('\n')
       });
     }
@@ -73,20 +96,20 @@ module.exports = {
     try {
       await message.channel.send({
         embeds: [baseEmbed({
-          color: THEME.glow,
-          title: `${EMOJIS.star}  Montée de niveau !`,
+          color: THEME.accent,
+          title: `Niveau ${result.level} atteint`,
           description: [
-            `${EMOJIS.sparkle} Bravo ${message.author}, tu atteins le **niveau ${result.level}** !`,
+            `${message.author} passe au niveau \`${result.level}\`.`,
             '',
-            DIVIDER,
-            `${EMOJIS.info} Consulte ta progression avec \`/rank\`.`
+            'Progression disponible avec `/rank`.'
           ].join('\n'),
           fields,
-          footerText: 'Progression galactique'
+          footerText: 'Niveaux'
         })]
       });
-    } catch {
-      // Salon non accessible : on ignore silencieusement
+    } catch (err) {
+      // Salon inaccessible : l'événement continue, mais l'erreur reste tracée.
+      console.error('[leveling] Message de montée de niveau non envoyé :', err.message);
     }
   }
 };

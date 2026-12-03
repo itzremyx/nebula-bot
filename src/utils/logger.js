@@ -1,7 +1,9 @@
 const fs = require('fs');
 const path = require('path');
+const config = require('../config');
 
-const LOG_DIR = path.join(__dirname, '..', '..', 'logs');
+// `config.logDir` est relatif à la racine du projet (ou absolu).
+const LOG_DIR = path.resolve(__dirname, '..', '..', config.logDir || 'logs');
 if (!fs.existsSync(LOG_DIR)) {
   fs.mkdirSync(LOG_DIR, { recursive: true });
 }

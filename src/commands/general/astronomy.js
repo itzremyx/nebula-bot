@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 
 const FAITS = [
   'Il y a plus d\'étoiles dans l\'Univers observable que de grains de sable sur Terre.',
@@ -21,9 +21,9 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.star} Fait d\'astronomie`,
+        title: `Fait d\'astronomie`,
         description: fait,
-        footerText: 'Le saviez-vous ?'
+        footerText: 'Astuce'
       })]
     });
   }

@@ -1,5 +1,5 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, DIVIDER } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { rejectLink, getLink } = require('../../utils/database');
 const config = require('../../config');
 
@@ -13,17 +13,16 @@ async function notifyMember(client, userId, mcName, guild, reason) {
       embeds: [baseEmbed({
         color: config.errorColor,
         author: {
-          name: `Nebula • ${guild.name}`,
+          name: `${guild.name}`,
           iconURL: guild.iconURL({ dynamic: true, size: 128 })
         },
-        title: `${EMOJIS.error}  Liaison refusée`,
+        title: `❌ Liaison refusée`,
         description: [
           `Ta demande de liaison avec le pseudo **${mcName}** a été refusée.`,
           '',
-          DIVIDER,
-          `${EMOJIS.info} **Raison** ${EMOJIS.dot} ${reason ?? 'Non précisée'}`,
+          `**Raison** · ${reason ?? 'Non précisée'}`,
           '',
-          `${EMOJIS.moon} Tu peux nous contacter via un ticket pour en discuter.`
+          `Tu peux nous contacter via un ticket pour en discuter.`
         ].join('\n'),
         footerText: 'Vérification des comptes'
       })]
@@ -37,7 +36,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('link-reject')
     .setDescription('[Staff] Refuse une demande de liaison Minecraft en attente.')
-    .setDefaultMemberPermissions(0x20) // Gérer le serveur
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addUserOption(option =>
       option.setName('membre')
         .setDescription('Membre dont refuser la liaison')
@@ -49,11 +48,11 @@ module.exports = {
         .setMaxLength(300)),
 
   async execute(interaction) {
-    if (!interaction.memberPermissions?.has('ManageGuild')) {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          description: `${EMOJIS.error} Tu n'as pas la permission d'utiliser cette commande.`
+          title: `❌ Tu n'as pas la permission d'utiliser cette commande.`
         })],
         ephemeral: true
       });
@@ -67,7 +66,7 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Aucune liaison`,
+          title: `⚠️ Aucune liaison`,
           description: `${target} n'a aucune liaison Minecraft enregistrée.`,
           footerText: 'Validation staff'
         })],
@@ -79,12 +78,11 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Rien à refuser`,
+          title: `⚠️ Rien à refuser`,
           description: [
             `La liaison de ${target} avec **${link.mcName}** n'est pas en attente.`,
             '',
-            DIVIDER,
-            `${EMOJIS.info} Pour retirer une liaison active, utilise \`/unlink membre:@${target.username}\`.`
+            `Pour retirer une liaison active, utilise \`/unlink membre:@${target.username}\`.`
           ].join('\n'),
           footerText: 'Validation staff'
         })],
@@ -92,24 +90,35 @@ module.exports = {
       });
     }
 
-    rejectLink(interaction.guildId, target.id);
+    // Seul point d'attente entre la lecture du statut et l'écriture.
+    await interaction.deferReply({ ephemeral: true });
+
+    if (!rejectLink(interaction.guildId, target.id)) {
+      return interaction.editReply({
+        embeds: [baseEmbed({
+          color: config.warningColor,
+          title: `⚠️ Demande déjà traitée`,
+          description: `La demande de ${target} a été traitée par un autre membre du staff entre-temps.`,
+          footerText: 'Validation staff'
+        })]
+      });
+    }
+
     await notifyMember(interaction.client, target.id, link.mcName, interaction.guild, reason);
 
-    return interaction.reply({
+    return interaction.editReply({
       embeds: [baseEmbed({
         color: config.successColor,
-        title: `${EMOJIS.success}  Demande refusée`,
+        title: `✅ Demande refusée`,
         description: [
           `La demande de ${target} pour le pseudo **${link.mcName}** a été refusée et retirée.`,
           '',
-          DIVIDER,
-          `${EMOJIS.info} **Raison** ${EMOJIS.dot} ${reason ?? 'Non précisée'}`,
+          `**Raison** · ${reason ?? 'Non précisée'}`,
           '',
-          `${EMOJIS.moon} ${target} a été prévenu par message privé.`
+          `${target} a été prévenu par message privé.`
         ].join('\n'),
         footerText: 'Validation staff'
-      })],
-      ephemeral: true
+      })]
     });
   }
 };

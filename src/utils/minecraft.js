@@ -5,10 +5,19 @@ const MOJANG_PROFILE = 'https://api.mojang.com/users/profiles/minecraft';
 const USERNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 
 /**
+ * Mode effectif : seul 'premium' active l'authentification Mojang.
+ * Toute valeur inconnue retombe sur 'cracked', le défaut du projet.
+ */
+function resolvedMode() {
+  const mode = String(config.minecraftMode ?? '').trim().toLowerCase();
+  return mode === 'premium' ? 'premium' : 'cracked';
+}
+
+/**
  * Vrai si le serveur fonctionne en mode cracké (pas d'auth Mojang).
  */
 function isCracked() {
-  return (config.minecraftMode ?? 'cracked') !== 'premium';
+  return resolvedMode() === 'cracked';
 }
 
 /**
@@ -124,6 +133,7 @@ function normalizeName(name) {
 
 module.exports = {
   isCracked,
+  resolvedMode,
   offlineUuid,
   fetchMinecraftProfile,
   resolveProfile,

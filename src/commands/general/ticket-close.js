@@ -1,14 +1,15 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../../utils/embeds');
+const { baseEmbed, THEME } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
 const { closeTicket, getTicket, getGuildSetting } = require('../../utils/database');
 const { buildTranscript } = require('../../utils/transcript');
+const { isStaffMember } = require('../../utils/permissions');
 const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission de fermer ce ticket.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission de fermer ce ticket.` })],
     ephemeral: true
   });
 }
@@ -18,27 +19,26 @@ function noPermission(interaction) {
  */
 function closeEmbed(ticket, interaction, messageCount) {
   const fields = [
-    { name: `${EMOJIS.planet} Membre`, value: `<@${ticket.userId}>`, inline: true },
-    { name: `${EMOJIS.star} Catégorie`, value: ticket.category, inline: true },
-    { name: `${EMOJIS.shield} Fermé par`, value: `${interaction.user.tag}`, inline: true }
+    { name: `Membre`, value: `<@${ticket.userId}>`, inline: true },
+    { name: `Catégorie`, value: ticket.category, inline: true },
+    { name: `Fermé par`, value: `${interaction.user.tag}`, inline: true }
   ];
 
   if (messageCount != null) {
-    fields.push({ name: `${EMOJIS.chart} Messages archivés`, value: `\`${messageCount}\``, inline: true });
+    fields.push({ name: `Messages archivés`, value: `\`${messageCount}\``, inline: true });
   }
 
   return baseEmbed({
     color: config.errorColor,
-    author: { name: 'Nebula • Support' },
-    title: `${EMOJIS.lock}  Ticket fermé`,
+    author: { name: 'Support' },
+    title: `Ticket fermé`,
     description: [
       `Ce ticket a été fermé par ${interaction.user}.`,
       '',
-      DIVIDER,
-      `${EMOJIS.moon} Ce salon sera supprimé dans **5 secondes**.`
+      `Ce salon sera supprimé dans **5 secondes**.`
     ].join('\n'),
     fields,
-    footerText: 'Support stellaire'
+    footerText: 'Tickets'
   });
 }
 
@@ -55,15 +55,13 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          description: `${EMOJIS.warn} Ce salon n'est pas un ticket.`
+          title: `⚠️ Ce salon n'est pas un ticket.`
         })],
         ephemeral: true
       });
     }
 
-    const isStaff = interaction.memberPermissions?.has('ManageChannels') ||
-      interaction.member?.roles.cache.some(r => r.name.toLowerCase().includes('staff') ||
-        r.name.toLowerCase().includes('mod'));
+    const isStaff = isStaffMember(interaction.member, interaction.memberPermissions);
 
     if (!isStaff && ticket.userId !== interaction.user.id) {
       return noPermission(interaction);
@@ -73,7 +71,7 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          description: `${EMOJIS.warn} Ce ticket est déjà en cours de fermeture.`
+          title: `⚠️ Ce ticket est déjà en cours de fermeture.`
         })],
         ephemeral: true
       });
@@ -103,7 +101,6 @@ module.exports = {
 
     await sendLog(interaction.client, {
       action: 'Fermeture de ticket',
-      emoji: EMOJIS.lock,
       guildId: interaction.guildId,
       moderator: interaction.user,
       target: await interaction.client.users.fetch(ticket.userId)
@@ -119,14 +116,13 @@ module.exports = {
         await user.send({
           embeds: [baseEmbed({
             color: THEME.accent,
-            title: `${EMOJIS.galaxy}  Ton ticket a été fermé`,
+            title: `Ton ticket a été fermé`,
             description: [
               `Le ticket **${ticket.category}** a été fermé par ${interaction.user.tag}.`,
               '',
-              DIVIDER,
-              `${EMOJIS.info} L'historique complet est archivé ci-dessous.`
+              `L'historique complet est archivé ci-dessous.`
             ].join('\n'),
-            footerText: 'Support stellaire'
+            footerText: 'Tickets'
           })],
           files: [transcript.filePath]
         });
@@ -142,7 +138,7 @@ module.exports = {
         const logsChannel = await interaction.client.channels.fetch(logsChannelId);
         if (logsChannel?.isTextBased()) {
           await logsChannel.send({
-            content: `${EMOJIS.ticket} **Transcript** ${EMOJIS.dot} ticket de <@${ticket.userId}> fermé par ${interaction.user.tag}`,
+            content: `**Transcript** · ticket de <@${ticket.userId}> fermé par ${interaction.user.tag}`,
             files: [transcript.filePath]
           });
         }

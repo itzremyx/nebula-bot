@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 const config = require('../../config');
 
 module.exports = {
@@ -12,12 +12,12 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.planet} Pong !`,
+        title: 'Pong',
         fields: [
-          { name: '📶 Latence API', value: `${wsPing} ms`, inline: true },
-          { name: '⚡ Latence message', value: `${msgPing} ms`, inline: true }
+          { name: 'Latence API', value: `${wsPing} ms`, inline: true },
+          { name: 'Latence message', value: `${msgPing} ms`, inline: true }
         ],
-        footerText: 'Latence stellaire'
+        footerText: 'Latence'
       })]
     });
   }

@@ -1,6 +1,6 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS, DIVIDER } = require('../../utils/embeds');
-const { approveLink, getLink, getLinkByMCName } = require('../../utils/database');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
+const { approveLink, getLink, demoteOtherClaims } = require('../../utils/database');
 const config = require('../../config');
 
 /**
@@ -13,15 +13,14 @@ async function notifyMember(client, userId, mcName, guild) {
       embeds: [baseEmbed({
         color: config.successColor,
         author: {
-          name: `Nebula • ${guild.name}`,
+          name: `${guild.name}`,
           iconURL: guild.iconURL({ dynamic: true, size: 128 })
         },
-        title: `${EMOJIS.success}  Liaison validée`,
+        title: `✅ Liaison validée`,
         description: [
           `Le staff a validé ta liaison avec le pseudo **${mcName}**.`,
           '',
-          DIVIDER,
-          `${EMOJIS.shield} **Statut** ${EMOJIS.dot} Vérifié par le staff`
+          `**Statut** · Vérifié par le staff`
         ].join('\n'),
         footerText: 'Vérification des comptes'
       })]
@@ -35,18 +34,18 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('link-approve')
     .setDescription('[Staff] Valide une demande de liaison Minecraft en attente.')
-    .setDefaultMemberPermissions(0x20) // Gérer le serveur
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addUserOption(option =>
       option.setName('membre')
         .setDescription('Membre dont valider la liaison')
         .setRequired(true)),
 
   async execute(interaction) {
-    if (!interaction.memberPermissions?.has('ManageGuild')) {
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.errorColor,
-          description: `${EMOJIS.error} Tu n'as pas la permission d'utiliser cette commande.`
+          title: `❌ Tu n'as pas la permission d'utiliser cette commande.`
         })],
         ephemeral: true
       });
@@ -59,7 +58,7 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Aucune liaison`,
+          title: `⚠️ Aucune liaison`,
           description: `${target} n'a aucune liaison Minecraft enregistrée.`,
           footerText: 'Validation staff'
         })],
@@ -71,12 +70,11 @@ module.exports = {
       return interaction.reply({
         embeds: [baseEmbed({
           color: config.warningColor,
-          title: `${EMOJIS.warn}  Rien à valider`,
+          title: `⚠️ Rien à valider`,
           description: [
             `La liaison de ${target} avec **${link.mcName}** n'est pas en attente.`,
             '',
-            DIVIDER,
-            `${EMOJIS.info} **Statut actuel** ${EMOJIS.dot} ${link.status === 'verified' ? 'Vérifié' : 'Relié'}`
+            `**Statut actuel** · ${link.status === 'verified' ? 'Vérifié' : 'Relié'}`
           ].join('\n'),
           footerText: 'Validation staff'
         })],
@@ -84,33 +82,49 @@ module.exports = {
       });
     }
 
-    approveLink(interaction.guildId, target.id);
+    // Seul point d'attente entre la lecture du statut et l'écriture : un autre
+    // staff peut trancher entre-temps, d'où la vérification du résultat.
+    await interaction.deferReply({ ephemeral: true });
 
-    // Le pseudo peut déjà appartenir à quelqu'un d'autre validé avant cette demande
-    const owner = getLinkByMCName(interaction.guildId, link.mcName);
-    const stillYours = owner && owner.userId === target.id;
+    if (!approveLink(interaction.guildId, target.id)) {
+      return interaction.editReply({
+        embeds: [baseEmbed({
+          color: config.warningColor,
+          title: `⚠️ Demande déjà traitée`,
+          description: `La demande de ${target} a été traitée par un autre membre du staff entre-temps.`,
+          footerText: 'Validation staff'
+        })]
+      });
+    }
+
+    // Le pseudo peut déjà être validé pour quelqu'un d'autre : on rétrograde
+    // l'ancien détenteur plutôt que de laisser deux propriétaires.
+    const demoted = demoteOtherClaims(interaction.guildId, link.mcName, target.id);
 
     await notifyMember(interaction.client, target.id, link.mcName, interaction.guild);
 
-    return interaction.reply({
+    const lines = [
+      `La liaison de ${target} avec **${link.mcName}** est maintenant vérifiée.`,
+      '',
+      `**Pseudo** · \`${link.mcName}\``,
+      `**Statut** · Vérifié`
+    ];
+
+    if (demoted.length) {
+      lines.push(
+        `⚠️ **Ancien détenteur** · <@${demoted[0]}> n'est plus vérifié sur ce pseudo`
+      );
+    }
+
+    lines.push('', `${target} a été prévenu par message privé.`);
+
+    return interaction.editReply({
       embeds: [baseEmbed({
         color: config.successColor,
-        title: `${EMOJIS.success}  Liaison validée`,
-        description: [
-          `La liaison de ${target} avec **${link.mcName}** est maintenant vérifiée.`,
-          '',
-          DIVIDER,
-          `${EMOJIS.planet} **Pseudo** ${EMOJIS.dot} \`${link.mcName}\``,
-          `${EMOJIS.info} **Statut** ${EMOJIS.dot} Vérifié`,
-          stillYours
-            ? null
-            : `${EMOJIS.warn} **Attention** ${EMOJIS.dot} ce pseudo est aussi validé pour <@${owner.userId}> : le staff doit trancher.`,
-          '',
-          `${EMOJIS.moon} ${target} a été prévenu par message privé.`
-        ].filter(Boolean).join('\n'),
+        title: `✅ Liaison validée`,
+        description: lines.join('\n'),
         footerText: 'Validation staff'
-      })],
-      ephemeral: true
+      })]
     });
   }
 };

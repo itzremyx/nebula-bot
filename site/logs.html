@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Journaux — Nebula</title>
+<meta name="description" content="Dernières lignes du journal d'exécution du bot Discord Nebula, filtrables par niveau et par texte.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+
+  <nav class="nav" aria-label="Navigation principale">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <path d="M6 2.5h4M8 2.5v1.2"/>
+          <path d="M5 7.2a3.6 3.6 0 0 1 6 0"/>
+          <path d="M4.4 9.5h7.2l-1 3.4a1.6 1.6 0 0 1-1.5 1.1h-1.8a1.6 1.6 0 0 1-1.5-1.1z"/>
+          <path d="M8 8.4v.9"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">Nebula</span>
+        <span class="brand__meta">Modération · Minecraft</span>
+      </span>
+    </a>
+
+    <div class="nav__group">
+      <span class="nav__label">Le bot</span>
+      <a class="nav__link" href="index.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
+        Vue d'ensemble
+      </a>
+      <a class="nav__link" href="logs.html" aria-current="page">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
+        Journaux
+      </a>
+      <a class="nav__link" href="levels.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
+        Niveaux
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label">Documents</span>
+      <a class="nav__link" href="terms.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
+        Conditions
+      </a>
+      <a class="nav__link" href="privacy.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
+        Confidentialité
+      </a>
+    </div>
+
+    <p class="nav__foot">
+      <strong>Contact</strong>
+      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
+      Dernière mise à jour : 3 décembre 2026
+    </p>
+  </nav>
+
+  <main class="main">
+    <div class="wrap wrap--wide">
+
+      <header class="page-head">
+        <p class="eyebrow">Exploitation</p>
+        <h1>Journaux d'exécution</h1>
+        <p class="lede">
+          Ce que le bot écrit dans <code>logs/bot.log</code> : chargement des commandes,
+          connexion à la passerelle Discord, erreurs d'exécution. Rien d'autre n'est journalisé.
+        </p>
+      </header>
+
+      <ul class="brief">
+        <li>Lecture directe de <code>logs/bot.log</code> par le bot, rafraîchie toutes les 20 secondes.</li>
+        <li>Aucune donnée personnelle : ni identifiant Discord, ni contenu de message.</li>
+        <li>Le filtrage et la recherche s'exécutent dans ton navigateur.</li>
+      </ul>
+
+      <div class="note">
+        <div class="note__body">
+          <span class="note__title">Deux modes de lecture</span>
+          <p>
+            Servie par le bot, cette page interroge <code>/api/logs</code> et suit le fichier en
+            continu. Ouverte depuis le disque, elle retombe sur l'export figé produit par
+            <code>node site/build-logs.js</code> : même format, données arrêtées à la génération.
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid--3" id="summary" aria-live="polite">
+        <div class="card">
+          <p class="stat__value tnum" id="stat-total">—</p>
+          <p class="stat__label">lignes dans l'export</p>
+        </div>
+        <div class="card">
+          <p class="stat__value tnum" id="stat-errors">—</p>
+          <p class="stat__label">erreurs</p>
+        </div>
+        <div class="card">
+          <p class="stat__value tnum" id="stat-span">—</p>
+          <p class="stat__label">période couverte</p>
+        </div>
+      </div>
+
+      <h2>Entrées</h2>
+
+      <div class="logs-bar">
+        <label class="logs-bar__search">
+          <span class="sr-only">Rechercher dans les journaux</span>
+          <input type="search" id="search" placeholder="Filtrer par texte, commande ou horodatage…" autocomplete="off">
+        </label>
+
+        <div class="seg" role="group" aria-label="Filtrer par niveau">
+          <button type="button" data-level="ALL" aria-pressed="true">Tout</button>
+          <button type="button" data-level="INFO" aria-pressed="false">Info</button>
+          <button type="button" data-level="WARN" aria-pressed="false">Avertissement</button>
+          <button type="button" data-level="ERROR" aria-pressed="false">Erreur</button>
+        </div>
+
+        <button type="button" class="btn btn--quiet" id="refresh" hidden>Actualiser</button>
+        <button type="button" class="btn btn--quiet" id="copy">Copier</button>
+        <span class="logs-bar__count" id="count">—</span>
+      </div>
+
+      <div class="logs" id="logs" role="log" aria-live="off">
+        <p class="logs-empty">Chargement de l'export…</p>
+      </div>
+
+      <p class="footnote">
+        <span id="generated">—</span> — Source : <code>logs/bot.log</code>.
+        Le fichier n'est pas versionné ; il reste sur la machine qui héberge le bot.
+      </p>
+
+    </div>
+  </main>
+</div>
+
+<script src="logs-data.js"></script>
+<script>
+(function () {
+  const list = document.getElementById('logs');
+  const countEl = document.getElementById('count');
+  const searchEl = document.getElementById('search');
+  const generatedEl = document.getElementById('generated');
+  const buttons = Array.from(document.querySelectorAll('.seg button[data-level]'));
+  const refreshBtn = document.getElementById('refresh');
+
+  let activeLevel = 'ALL';
+  let query = '';
+  let rows = [];
+
+  // Servie par le bot : /api/logs répond et la page se rafraîchit seule.
+  // Ouverte depuis le disque : repli sur l'export figé de logs-data.js.
+  const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
+
+  if (!window.NEBULA_LOGS && !live) {
+    list.innerHTML = '<p class="logs-empty">Export introuvable. Lance <code>node site/build-logs.js</code>.</p>';
+    return;
+  }
+
+  const pad = (n) => String(n).padStart(2, '0');
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return (
+      d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+    );
+  }
+
+  function formatSpan(fromIso, toIso) {
+    if (!fromIso || !toIso) return '—';
+    const ms = new Date(toIso) - new Date(fromIso);
+    if (!Number.isFinite(ms) || ms < 0) return '—';
+    const minutes = Math.round(ms / 60000);
+    if (minutes < 60) return minutes + ' min';
+    const hours = Math.floor(minutes / 60);
+    return hours + ' h ' + pad(minutes % 60);
+  }
+
+  // Une seule passe de DOM par rendu : quelques centaines de lignes suffisent.
+  function render(data) {
+    rows = [];
+    const frag = document.createDocumentFragment();
+
+    for (const entry of data.entries) {
+      const row = document.createElement('div');
+      row.className = 'log-row';
+      row.dataset.level = entry.level;
+
+      const time = document.createElement('span');
+      time.className = 'log-row__time';
+      time.textContent = formatTime(entry.time);
+
+      const level = document.createElement('span');
+      level.className = 'log-row__level';
+      level.textContent = entry.level;
+
+      const msg = document.createElement('span');
+      msg.className = 'log-row__msg';
+      msg.textContent = entry.message;
+
+      row.append(time, level, msg);
+      frag.appendChild(row);
+      rows.push({ row, text: (entry.time + ' ' + entry.level + ' ' + entry.message).toLowerCase() });
+    }
+
+    list.replaceChildren(frag);
+
+    // Statistiques calculées sur le journal complet, pas sur le filtre.
+    document.getElementById('stat-total').textContent = String(data.totalLines);
+    document.getElementById('stat-errors').textContent = String((data.counts && data.counts.ERROR) || 0);
+    document.getElementById('stat-span').textContent = formatSpan(data.first, data.last);
+    generatedEl.textContent = (live ? 'Lecture du ' : 'Export du ') + formatTime(data.generatedAt);
+
+    apply();
+  }
+
+  function apply() {
+    let visible = 0;
+    for (const { row, text } of rows) {
+      const levelOk = activeLevel === 'ALL' || row.dataset.level === activeLevel;
+      const queryOk = !query || text.includes(query);
+      const show = levelOk && queryOk;
+      row.hidden = !show;
+      if (show) visible++;
+    }
+    countEl.textContent = visible + ' / ' + rows.length + ' lignes';
+  }
+
+  searchEl.addEventListener('input', () => {
+    query = searchEl.value.trim().toLowerCase();
+    apply();
+  });
+
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      activeLevel = button.dataset.level;
+      for (const other of buttons) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+      apply();
+    });
+  }
+
+  document.getElementById('copy').addEventListener('click', async (event) => {
+    const btn = event.currentTarget;
+    const text = rows
+      .filter(({ row }) => !row.hidden)
+      .map(({ row }) => row.textContent.replace(/\s+/g, ' ').trim())
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(text);
+      const label = btn.textContent;
+      btn.textContent = 'Copié';
+      setTimeout(() => { btn.textContent = label; }, 1400);
+    } catch {
+      btn.textContent = 'Échec';
+      setTimeout(() => { btn.textContent = 'Copier'; }, 1400);
+    }
+  });
+
+  async function loadLive(quiet) {
+    try {
+      const response = await fetch('/api/logs', { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      render(await response.json());
+      if (refreshBtn) refreshBtn.hidden = false;
+    } catch (error) {
+      if (!quiet) {
+        generatedEl.textContent = 'Journal momentanément indisponible';
+      }
+    }
+  }
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => loadLive(false));
+  }
+
+  if (live) {
+    loadLive(true);
+    // 20 s : assez frais pour suivre un bot qui tourne, assez rare pour ne
+    // pas marteler le disque en continu.
+    setInterval(() => loadLive(true), 20000);
+  } else {
+    render(window.NEBULA_LOGS);
+  }
+})();
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@ const {
   ChannelType,
   RoleSelectMenuBuilder
 } = require('discord.js');
-const { baseEmbed, EMOJIS, THEME, DIVIDER } = require('../utils/embeds');
+const { baseEmbed, THEME } = require('../utils/embeds');
 const {
   setGuildSetting,
   getGuildSetting,
@@ -24,13 +24,13 @@ const config = require('../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu dois être administrateur pour configurer le bot.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu dois être administrateur pour configurer le bot.` })],
     ephemeral: true
   });
 }
 
-const ON = `${EMOJIS.success} Activé`;
-const OFF = `${EMOJIS.error} Désactivé`;
+const ON = `✅ Activé`;
+const OFF = `❌ Désactivé`;
 
 function statusLine(value, fallback = 'Non configuré') {
   return value ? `\`\`\`${value}\`\`\`` : `*${fallback}*`;
@@ -49,41 +49,40 @@ function buildSetupStatusEmbed(guild) {
 
   return baseEmbed({
     color: THEME.accent,
-    author: { name: 'Nebula • Dashboard', iconURL: guild.client.user.displayAvatarURL({ dynamic: true }) },
-    title: `${EMOJIS.chart}  Configuration du serveur`,
+    author: { name: 'Dashboard', iconURL: guild.client.user.displayAvatarURL({ dynamic: true }) },
+    title: `Configuration du serveur`,
     description: [
-      `${EMOJIS.sparkle} État des modules de Nebula sur **${guild.name}**.`,
+      `État des modules de Nebula sur **${guild.name}**.`,
       '',
-      DIVIDER
     ].join('\n'),
     fields: [
       {
-        name: `${EMOJIS.lock} Logs de modération`,
+        name: `Logs de modération`,
         value: statusLine(modLogs ? `<#${modLogs}>` : null),
         inline: true
       },
       {
-        name: `${EMOJIS.wave} Bienvenue`,
+        name: `Bienvenue`,
         value: statusLine(welcomeChannel ? `<#${welcomeChannel}>` : null),
         inline: true
       },
       {
-        name: `${EMOJIS.star} Suggestions`,
+        name: `Suggestions`,
         value: statusLine(suggestChannel ? `<#${suggestChannel}>` : null),
         inline: true
       },
       {
-        name: `${EMOJIS.sparkle} Progression XP`,
+        name: `Progression XP`,
         value: xpEnabled === 'true' ? ON : OFF,
         inline: true
       },
       {
-        name: `${EMOJIS.shield} Auto-rôles`,
+        name: `Auto-rôles`,
         value: autoRoles.length ? autoRoles.map(r => `<@&${r}>`).join('\n') : '*Aucun rôle configuré*',
         inline: true
       },
       {
-        name: `${EMOJIS.chart} Modules actifs`,
+        name: `Modules actifs`,
         value: `\`${filled}/5\` configurés`,
         inline: true
       }
@@ -96,11 +95,11 @@ function buildSetupStatusEmbed(guild) {
 /**
  * Petit embed d'aide affiché avant un sélecteur (salon, rôle...).
  */
-function selectorEmbed(emoji, title, description) {
+function selectorEmbed(title, description) {
   return baseEmbed({
     color: THEME.accent,
-    title: `${emoji}  ${title}`,
-    description: [description, '', DIVIDER].join('\n')
+    title,
+    description: description
   });
 }
 
@@ -148,11 +147,11 @@ module.exports = {
         if (value === 'logs') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_logs_channel')
-            .setPlaceholder('✦ Choisir le salon des logs de modération...')
+            .setPlaceholder('Choisir le salon des logs de modération...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [selectorEmbed(EMOJIS.lock, 'Logs de modération',
+            embeds: [selectorEmbed('Logs de modération',
               'Sélectionne le salon textuel où Nebula consignera chaque action de modération.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
@@ -160,12 +159,12 @@ module.exports = {
         } else if (value === 'welcome') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_welcome_channel')
-            .setPlaceholder('✦ Choisir le salon de bienvenue...')
+            .setPlaceholder('Choisir le salon de bienvenue...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [selectorEmbed(EMOJIS.wave, 'Bienvenue',
-              'Sélectionne le salon où les nouveaux membres seront accueillis sous les étoiles.')],
+            embeds: [selectorEmbed('Bienvenue',
+              'Sélectionne le salon où les nouveaux membres seront accueillis.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
           });
@@ -175,19 +174,19 @@ module.exports = {
           await interaction.reply({
             embeds: [baseEmbed({
               color: config.successColor,
-              title: `${EMOJIS.success}  Panel de tickets déployé`,
-              description: `Le centre de support a été publié dans <#${interaction.channelId}>.\n\n${DIVIDER}\n${EMOJIS.ticket} Les membres peuvent désormais ouvrir un ticket en un clic.`
+              title: `✅ Panel de tickets déployé`,
+              description: `Le centre de support a été publié dans <#${interaction.channelId}>.\n\nLes membres peuvent désormais ouvrir un ticket en un clic.`
             })],
             ephemeral: true
           });
         } else if (value === 'suggest') {
           const channelSelect = new ChannelSelectMenuBuilder()
             .setCustomId('setup_suggest_channel')
-            .setPlaceholder('✦ Choisir le salon des suggestions...')
+            .setPlaceholder('Choisir le salon des suggestions...')
             .addChannelTypes(ChannelType.GuildText);
 
           await interaction.reply({
-            embeds: [selectorEmbed(EMOJIS.star, 'Suggestions',
+            embeds: [selectorEmbed('Suggestions',
               'Sélectionne le salon où la commande /suggest publiera les idées de la communauté.')],
             components: [new ActionRowBuilder().addComponents(channelSelect)],
             ephemeral: true
@@ -195,12 +194,12 @@ module.exports = {
         } else if (value === 'autoroles') {
           const roleSelect = new RoleSelectMenuBuilder()
             .setCustomId('setup_autoroles')
-            .setPlaceholder('✦ Choisir un rôle auto-attribuable...')
+            .setPlaceholder('Choisir un rôle auto-attribuable...')
             .setMinValues(1)
             .setMaxValues(1);
 
           await interaction.reply({
-            embeds: [selectorEmbed(EMOJIS.shield, 'Auto-rôles',
+            embeds: [selectorEmbed('Auto-rôles',
               'Sélectionne un rôle pour l\'ajouter ou le retirer de la liste des auto-rôles.')],
             components: [new ActionRowBuilder().addComponents(roleSelect)],
             ephemeral: true
@@ -213,12 +212,11 @@ module.exports = {
             await interaction.reply({
               embeds: [baseEmbed({
                 color: config.warningColor,
-                title: `${EMOJIS.warn}  Aucun auto-rôle configuré`,
+                title: `⚠️ Aucun auto-rôle configuré`,
                 description: [
                   'Ajoute d\'abord au moins un rôle via **Auto-rôles**, puis republie le panel.',
                   '',
-                  DIVIDER,
-                  `${EMOJIS.info} Les membres ne peuvent choisir que des rôles marqués auto-attribuables.`
+                  `Les membres ne peuvent choisir que des rôles marqués auto-attribuables.`
                 ].join('\n')
               })],
               ephemeral: true
@@ -231,13 +229,12 @@ module.exports = {
           await interaction.reply({
             embeds: [baseEmbed({
               color: config.successColor,
-              title: `${EMOJIS.success}  Panel de rôles publié`,
+              title: `✅ Panel de rôles publié`,
               description: [
                 `Le menu de rôles est disponible dans <#${interaction.channelId}>.`,
                 '',
-                DIVIDER,
-                `${EMOJIS.shield} **${roles.length}** rôle(s) proposés`,
-                `${EMOJIS.dot} Message \`${messageId}\``
+                `**${roles.length}** rôle(s) proposés`,
+                `· Message \`${messageId}\``
               ].join('\n')
             })],
             ephemeral: true
@@ -251,14 +248,13 @@ module.exports = {
           await interaction.reply({
             embeds: [baseEmbed({
               color: enabled ? config.successColor : config.errorColor,
-              title: `${enabled ? EMOJIS.success : EMOJIS.error}  Progression XP ${enabled ? 'activée' : 'désactivée'}`,
+              title: `${enabled ? '✅' : '❌'} Progression XP ${enabled ? 'activée' : 'désactivée'}`,
               description: [
                 enabled
                   ? 'Les membres gagnent désormais de l\'XP en discutant.'
                   : 'Les membres ne gagnent plus d\'XP en discutant.',
                 '',
-                DIVIDER,
-                `${EMOJIS.info} Consulte ta progression avec \`/rank\`.`
+                `Consulte ta progression avec \`/rank\`.`
               ].join('\n')
             })],
             ephemeral: true
@@ -271,8 +267,8 @@ module.exports = {
         } else if (value === 'close') {
           await interaction.update({
             embeds: [baseEmbed({
-              color: THEME.deep,
-              title: `${EMOJIS.moon}  Dashboard fermé`,
+              color: THEME.accent,
+              title: `Dashboard fermé`,
               description: `À la prochaine, ${interaction.user.username}.`
             })],
             components: []
@@ -293,22 +289,21 @@ module.exports = {
 
         const me = interaction.guild.members.me;
         const warning = added && role && me.roles.highest.position <= role.position
-          ? `\n\n${EMOJIS.warn} **Attention :** ce rôle est au-dessus du mien dans la hiérarchie, je ne pourrai pas l'attribuer.`
+          ? `\n\n⚠️ **Attention :** ce rôle est au-dessus du mien dans la hiérarchie, je ne pourrai pas l'attribuer.`
           : '';
 
         await interaction.reply({
           embeds: [baseEmbed({
             color: added ? config.successColor : config.warningColor,
-            title: added ? `${EMOJIS.success}  Auto-rôle ajouté` : `${EMOJIS.success}  Auto-rôle retiré`,
+            title: added ? `✅ Auto-rôle ajouté` : `✅ Auto-rôle retiré`,
             description: [
               added
                 ? `<@&${roleId}> est désormais **auto-attribuable**.`
                 : `<@&${roleId}> a été **retiré** des auto-rôles.`,
               '',
-              DIVIDER,
               added
-                ? `${EMOJIS.info} Publie le menu avec \`/setup\` → **Panel de rôles**.`
-                : `${EMOJIS.info} Il n'apparaîtra plus dans le panel.`,
+                ? `Publie le menu avec \`/setup\` → **Panel de rôles**.`
+                : `Il n'apparaîtra plus dans le panel.`,
               warning
             ].join('\n')
           })],
@@ -327,17 +322,14 @@ module.exports = {
       const confirmations = {
         setup_logs_channel: {
           title: 'Logs de modération',
-          emoji: EMOJIS.lock,
           body: `Chaque sanction sera désormais consignée dans <#${channelId}>.`
         },
         setup_welcome_channel: {
           title: 'Bienvenue',
-          emoji: EMOJIS.wave,
           body: `Les nouveaux membres seront accueillis dans <#${channelId}>.`
         },
         setup_suggest_channel: {
           title: 'Suggestions',
-          emoji: EMOJIS.star,
           body: `La commande /suggest publiera les idées dans <#${channelId}>.`
         }
       };
@@ -356,12 +348,11 @@ module.exports = {
       await interaction.reply({
         embeds: [baseEmbed({
           color: config.successColor,
-          title: `${EMOJIS.success}  ${conf.title} configuré`,
+          title: `✅ ${conf.title} configuré`,
           description: [
             conf.body,
             '',
-            DIVIDER,
-            `${EMOJIS.planet} ${channelId ? `Salon ${EMOJIS.dot} <#${channelId}>` : ''}`
+            `${channelId ? `Salon · <#${channelId}>` : ''}`
           ].join('\n')
         })],
         ephemeral: true
@@ -385,7 +376,7 @@ module.exports = {
           return interaction.reply({
             embeds: [baseEmbed({
               color: config.errorColor,
-              description: `${EMOJIS.error} Tu dois pouvoir gérer les messages pour modérer une suggestion.`
+              title: `❌ Tu dois pouvoir gérer les messages pour modérer une suggestion.`
             })],
             ephemeral: true
           });
@@ -405,10 +396,10 @@ module.exports = {
           const embed = EmbedBuilder.from(msg.embeds[0]);
 
           embed.setColor(status.color);
-          embed.setTitle(`${status.emoji}  Suggestion ${status.label.toLowerCase()}`);
+          embed.setTitle(`${status.emoji} Suggestion ${status.label.toLowerCase()}`);
           embed.setFields(
-            ...msg.embeds[0].fields.filter(f => f.name !== '📊 Statut' && !f.name.includes('Statut')),
-            { name: `${EMOJIS.chart} Statut`, value: `\`${status.emoji} ${status.label}\` • par ${interaction.user}`, inline: true }
+            ...msg.embeds[0].fields.filter(f => f.name.trim() !== 'Statut' && !f.name.includes('Statut')),
+            { name: `Statut`, value: `\`${status.label}\` · par ${interaction.user}`, inline: true }
           );
 
           await msg.edit({ embeds: [embed], components: [] });
@@ -418,7 +409,7 @@ module.exports = {
             embeds: [baseEmbed({
               color: status.color,
               title: `${status.emoji}  Suggestion ${status.label.toLowerCase()}`,
-              description: `La suggestion a bien été marquée comme **${status.label.toLowerCase()}**.\n\n${DIVIDER}\n${EMOJIS.moon} Décision de ${interaction.user}.`
+              description: `La suggestion a bien été marquée comme **${status.label.toLowerCase()}**.\n\nDécision de ${interaction.user}.`
             })],
             ephemeral: true
           });
@@ -426,7 +417,7 @@ module.exports = {
           await interaction.reply({
             embeds: [baseEmbed({
               color: config.errorColor,
-              description: `${EMOJIS.error} Impossible de retrouver cette suggestion.`
+              title: `❌ Impossible de retrouver cette suggestion.`
             })],
             ephemeral: true
           });

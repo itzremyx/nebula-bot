@@ -1,20 +1,20 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
-const { addWarn, recordModAction } = require('../../utils/database');
+const { addWarn, getWarns, recordModAction } = require('../../utils/database');
 const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission d\'utiliser cette commande.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission d\'utiliser cette commande.` })],
     ephemeral: true
   });
 }
 
 function cannotModerate(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Je ne peux pas modérer un administrateur.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Je ne peux pas modérer un administrateur.` })],
     ephemeral: true
   });
 }
@@ -23,6 +23,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('warn')
     .setDescription('Avertit un membre du serveur.')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
     .addUserOption(option =>
       option.setName('membre').setDescription('Le membre à avertir').setRequired(true))
     .addStringOption(option =>
@@ -49,25 +50,25 @@ module.exports = {
     try {
       await target.send({
         embeds: [baseEmbed({
-          title: `${EMOJIS.star} Avertissement - ${interaction.guild.name}`,
+          title: `Avertissement - ${interaction.guild.name}`,
           description: 'Tu as reçu un avertissement sur ce serveur communautaire Minecraft.',
-          fields: [{ name: '📝 Raison', value: reason }]
+          fields: [{ name: 'Raison', value: reason }]
         })]
       });
     } catch (err) {
       // MP fermé ou bot bloqué : on ignore
     }
 
-    const warns = require('../../utils/database').getWarns(interaction.guildId, target.id);
+    const warns = getWarns(interaction.guildId, target.id);
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.warn} Membre averti`,
+        title: `⚠️ Membre averti`,
         fields: [
-          { name: '👤 Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
-          { name: '🛡️ Modérateur', value: interaction.user.tag, inline: true },
-          { name: '📝 Raison', value: reason },
-          { name: '📋 Total d\'avertissements', value: String(warns.length), inline: true }
+          { name: 'Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
+          { name: 'Modérateur', value: interaction.user.tag, inline: true },
+          { name: 'Raison', value: reason },
+          { name: 'Total d\'avertissements', value: String(warns.length), inline: true }
         ]
       })]
     });
@@ -75,7 +76,6 @@ module.exports = {
     mod(`WARN | ${interaction.user.tag} (${interaction.user.id}) a averti ${target.tag} (${target.id}) — Raison: ${reason}`);
     await sendLog(interaction.client, {
       action: 'Avertissement',
-      emoji: EMOJIS.warn,
       guildId: interaction.guildId,
       moderator: interaction.user,
       target,

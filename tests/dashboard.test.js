@@ -1,0 +1,245 @@
+// Serveur HTTP du bot : pages statiques, journaux et réglages XP.
+// Chaque cas monte le serveur sur un port éphémère et passe par fetch, pour
+// vérifier le comportement réel plutôt que le handler isolé.
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const { bootstrapConfig } = require('./helpers/bootstrap');
+
+// Journal de test propre à ce process : on ne veut ni lire ni polluer logs/bot.log.
+const LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nebula-logs-'));
+fs.writeFileSync(
+  path.join(LOG_DIR, 'bot.log'),
+  [
+    '[2026-12-01T10:00:00.000Z] [INFO] Bot connecté',
+    '[2026-12-01T10:00:05.000Z] [WARN] Salon introuvable',
+    '[2026-12-01T10:00:09.000Z] [ERROR] Échec de la commande /ban',
+    '    at handler (src/commands/mod/ban.js:12:3)',
+    ''
+  ].join('\n'),
+  'utf8'
+);
+
+const config = bootstrapConfig({
+  logDir: LOG_DIR,
+  dashboardEnabled: true,
+  dashboardPort: 0,
+  dashboardHost: '127.0.0.1',
+  dashboardToken: 'jeton-de-test',
+  levelingCooldownMs: 60000,
+  levelRoles: [{ level: 5, roleId: '111111111111111111' }]
+});
+
+const database = require('../src/utils/database');
+const { createHandler, envPort } = require('../src/web/server');
+const { getLevelSettings } = require('../src/utils/levelSettings');
+
+const GUILD = config.guildId;
+
+/** Démarre le serveur sur un port libre et renvoie sa base d'URL. */
+async function startServer() {
+  const server = http.createServer(createHandler());
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+
+  return {
+    base: `http://127.0.0.1:${port}`,
+    close: () => new Promise(resolve => server.close(resolve))
+  };
+}
+
+async function withServer(run) {
+  const server = await startServer();
+  try {
+    await run(server);
+  } finally {
+    await server.close();
+  }
+}
+
+test('pages du site servies depuis site/', async () => {
+  await withServer(async ({ base }) => {
+    const home = await fetch(`${base}/`);
+    assert.equal(home.status, 200);
+    assert.match(home.headers.get('content-type'), /text\/html/);
+    assert.match(await home.text(), /<html/i);
+
+    // Alias sans extension, comme les liens du menu.
+    const terms = await fetch(`${base}/terms`);
+    assert.equal(terms.status, 200);
+    assert.match(await terms.text(), /Conditions/i);
+
+    const css = await fetch(`${base}/style.css`);
+    assert.equal(css.status, 200);
+    assert.match(css.headers.get('content-type'), /text\/css/);
+  });
+});
+
+test('fichiers hors périmètre refusés', async () => {
+  await withServer(async ({ base }) => {
+    // `..` est neutralisé par path.resolve : ni config ni base ne doivent sortir.
+    for (const target of [
+      '/src/config.js',
+      '/../src/config.js',
+      '/..%2F..%2Fpackage.json',
+      '/data/nebula.sqlite',
+      '/route-inconnue'
+    ]) {
+      const response = await fetch(base + target);
+      assert.equal(response.status, 404, `${target} devrait renvoyer 404`);
+    }
+  });
+});
+
+test('GET /api/logs renvoie le journal parsé', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/api/logs`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /application\/json/);
+
+    const payload = await response.json();
+    assert.equal(payload.totalLines, 3);
+    assert.equal(payload.counts.INFO, 1);
+    assert.equal(payload.counts.ERROR, 1);
+
+    // La trace de pile reste rattachée à l'entrée ERROR.
+    const error = payload.entries.find(entry => entry.level === 'ERROR');
+    assert.match(error.message, /ban\.js:12:3/);
+  });
+});
+
+test('GET /api/logs?limit= borne le nombre d\'entrées', async () => {
+  await withServer(async ({ base }) => {
+    const payload = await (await fetch(`${base}/api/logs?limit=1`)).json();
+    assert.equal(payload.totalLines, 1);
+    assert.equal(payload.entries[0].level, 'ERROR');
+  });
+});
+
+test('GET /logs-data.js sert le script attendu par logs.html', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/logs-data.js`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /javascript/);
+
+    const text = await response.text();
+    assert.match(text, /^window\.NEBULA_LOGS = /m);
+    assert.match(text, /Bot connecté/);
+  });
+});
+
+test('GET /api/levels expose les réglages effectifs', async () => {
+  await withServer(async ({ base }) => {
+    const payload = await (await fetch(`${base}/api/levels`)).json();
+    assert.equal(payload.cooldownMs, 60000);
+    assert.deepEqual(payload.roles, [{ level: 5, roleId: '111111111111111111' }]);
+    assert.equal(payload.canWrite, true);
+  });
+});
+
+test('POST /api/levels sans jeton est refusé', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cooldownMs: 120000, roles: [] })
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(getLevelSettings(GUILD).cooldownMs, 60000);
+  });
+});
+
+test('POST /api/levels avec un mauvais jeton est refusé', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer presque-bon' },
+      body: JSON.stringify({ cooldownMs: 120000, roles: [] })
+    });
+
+    assert.equal(response.status, 401);
+  });
+});
+
+test('POST /api/levels rejette les valeurs invalides', async () => {
+  await withServer(async ({ base }) => {
+    const sent = [
+      { cooldownMs: 1, roles: [] }, // sous le plancher
+      { cooldownMs: 60000, roles: [{ level: 1, roleId: '111111111111111111' }] }, // niveau 1
+      { cooldownMs: 60000, roles: [{ level: 5, roleId: 'pas-un-id' }] }, // rôle invalide
+      { cooldownMs: 60000, roles: [{ level: 5, roleId: '123456789012345678' }, { level: 9, roleId: '123456789012345678' }] }, // doublon
+      { cooldownMs: 60000 } // roles absent
+    ];
+
+    for (const body of sent) {
+      const response = await fetch(`${base}/api/levels`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-de-test' },
+        body: JSON.stringify(body)
+      });
+
+      assert.equal(response.status, 400, JSON.stringify(body));
+      assert.ok((await response.json()).error);
+    }
+
+    assert.equal(getLevelSettings(GUILD).cooldownMs, 60000);
+  });
+});
+
+test('POST /api/levels enregistre et persiste', async () => {
+  await withServer(async ({ base }) => {
+    const body = {
+      cooldownMs: 120000,
+      roles: [
+        { level: 20, roleId: '222222222222222222' },
+        { level: 5, roleId: '111111111111111111' }
+      ]
+    };
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer jeton-de-test' },
+      body: JSON.stringify(body)
+    });
+
+    assert.equal(response.status, 200);
+    const saved = await response.json();
+    // Trié par niveau, comme le fait le bot à l'attribution.
+    assert.deepEqual(saved.roles.map(tier => tier.level), [5, 20]);
+
+    // Écrit en base : un nouveau démarrage relit la même chose.
+    const stored = getLevelSettings(GUILD);
+    assert.equal(stored.cooldownMs, 120000);
+    assert.equal(stored.roles.length, 2);
+
+    // Et `config` suit, puisque leveling.js lit ce fichier directement.
+    assert.equal(config.levelingCooldownMs, 120000);
+
+    database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
+  });
+});
+
+test('port : variables d\'environnement prioritaires', () => {
+  const previous = { SERVER_PORT: process.env.SERVER_PORT, PORT: process.env.PORT };
+  try {
+    delete process.env.SERVER_PORT;
+    delete process.env.PORT;
+    assert.equal(envPort(), config.dashboardPort || 25718);
+
+    process.env.PORT = '3000';
+    assert.equal(envPort(), 3000);
+
+    process.env.SERVER_PORT = '4000';
+    assert.equal(envPort(), 4000);
+  } finally {
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});

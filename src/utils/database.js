@@ -1,13 +1,20 @@
 const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
+const config = require('../config');
+const { levelFromXp } = require('./levels');
 
 const DATA_DIR = path.join(__dirname, '..', '..', 'data');
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-const DB_PATH = path.join(DATA_DIR, 'nebula.sqlite');
+// `config.dbPath` est relatif à la racine du projet (ou absolu).
+const DB_PATH = path.resolve(__dirname, '..', '..', config.dbPath || 'data/nebula.sqlite');
+const DB_DIR = path.dirname(DB_PATH);
+if (!fs.existsSync(DB_DIR)) {
+  fs.mkdirSync(DB_DIR, { recursive: true });
+}
 
 const db = new DatabaseSync(DB_PATH);
 
@@ -103,7 +110,14 @@ for (const [column, ddl] of [
   ['status', `ALTER TABLE links ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'`]
 ]) {
   const exists = db.prepare(`PRAGMA table_info(links)`).all().some(c => c.name === column);
-  if (!exists) db.exec(ddl);
+  if (!exists) {
+    db.exec(ddl);
+    // Les lignes antérieures n'étaient jamais en attente : le défaut
+    // 'pending' les aurait rendues invisibles comme liaisons actives.
+    if (column === 'status') {
+      db.exec(`UPDATE links SET status = CASE WHEN verified = 1 THEN 'verified' ELSE 'linked' END`);
+    }
+  }
 }
 
 // Index pour les requêtes fréquentes
@@ -139,6 +153,22 @@ function getLinksByMCName(guildId, mcName) {
     .map(mapLink);
 }
 
+/**
+ * Paramètre de serveur (ex: welcome_channel_id).
+ * Fonctions de module et non méthodes de l'objet exporté : elles sont
+ * toujours appelées après déstructuration, où `this` n'existe pas.
+ */
+function getGuildSetting(guildId, key) {
+  const row = db.prepare(`SELECT value FROM guild_settings WHERE guild_id = ? AND key = ?`).get(guildId, key);
+  return row ? row.value : null;
+}
+
+function setGuildSetting(guildId, key, value) {
+  db.prepare(
+    `INSERT OR REPLACE INTO guild_settings (guild_id, key, value) VALUES (?, ?, ?)`
+  ).run(guildId, key, value);
+}
+
 module.exports = {
   db,
 
@@ -146,6 +176,17 @@ module.exports = {
    * Compatibilité : node:sqlite écrit immédiatement, plus besoin d'export manuel.
    */
   save() {},
+
+  /**
+   * Ferme proprement la base (appelé à l'arrêt du bot).
+   */
+  close() {
+    try {
+      db.close();
+    } catch {
+      // Base déjà fermée : rien à faire.
+    }
+  },
 
   /**
    * Ajoute un avertissement en base.
@@ -185,19 +226,12 @@ module.exports = {
   /**
    * Récupère un paramètre de serveur (ex: mod_logs_channel_id).
    */
-  getGuildSetting(guildId, key) {
-    const row = db.prepare(`SELECT value FROM guild_settings WHERE guild_id = ? AND key = ?`).get(guildId, key);
-    return row ? row.value : null;
-  },
+  getGuildSetting,
 
   /**
    * Définit ou met à jour un paramètre de serveur.
    */
-  setGuildSetting(guildId, key, value) {
-    db.prepare(
-      `INSERT OR REPLACE INTO guild_settings (guild_id, key, value) VALUES (?, ?, ?)`
-    ).run(guildId, key, value);
-  },
+  setGuildSetting,
 
   /**
    * Crée un ticket en base.
@@ -249,28 +283,28 @@ module.exports = {
    * Récupère le salon de bienvenue configuré.
    */
   getWelcomeChannel(guildId) {
-    return this.getGuildSetting(guildId, 'welcome_channel_id');
+    return getGuildSetting(guildId, 'welcome_channel_id');
   },
 
   /**
    * Définit le salon de bienvenue.
    */
   setWelcomeChannel(guildId, channelId) {
-    this.setGuildSetting(guildId, 'welcome_channel_id', channelId);
+    setGuildSetting(guildId, 'welcome_channel_id', channelId);
   },
 
   /**
    * Récupère l'ID du message de bienvenue.
    */
   getWelcomeMessage(guildId) {
-    return this.getGuildSetting(guildId, 'welcome_message_id');
+    return getGuildSetting(guildId, 'welcome_message_id');
   },
 
   /**
    * Définit l'ID du message de bienvenue.
    */
   setWelcomeMessage(guildId, messageId) {
-    this.setGuildSetting(guildId, 'welcome_message_id', messageId);
+    setGuildSetting(guildId, 'welcome_message_id', messageId);
   },
 
   /**
@@ -352,7 +386,7 @@ module.exports = {
     const row = db.prepare(`SELECT xp, level FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
     const currentXP = (row ? row.xp : 0) + xpAmount;
     const currentLevel = row ? row.level : 1;
-    const newLevel = Math.floor(Math.sqrt(currentXP / 50)) + 1;
+    const newLevel = levelFromXp(currentXP);
 
     if (row) {
       db.prepare(`UPDATE xp SET xp = ?, level = ?, last_message = ? WHERE user_id = ? AND guild_id = ?`)
@@ -424,6 +458,21 @@ module.exports = {
   },
 
   /**
+   * Rétrograde les autres détenteurs validés d'un pseudo en 'linked'.
+   * Rien n'est supprimé : le staff peut revenir sur sa décision.
+   */
+  demoteOtherClaims(guildId, mcName, keepUserId) {
+    const demoted = [];
+    for (const link of getLinksByMCName(guildId, mcName)) {
+      if (link.userId === keepUserId || link.status !== 'verified') continue;
+      db.prepare(`UPDATE links SET status = 'linked' WHERE guild_id = ? AND user_id = ?`)
+        .run(guildId, link.userId);
+      demoted.push(link.userId);
+    }
+    return demoted;
+  },
+
+  /**
    * Refuse et supprime une demande de liaison en attente.
    */
   rejectLink(guildId, userId) {
@@ -474,7 +523,22 @@ module.exports = {
     const rows = getLinksByMCName(guildId, mcName);
     if (!rows.length) return null;
 
-    return rows.find(r => r.status === 'verified') ?? rows.find(r => r.status === 'linked') ?? rows[0];
+    return rows.find(r => r.status === 'verified')
+      ?? rows.find(r => r.status === 'linked')
+      ?? rows.find(r => r.status === 'pending')
+      ?? rows[0];
+  },
+
+  /**
+   * Membre Discord qui détient réellement ce pseudo (liaison validée ou
+   * liaison simple). Une simple demande `pending` ne compte pas : elle ne
+   * prouve rien et peut appartenir au membre qui interroge.
+   */
+  getClaimedLinkByMCName(guildId, mcName) {
+    const rows = getLinksByMCName(guildId, mcName);
+    return rows.find(r => r.status === 'verified')
+      ?? rows.find(r => r.status === 'linked')
+      ?? null;
   },
 
   /**
@@ -485,10 +549,11 @@ module.exports = {
   getLinksByMCName,
 
   /**
-   * Vrai si un membre autre que `userId` réclame déjà ce pseudo.
+   * Vrai si ce membre a déjà une demande de liaison en attente sur ce pseudo.
    */
-  isMCNameTakenByOther(guildId, mcName, userId) {
-    return getLinksByMCName(guildId, mcName).some(row => row.userId !== userId);
+  hasPendingLink(guildId, mcName, userId) {
+    return getLinksByMCName(guildId, mcName)
+      .some(row => row.userId === userId && row.status === 'pending');
   },
 
   /**

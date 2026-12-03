@@ -1,5 +1,5 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, modLogEmbed, EMOJIS } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
 const { recordModAction } = require('../../utils/database');
@@ -7,7 +7,7 @@ const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission d\'utiliser cette commande.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission d\'utiliser cette commande.` })],
     ephemeral: true
   });
 }
@@ -16,6 +16,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('unban')
     .setDescription('Débannit un utilisateur par son ID.')
+    .setDefaultMemberPermissions(PermissionFlagsBits.BanMembers)
     .addStringOption(option =>
       option.setName('id')
         .setDescription('ID de l\'utilisateur à débannir')
@@ -30,7 +31,7 @@ module.exports = {
 
     if (!/^\d{17,}$/.test(userId)) {
       return interaction.reply({
-        embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Cet ID d\'utilisateur est invalide.` })],
+        embeds: [baseEmbed({ color: config.errorColor, title: `❌ Cet ID d\'utilisateur est invalide.` })],
         ephemeral: true
       });
     }
@@ -38,7 +39,7 @@ module.exports = {
     const bans = await interaction.guild.bans.fetch();
     if (!bans.has(userId)) {
       return interaction.reply({
-        embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Cet utilisateur n\'est pas banni.` })],
+        embeds: [baseEmbed({ color: config.errorColor, title: `❌ Cet utilisateur n\'est pas banni.` })],
         ephemeral: true
       });
     }
@@ -48,11 +49,11 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.success} Utilisateur débanni`,
+        title: `✅ Utilisateur débanni`,
         fields: [
-          { name: '👤 Utilisateur', value: `${user.tag} (\`${user.id}\`)`, inline: true },
-          { name: '🛡️ Modérateur', value: interaction.user.tag, inline: true },
-          { name: '📝 Raison', value: reason }
+          { name: 'Utilisateur', value: `${user.tag} (\`${user.id}\`)`, inline: true },
+          { name: 'Modérateur', value: interaction.user.tag, inline: true },
+          { name: 'Raison', value: reason }
         ]
       })]
     });
@@ -60,7 +61,6 @@ module.exports = {
     mod(`UNBAN | ${interaction.user.tag} (${interaction.user.id}) a débanni ${user.tag} (${user.id}) — Raison: ${reason}`);
     await sendLog(interaction.client, {
       action: 'Débanissement',
-      emoji: EMOJIS.success,
       guildId: interaction.guildId,
       moderator: interaction.user,
       target: user,

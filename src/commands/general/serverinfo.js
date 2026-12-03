@@ -1,5 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { baseEmbed } = require('../../utils/embeds');
 
 function formatNumber(num) {
   return new Intl.NumberFormat('fr-FR').format(num);
@@ -19,17 +19,17 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: `${EMOJIS.planet} Informations du serveur`,
+        title: `Informations du serveur`,
         thumbnail: guild.iconURL({ dynamic: true }) || undefined,
         fields: [
-          { name: '🌌 Nom', value: guild.name, inline: true },
-          { name: '🆔 ID', value: `\`${guild.id}\``, inline: true },
-          { name: '👑 Propriétaire', value: `<@${guild.ownerId}>`, inline: true },
-          { name: '📅 Créé le', value: `<t:${createdAt}:F>`, inline: true },
-          { name: '👥 Membres', value: `${memberCount}\n🟢 ${onlineCount} 🌙 ${idleCount} 🔴 ${dndCount}`, inline: true },
-          { name: '💬 Salons', value: String(guild.channels.cache.size), inline: true },
-          { name: '🏷️ Rôles', value: String(guild.roles.cache.size), inline: true },
-          { name: '🎭 Boosts', value: String(guild.premiumSubscriptionCount || 0), inline: true }
+          { name: 'Nom', value: guild.name, inline: true },
+          { name: 'ID', value: `\`${guild.id}\``, inline: true },
+          { name: 'Propriétaire', value: `<@${guild.ownerId}>`, inline: true },
+          { name: 'Créé le', value: `<t:${createdAt}:F>`, inline: true },
+          { name: 'Membres', value: `\`${memberCount}\`\n\`${onlineCount}\` en ligne, \`${idleCount}\` absent, \`${dndCount}\` occupé`, inline: true },
+          { name: 'Salons', value: `\`${guild.channels.cache.size}\``, inline: true },
+          { name: 'Rôles', value: `\`${guild.roles.cache.size}\``, inline: true },
+          { name: 'Boosts', value: `\`${guild.premiumSubscriptionCount || 0}\``, inline: true }
         ]
       })]
     });

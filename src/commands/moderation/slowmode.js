@@ -1,5 +1,5 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { baseEmbed, EMOJIS } = require('../../utils/embeds');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
+const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
 const { recordModAction } = require('../../utils/database');
@@ -7,7 +7,7 @@ const config = require('../../config');
 
 function noPermission(interaction) {
   return interaction.reply({
-    embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Tu n\'as pas la permission de gérer les salons.` })],
+    embeds: [baseEmbed({ color: config.errorColor, title: `❌ Tu n\'as pas la permission de gérer les salons.` })],
     ephemeral: true
   });
 }
@@ -16,6 +16,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('slowmode')
     .setDescription('Définit le mode lent sur le salon actuel.')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels)
     .addIntegerOption(option =>
       option.setName('secondes')
         .setDescription('Délai en secondes (0 pour désactiver, max 21600)')
@@ -30,7 +31,7 @@ module.exports = {
 
     if (!channel.isTextBased()) {
       return interaction.reply({
-        embeds: [baseEmbed({ color: config.errorColor, description: `${EMOJIS.error} Cette commande fonctionne uniquement dans un salon textuel.` })],
+        embeds: [baseEmbed({ color: config.errorColor, title: `❌ Cette commande fonctionne uniquement dans un salon textuel.` })],
         ephemeral: true
       });
     }
@@ -39,11 +40,11 @@ module.exports = {
 
     await interaction.reply({
       embeds: [baseEmbed({
-        title: seconds === 0 ? `${EMOJIS.success} Mode lent désactivé` : `${EMOJIS.star} Mode lent activé`,
+        title: seconds === 0 ? `✅ Mode lent désactivé` : `Mode lent activé`,
         fields: [
-          { name: '📍 Salon', value: `<#${channel.id}>`, inline: true },
-          { name: '⏳ Délai', value: seconds === 0 ? 'Désactivé' : `${seconds} seconde(s)`, inline: true },
-          { name: '🛡️ Modérateur', value: interaction.user.tag, inline: true }
+          { name: 'Salon', value: `<#${channel.id}>`, inline: true },
+          { name: 'Délai', value: seconds === 0 ? 'Désactivé' : `${seconds} seconde(s)`, inline: true },
+          { name: 'Modérateur', value: interaction.user.tag, inline: true }
         ]
       })]
     });
@@ -51,7 +52,6 @@ module.exports = {
     mod(`SLOWMODE | ${interaction.user.tag} (${interaction.user.id}) a défini le slowmode à ${seconds}s dans ${channel.name}`);
     await sendLog(interaction.client, {
       action: 'Slowmode',
-      emoji: EMOJIS.star,
       guildId: interaction.guildId,
       moderator: interaction.user,
       target: null,
