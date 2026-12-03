@@ -13,12 +13,21 @@ const THEME = {
 function baseEmbed(data = {}) {
   const embed = new EmbedBuilder({
     color: data.color ?? config.embedColor,
-    timestamp: data.timestamp ?? true,
     footer: {
       text: `Nebula • ${data.footerText ?? 'Modération'}`,
       iconURL: data.iconURL
     }
   });
+
+  // `timestamp` est une date, jamais un drapeau : passer `true` a discord.js
+  // produit l'epoch + 1 ms, affiché « 01/01/1970 01:00 ». discord.js n'accepte
+  // qu'un `Date` ou un nombre de millisecondes, sinon on retombe sur l'instant
+  // présent.
+  if (data.timestamp !== false) {
+    const stamp = data.timestamp;
+    const valid = stamp instanceof Date || (typeof stamp === 'number' && Number.isFinite(stamp));
+    embed.setTimestamp(valid ? stamp : Date.now());
+  }
 
   if (data.title) embed.setTitle(data.title);
   if (data.description) embed.setDescription(data.description);
