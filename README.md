@@ -127,7 +127,19 @@ sert le même contenu sous la forme attendue par la page « Journaux » du site.
    L'intent **Voice States** n'est pas privilégié : il est déclaré dans le code
    (`GatewayIntentBits.GuildVoiceStates`, dans `src/index.js`) et ne demande
    aucune activation dans le portail.
-3. Renseigne tes valeurs directement dans **`src/config.js`** (pas de fichier `.env`) :
+3. Crée **`src/config.local.js`** avec tes vraies valeurs (pas de fichier `.env`).
+   Il est gitignoré et fusionné par-dessus les valeurs par défaut de
+   `src/config.js`, qui reste un modèle public sans secret :
+
+   ```js
+   module.exports = {
+     token: 'ton-token',
+     clientId: 'ton-client-id',
+     guildId: 'ton-guild-id'
+   };
+   ```
+
+   Les clés utiles sont documentées et commentées dans `src/config.js` :
    - `token` : token du bot
    - `clientId` : ID de l'application (client ID)
    - `guildId` : ID de ton serveur Minecraft
@@ -175,7 +187,8 @@ Discord correspondante, ajoute leur rôle à `staffRoleIds` dans `src/config.js`
 ```
 src/
   index.js              # Point d'entrée + chargement commandes/événements
-  config.js             # Configuration (token, clientId, guildId, thème)
+  config.js             # Modèle de configuration (valeurs vides, versionné)
+  config.local.js       # Vraies valeurs (token, IDs), gitignoré
   events/
     ready.js            # Connexion + enregistrement commandes slash
     interactionCreate.js# Commandes slash + menus déroulants + boutons

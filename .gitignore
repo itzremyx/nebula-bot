@@ -40,3 +40,7 @@ graphify-out/
 # Export des journaux pour le site (généré par `npm run site:logs`).
 # `logs/` n'étant pas versionné, on ne fige pas non plus sa copie publique.
 site/logs-data.js
+
+# Configuration locale (vraies valeurs : token, IDs). Le modèle versionné est
+# src/config.js ; ce fichier-ci n'est jamais commité.
+src/config.local.js

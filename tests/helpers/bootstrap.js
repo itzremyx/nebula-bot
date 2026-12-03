@@ -54,6 +54,11 @@ function sweepStale(dir) {
 function bootstrapConfig(overrides = {}) {
   const source = fs.readFileSync(CONFIG_PATH, 'utf8');
 
+  // `src/config.js` fusionne `src/config.local.js` quand il existe : on le
+  // neutralise pour que les tests ne dépendent pas de la machine (un token
+  // réel y ferait échouer ou fuiter dans les journaux).
+  process.env.NEBULA_TEST_CONFIG = '1';
+
   const mod = new Module(CONFIG_PATH, null);
   mod.filename = CONFIG_PATH;
   mod.id = CONFIG_PATH;

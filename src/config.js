@@ -1,8 +1,12 @@
 // Configuration de Nebula (sans fichier .env)
-// Remplace les valeurs ci-dessous par tes propres IDs et token
+//
+// Ce fichier est VERSIONNÉ et le dépôt est PUBLIC : il ne contient que des
+// valeurs vides. Mets tes vraies valeurs dans `src/config.local.js`, gitignoré,
+// qui est fusionné par-dessus les valeurs par défaut ci-dessous. Un
+// `git add -A` ou un « commit all » ne peut donc plus publier ton token.
 
-module.exports = {
-  // ⚠️ À remplir avant le premier lancement
+const defaults = {
+  // ⚠️ À remplir dans `src/config.local.js`
   token: '',          // Token du bot (Discord Developer Portal)
   clientId: '',       // ID de l'application (Client ID)
   guildId: '',        // ID de ton serveur Minecraft (GUILD_ID)
@@ -31,8 +35,8 @@ module.exports = {
   dashboardPort: 25718,
   dashboardHost: '0.0.0.0',
   // Jeton exigé pour enregistrer les réglages depuis le site, envoyé en en-tête
-  // `Authorization: Bearer …`. Vide = site en lecture seule. Ne jamais
-  // versionner une valeur réelle : le dépôt est public.
+  // `Authorization: Bearer …`. Vide = site en lecture seule. À placer dans
+  // `src/config.local.js`, jamais ici.
   dashboardToken: '',
 
   // --- Comptes Minecraft ---
@@ -64,9 +68,7 @@ module.exports = {
   // Rôles considérés comme staff, en plus des permissions Discord
   // (Administrateur / Gérer les salons). On se base sur des IDs et non sur
   // les noms de rôles, qui peuvent être renommés ou trompeurs.
-  staffRoleIds: [
-    // '123456789012345678'
-  ],
+  staffRoleIds: [],
 
   // Nombre maximum de messages supprimables avec /purge
   maxPurgeCount: 100,
@@ -75,6 +77,24 @@ module.exports = {
   // Les fichiers plus anciens sont purgés au démarrage du bot.
   transcriptRetentionDays: 30
 };
+
+// `src/config.local.js` porte les vraies valeurs (gitignoré). Absent, le bot
+// démarre avec les valeurs par défaut : `src/index.js` signale alors le token
+// manquant et le site reste servi en lecture seule.
+// Les tests neutralisent cette lecture (NEBULA_TEST_CONFIG=1) pour rester
+// hermétiques quand un fichier local existe sur la machine de développement.
+function loadLocal() {
+  if (process.env.NEBULA_TEST_CONFIG === '1') return {};
+
+  try {
+    return require('./config.local.js');
+  } catch (error) {
+    if (error.code === 'MODULE_NOT_FOUND' && /config\.local/.test(error.message)) return {};
+    throw error;
+  }
+}
+
+module.exports = { ...defaults, ...loadLocal() };
 
 // Aucune vérification ici volontairement : `src/index.js` contrôle les valeurs
 // manquantes au démarrage. Un `process.exit` dans ce fichier empêcherait le site
