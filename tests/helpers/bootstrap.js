@@ -1,5 +1,5 @@
-// Amorçage commun des tests : charge `src/config.js` sans déclencher son
-// garde `process.exit(1)` quand aucun token n'est configuré.
+// Amorçage commun des tests : charge `src/config.js` avec des valeurs de test
+// (la configuration ne contient plus de garde `process.exit`).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -52,8 +52,7 @@ function sweepStale(dir) {
 }
 
 function bootstrapConfig(overrides = {}) {
-  const source = fs.readFileSync(CONFIG_PATH, 'utf8')
-    .replace(/if \(!module\.exports\.token\)[\s\S]*$/, '');
+  const source = fs.readFileSync(CONFIG_PATH, 'utf8');
 
   const mod = new Module(CONFIG_PATH, null);
   mod.filename = CONFIG_PATH;

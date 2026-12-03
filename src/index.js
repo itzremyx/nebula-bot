@@ -71,10 +71,23 @@ try {
 
 // Site public + API (journaux, réglages XP). Une panne du serveur HTTP ne doit
 // jamais empêcher le bot de se connecter à Discord : tout est encapsulé.
+// Il démarre avant la connexion Discord pour rester joignable sans jeton.
 try {
   require('./web/server').startDashboard();
 } catch (err) {
   logger.error(`Site public indisponible : ${err.message}`);
+}
+
+// Sans jeton, le site et l'API restent en ligne (le bot, lui, ne peut pas se
+// connecter) : le process ne sort pas, sinon le site tombe avec lui.
+if (!config.token) {
+  logger.error('[FATAL] Le token du bot est manquant dans src/config.js — site seul, Discord indisponible.');
+  return;
+}
+
+if (!config.guildId) {
+  logger.error('[FATAL] Le GUILD_ID est manquant dans src/config.js');
+  process.exit(1);
 }
 
 client.login(config.token).catch(err => {

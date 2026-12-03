@@ -76,12 +76,6 @@ module.exports = {
   transcriptRetentionDays: 30
 };
 
-if (!module.exports.token) {
-  console.error('[FATAL] Le token du bot est manquant dans src/config.js');
-  process.exit(1);
-}
-
-if (!module.exports.guildId) {
-  console.error('[FATAL] Le GUILD_ID est manquant dans src/config.js');
-  process.exit(1);
-}
+// Aucune vérification ici volontairement : `src/index.js` contrôle les valeurs
+// manquantes au démarrage. Un `process.exit` dans ce fichier empêcherait le site
+// public de tourner alors qu'il n'a pas besoin de Discord pour fonctionner.

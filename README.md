@@ -229,7 +229,9 @@ Changer la fenêtre ou les paliers s'applique sans redémarrage : la commande é
 en base et met à jour la configuration en mémoire.
 
 Le serveur n'empêche jamais le bot de démarrer : un port déjà pris est journalisé
-et Discord continue de tourner seul.
+et Discord continue de tourner seul. L'inverse est vrai aussi : sans `token`, le
+site et l'API restent en ligne (lecture seule) et seul Discord est indisponible,
+le temps de renseigner la valeur dans `src/config.js`.
 
 ```bash
 npm run site:logs     # régénère site/logs-data.js depuis logs/bot.log
