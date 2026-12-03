@@ -155,17 +155,17 @@ function testLevels() {
   const second = cellsOf(rows[1]);
   const third = cellsOf(rows[2]);
 
-  // 50*(n-1)^2 : niveau 5 = 800, 10 = 4050, 20 = 18050
-  check('niveau 5 → 800 XP', first[1] === '800', first[1]);
-  check('niveau 10 → 4 050 XP', second[1] === '4 050', second[1]);
-  check('niveau 20 → 18 050 XP', third[1] === '18 050', third[1]);
+  // 25*(n-1)^2 : niveau 5 = 400, 10 = 2025, 20 = 9025
+  check('niveau 5 → 400 XP', first[1] === '400', first[1]);
+  check('niveau 10 → 2 025 XP', second[1] === '2 025', second[1]);
+  check('niveau 20 → 9 025 XP', third[1] === '9 025', third[1]);
 
-  // messages = ceil(xp / 7)
-  check('niveau 5 → 115 messages', first[2] === '115', first[2]);
-  check('niveau 20 → 2 579 messages', third[2] === '2 579', third[2]);
+  // messages = ceil(xp / 20)
+  check('niveau 5 → 20 messages', first[2] === '20', first[2]);
+  check('niveau 20 → 452 messages', third[2] === '452', third[2]);
 
   // durée = messages × 60 s
-  check('niveau 5 → 1 h 55 min', first[3] === '1 h 55 min', first[3]);
+  check('niveau 5 → 20 min', first[3] === '20 min', first[3]);
 
   const config = doc.getElementById('output').querySelector('code').textContent;
   check('config contient levelingCooldownMs: 60000', config.includes('levelingCooldownMs: 60000'), config);
@@ -177,7 +177,7 @@ function testLevels() {
   slider.value = '120';
   slider.listeners.input[0]();
   const after = cellsOf(doc.getElementById('tier-table').children[0]);
-  check('refroidissement 120 s → 3 h 50 min', after[3] === '3 h 50 min', after[3]);
+  check('refroidissement 120 s → 40 min', after[3] === '40 min', after[3]);
   check(
     'config reflète 120000 ms',
     doc.getElementById('output').querySelector('code').textContent.includes('levelingCooldownMs: 120000')

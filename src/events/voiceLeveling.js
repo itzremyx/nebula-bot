@@ -1,0 +1,177 @@
+/**
+ * XP vocal : attribue de l'XP tant qu'un membre reste connecté à un salon
+ * vocal, avec des bonus pour le partage d'écran et la caméra.
+ *
+ * `voiceStateUpdate` ne fournit que des changements d'état : la durée réelle
+ * est mesurée avec une horloge par salon, et chaque membre reçoit sa part au
+ * moment où il quitte le salon, change de salon ou coupe son flux.
+ */
+const { addXP, getGuildFeature } = require('../utils/database');
+const { announceLevelUp } = require('./leveling');
+
+// XP de base par minute en vocal (niveau de base plus généreux que l'écrit :
+// une minute de présence vaut environ trois messages).
+const VOICE_XP_PER_MINUTE = 2;
+
+// Bonus appliqués au gain de base, cumulables : écran puis caméra.
+const STREAM_BONUS = 1;   // +100 %
+const CAMERA_BONUS = 1;   // +100 % en plus du stream
+
+// Un membre doit rester connecté ce temps minimum avant de gagner de l'XP :
+// entre et sortir sans arrêt ne rapporte rien.
+const MIN_SESSION_MS = 60 * 1000;
+
+// Attribution par tranches d'une minute : un membre qui reste trois heures
+// reçoit régulièrement de l'XP au lieu d'un unique gain à la sortie.
+const TICK_MS = 60 * 1000;
+
+// --- État en mémoire : un suivi par (serveur, membre) ------------------------
+// Clé : `${guildId}-${userId}` -> { guildId, userId, channelId, since, lastAwarded, streaming, camera }
+const sessions = new Map();
+
+/**
+ * Multiplicateur appliqué au gain de base selon l'état du membre.
+ * Sans partage ni caméra : ×1. Partage : ×2. Caméra : ×3.
+ * Caméra allumée seule (sans stream) compte comme le partage.
+ */
+function voiceMultiplier({ streaming, camera }) {
+  if (camera) return 1 + STREAM_BONUS + CAMERA_BONUS;
+  if (streaming) return 1 + STREAM_BONUS;
+  return 1;
+}
+
+/**
+ * Gain d'XP pour une durée donnée. Toujours au moins 1 XP par tranche
+ * complète, arrondi à l'entier le plus proche.
+ */
+function voiceXpFor(durationMs, flags) {
+  const minutes = Math.floor(durationMs / TICK_MS);
+  if (minutes <= 0) return 0;
+  return Math.round(minutes * VOICE_XP_PER_MINUTE * voiceMultiplier(flags));
+}
+
+/**
+ * Verse l'XP accumulé pour une session et met à jour l'horodatage.
+ * Retourne le résultat de `addXP`, ou null si rien n'est dû.
+ */
+function flushSession(session, now = Date.now()) {
+  const elapsed = now - session.lastAwarded;
+  if (elapsed < TICK_MS) return null;
+
+  const xp = voiceXpFor(elapsed, session);
+  // On ne récompense que les tranches complètes : le reste est reporté.
+  session.lastAwarded += Math.floor(elapsed / TICK_MS) * TICK_MS;
+  if (xp <= 0) return null;
+
+  return { result: addXP(session.userId, session.guildId, xp), guildId: session.guildId, userId: session.userId };
+}
+
+/**
+ * Annonce une montée de niveau obtenue en vocal. Le salon système sert de
+ * destination : le membre n'a pas de salon textuel « courant ».
+ */
+function announce(client, flushed) {
+  if (!flushed || !flushed.result.leveledUp) return;
+  const guild = client?.guilds?.cache?.get(flushed.guildId) ?? null;
+  const member = guild?.members?.cache?.get(flushed.userId) ?? null;
+  announceLevelUp({
+    guild,
+    member,
+    userId: flushed.userId,
+    result: flushed.result
+  }).catch(() => { /* déjà journalisé par announceLevelUp */ });
+}
+
+/**
+ * Termine une session : verse ce qui est dû et oublie le suivi.
+ */
+function endSession(client, key) {
+  const session = sessions.get(key);
+  if (!session) return null;
+  sessions.delete(key);
+
+  // Trop court : la session n'a rien rapporté, et le suivi est abandonné.
+  if (Date.now() - session.since < MIN_SESSION_MS) return null;
+
+  const flushed = flushSession(session);
+  announce(client, flushed);
+  return flushed ? flushed.result : null;
+}
+
+// Battement : sans lui, un membre connecté sans changer d'état ne recevrait
+// son XP qu'en quittant le salon. Démarré au premier événement vocal.
+let ticker = null;
+function ensureTicker(client) {
+  if (ticker) return;
+  ticker = setInterval(() => {
+    for (const session of sessions.values()) {
+      announce(client, flushSession(session));
+    }
+  }, TICK_MS);
+  ticker.unref();
+}
+
+module.exports = {
+  name: 'voiceStateUpdate',
+  sessions,
+  voiceMultiplier,
+  voiceXpFor,
+  flushSession,
+  endSession,
+  ensureTicker,
+  VOICE_XP_PER_MINUTE,
+  MIN_SESSION_MS,
+  TICK_MS,
+  resetTicker() {
+    if (ticker) clearInterval(ticker);
+    ticker = null;
+  },
+  async execute(oldState, newState) {
+    const member = newState.member ?? oldState.member;
+    if (!member || member.user?.bot) return;
+
+    const guild = newState.guild ?? oldState.guild;
+    if (!guild) return;
+
+    ensureTicker(guild.client);
+
+    const key = `${guild.id}-${member.id}`;
+    const channelId = newState.channelId;
+
+    // Progression coupée en cours de session : on arrête le suivi sans rien verser.
+    if (getGuildFeature(guild.id, 'xp_enabled') !== 'true') {
+      sessions.delete(key);
+      return;
+    }
+
+    // Déconnexion (ou passage en AFK : channelId devient null)
+    if (!channelId) {
+      endSession(guild.client, key);
+      return;
+    }
+
+    const streaming = Boolean(newState.streaming);
+    const camera = Boolean(newState.selfVideo);
+
+    // Arrivée, changement de salon, ou flux modifié : on verse d'abord ce que
+    // la configuration précédente a produit (le bonus ne vaut pas rétroactivement).
+    const session = sessions.get(key);
+    if (session) {
+      announce(guild.client, flushSession(session));
+      session.channelId = channelId;
+      session.streaming = streaming;
+      session.camera = camera;
+      return;
+    }
+
+    sessions.set(key, {
+      guildId: guild.id,
+      userId: member.id,
+      channelId,
+      since: Date.now(),
+      lastAwarded: Date.now(),
+      streaming,
+      camera
+    });
+  }
+};

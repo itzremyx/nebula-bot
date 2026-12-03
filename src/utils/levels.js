@@ -5,19 +5,24 @@
 // de montée de niveau à chaque message sur les très gros comptes).
 const MAX_LEVEL = 100;
 
+// Coefficient de la courbe : plus il est bas, plus les niveaux montent vite.
+// 25 (au lieu de 50) rend les premiers paliers accessibles : le niveau 10
+// demande 2 025 XP au total.
+const XP_COEFFICIENT = 25;
+
 /**
  * XP total nécessaire pour atteindre un niveau donné.
- * Courbe : 50 * (level - 1)^2
+ * Courbe : 25 * (level - 1)^2
  */
 function xpForLevel(level) {
-  return 50 * (level - 1) ** 2;
+  return XP_COEFFICIENT * (level - 1) ** 2;
 }
 
 /**
  * Niveau correspondant à un total d'XP, plafonné à MAX_LEVEL.
  */
 function levelFromXp(xp) {
-  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1;
+  const level = Math.floor(Math.sqrt(Math.max(0, xp) / XP_COEFFICIENT)) + 1;
   return Math.min(MAX_LEVEL, level);
 }
 
@@ -35,4 +40,4 @@ function progressFor(xp, level) {
   return Math.min(100, Math.max(0, Math.floor(((xp - currentLevelXP) / span) * 100)));
 }
 
-module.exports = { MAX_LEVEL, xpForLevel, levelFromXp, progressFor };
+module.exports = { MAX_LEVEL, XP_COEFFICIENT, xpForLevel, levelFromXp, progressFor };

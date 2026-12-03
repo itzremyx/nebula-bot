@@ -71,12 +71,13 @@
         <p class="lede">
           La courbe d'XP de Nebula, les paliers de rôles et le bloc à coller dans
           <code>src/config.js</code>. Le calcul reprend la formule du bot :
-          <code>50 × (niveau − 1)²</code>, plafonnée au niveau 100.
+          <code>25 × (niveau − 1)²</code>, plafonnée au niveau 100.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Chaque message rapporte entre 5 et 9 XP, une fois par fenêtre de refroidissement.</li>
+        <li>Chaque message rapporte entre 15 et 25 XP, une fois par fenêtre de refroidissement.</li>
+        <li>Le vocal rapporte 2 XP par minute, doublés en partage d'écran et triplés avec la caméra.</li>
         <li>Les paliers enregistrés depuis cette page s'appliquent sans redémarrage.</li>
         <li>La progression est désactivable sans redémarrage, via <code>/setup</code>.</li>
       </ul>
@@ -178,8 +179,8 @@
 
       <p>
         Correspondance entre le niveau, l'XP à accumuler et le nombre de messages
-        nécessaires en supposant une moyenne de <strong>7 XP par message</strong>
-        (le bot tire entre 5 et 9). La durée suppose un message utile à chaque fenêtre.
+        nécessaires en supposant une moyenne de <strong>20 XP par message</strong>
+        (le bot tire entre 15 et 25). La durée suppose un message utile à chaque fenêtre.
       </p>
 
       <div class="table-wrap">
@@ -240,13 +241,16 @@
 
   // --- Constantes copiées du bot -------------------------------------------
   const MAX_LEVEL = 100;
-  const XP_MIN = 5;   // src/events/leveling.js
-  const XP_MAX = 9;
+  const XP_MIN = 15;   // src/events/leveling.js
+  const XP_MAX = 25;
   const XP_AVG = (XP_MIN + XP_MAX) / 2;
 
-  const xpForLevel = (level) => 50 * (level - 1) ** 2;
+  // src/utils/levels.js : XP_COEFFICIENT = 25
+  const XP_COEFFICIENT = 25;
+
+  const xpForLevel = (level) => XP_COEFFICIENT * (level - 1) ** 2;
   const levelFromXp = (xp) =>
-    Math.min(MAX_LEVEL, Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1);
+    Math.min(MAX_LEVEL, Math.floor(Math.sqrt(Math.max(0, xp) / XP_COEFFICIENT)) + 1);
 
   // --- Formatage -----------------------------------------------------------
   const nf = new Intl.NumberFormat('fr-FR');

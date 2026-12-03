@@ -39,9 +39,26 @@ Bot Discord de modération pour un **serveur communautaire Minecraft** (un seul 
 - `/setup` → **Système XP** : active/désactive le système de niveaux
 - `/rank [@membre]` — affiche le niveau et la progression XP d'un membre
 - `/leaderboard [limite]` — classement XP du serveur
-- Les membres gagnent de l'XP en discutant (anti-spam : 1 fois par minute)
+- Les membres gagnent de l'XP en discutant : entre 15 et 25 XP par message, une fois par minute
+- Le vocal rapporte aussi de l'XP : 2 XP par minute, avec des bonus cumulables
+- Courbe `25 × (niveau − 1)²`, plafonnée au niveau 100 (`src/utils/levels.js`)
 - Montée de niveau annoncée automatiquement dans le salon
 - Des rôles de récompense peuvent être attribués par palier (voir `src/config.js`)
+
+### XP vocal
+Le membre doit rester connecté au moins une minute : entrer et sortir ne rapporte
+rien. L'XP est versé par tranches d'une minute, donc un membre qui reste la
+soirée reçoit son gain régulièrement sans avoir à quitter le salon.
+
+| Situation | XP par minute |
+|-----------|---------------|
+| Connecté | `2` |
+| Partage d'écran | `4` |
+| Caméra allumée | `6` |
+
+Le bonus ne s'applique qu'à partir du moment où le flux est activé : allumer sa
+caméra ne rend pas l'heure précédente plus rentable. Les constantes sont dans
+`src/events/voiceLeveling.js`.
 
 ## Minecraft
 - `/link <pseudo> [@membre]` — relie un compte Minecraft à un compte Discord (option `membre` réservée au staff)
@@ -106,6 +123,7 @@ sert le même contenu sous la forme attendue par la page « Journaux » du site.
    - **Presence Intent**
    - **Server Members Intent**
    - **Message Content Intent**
+   - **Voice States Intent** (pour l'XP vocal)
 3. Renseigne tes valeurs directement dans **`src/config.js`** (pas de fichier `.env`) :
    - `token` : token du bot
    - `clientId` : ID de l'application (client ID)
@@ -160,6 +178,7 @@ src/
     interactionCreate.js# Commandes slash + menus déroulants + boutons
     welcome.js          # Message de bienvenue aux nouveaux membres
     leveling.js         # Système XP (messageCreate)
+    voiceLeveling.js    # XP vocal (voiceStateUpdate) : durée, stream, caméra
   commands/
     moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, link-approve, link-reject, link-review
     general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close

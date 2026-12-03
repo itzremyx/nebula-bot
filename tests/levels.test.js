@@ -6,7 +6,7 @@ const { MAX_LEVEL, xpForLevel, levelFromXp, progressFor } = require('../src/util
 
 test('le niveau 1 correspond à 0 XP', () => {
   assert.strictEqual(levelFromXp(0), 1);
-  assert.strictEqual(levelFromXp(49), 1);
+  assert.strictEqual(levelFromXp(24), 1);
 });
 
 test('la courbe est cohérente avec xpForLevel', () => {
@@ -33,7 +33,8 @@ test('la progression reste entre 0 et 100', () => {
     assert.ok(progress >= 0 && progress <= 100, `xp=${xp} → ${progress}`);
   }
   assert.strictEqual(progressFor(0, 1), 0);
-  assert.strictEqual(progressFor(25, 1), 50);
+  // Courbe 25*(n-1)^2 : le niveau 2 s'ouvre à 25 XP, donc 12 XP = 48 %.
+  assert.strictEqual(progressFor(12, 1), 48);
   assert.strictEqual(progressFor(0, MAX_LEVEL), 100);
 });
 

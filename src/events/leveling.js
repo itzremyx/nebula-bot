@@ -5,6 +5,11 @@ const config = require('../config');
 // Anti-spam : un seul gain d'XP par utilisateur et par serveur sur la fenêtre de cooldown
 const levelingCooldowns = new Map();
 
+// Gain par message, tiré au hasard : la moyenne (20) sert aussi d'estimation
+// sur la page « Niveaux » du site.
+const MESSAGE_XP_MIN = 15;
+const MESSAGE_XP_MAX = 25;
+
 // Purge périodique des entrées expirées : sans ça la Map grossit à l'infini
 // (une entrée par membre × serveur, jamais libérée).
 const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
@@ -56,10 +61,63 @@ async function grantLevelRoles(member, level) {
   return granted;
 }
 
+/**
+ * Annonce une montée de niveau et attribue les rôles associés.
+ *
+ * Partagé par l'XP des messages et l'XP vocal : le salon d'annonce dépend de
+ * la source (le salon du message, ou le salon système pour le vocal).
+ * Retourne le salon utilisé, ou null si aucune annonce n'a pu partir.
+ */
+async function announceLevelUp({ guild, member, userId, result, channel }) {
+  let granted = [];
+  try {
+    if (member) granted = await grantLevelRoles(member, result.level);
+  } catch (err) {
+    console.error('[leveling] Erreur attribution des rôles de niveau :', err.message);
+  }
+
+  const fields = [];
+  if (granted.length) {
+    fields.push({
+      name: 'Récompense',
+      value: granted.map(r => `<@&${r.id}>`).join('\n')
+    });
+  }
+
+  const target = channel
+    ?? (guild && typeof guild.systemChannel?.send === 'function' ? guild.systemChannel : null);
+  if (!target) return null;
+
+  try {
+    await target.send({
+      embeds: [baseEmbed({
+        color: THEME.accent,
+        title: `Niveau ${result.level} atteint`,
+        description: [
+          `<@${userId}> passe au niveau \`${result.level}\`.`,
+          '',
+          'Progression disponible avec `/rank`.'
+        ].join('\n'),
+        fields,
+        footerText: 'Niveaux'
+      })]
+    });
+    return target;
+  } catch (err) {
+    // Salon inaccessible : l'événement continue, mais l'erreur reste tracée.
+    console.error('[leveling] Message de montée de niveau non envoyé :', err.message);
+    return null;
+  }
+}
+
 module.exports = {
   name: 'messageCreate',
   takeCooldown,
   levelingCooldowns,
+  grantLevelRoles,
+  announceLevelUp,
+  MESSAGE_XP_MIN,
+  MESSAGE_XP_MAX,
   async execute(message) {
     if (message.author.bot) return;
     if (!message.guild) return;
@@ -72,44 +130,18 @@ module.exports = {
 
     if (!takeCooldown(userKey, now)) return;
 
-    const xpGain = Math.floor(Math.random() * 5) + 5; // 5-9 XP
+    const span = MESSAGE_XP_MAX - MESSAGE_XP_MIN + 1;
+    const xpGain = MESSAGE_XP_MIN + Math.floor(Math.random() * span);
     const result = addXP(message.author.id, message.guild.id, xpGain);
 
     if (!result.leveledUp) return;
 
-    // Rôles de récompense
-    let granted = [];
-    try {
-      if (message.member) granted = await grantLevelRoles(message.member, result.level);
-    } catch (err) {
-      console.error('[leveling] Erreur attribution des rôles de niveau :', err.message);
-    }
-
-    const fields = [];
-    if (granted.length) {
-      fields.push({
-        name: `Récompense`,
-        value: granted.map(r => `<@&${r.id}>`).join('\n')
-      });
-    }
-
-    try {
-      await message.channel.send({
-        embeds: [baseEmbed({
-          color: THEME.accent,
-          title: `Niveau ${result.level} atteint`,
-          description: [
-            `${message.author} passe au niveau \`${result.level}\`.`,
-            '',
-            'Progression disponible avec `/rank`.'
-          ].join('\n'),
-          fields,
-          footerText: 'Niveaux'
-        })]
-      });
-    } catch (err) {
-      // Salon inaccessible : l'événement continue, mais l'erreur reste tracée.
-      console.error('[leveling] Message de montée de niveau non envoyé :', err.message);
-    }
+    await announceLevelUp({
+      guild: message.guild,
+      member: message.member,
+      userId: message.author.id,
+      result,
+      channel: message.channel
+    });
   }
 };
