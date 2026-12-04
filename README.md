@@ -359,6 +359,21 @@ bascule EN / FR en haut de page est mémorisée dans `localStorage`. Les chaîne
 vivent dans les deux dictionnaires, jamais dans le HTML : un texte sans
 dictionnaire s'affiche dans la langue écrite en dur dans la page.
 
+## Style du site
+
+Le site reste un dossier technique : ni émoji ni illustration dans les pages, la
+couleur y remplace le décor.
+
+- Quatre accents (`--accent-sky`, `--accent-mint`, `--accent-amber`,
+  `--accent-lilac` dans `site/style.css`) identifient les groupes de modules, un
+  par groupe, grâce à `data-group` posé sur la carte. Le titre du bloc porte
+  aussi une pastille de la teinte : la couleur ne porte jamais seule une
+  information.
+- `--ok` et `--err` ne s'appliquent qu'à des valeurs mesurées (le compte
+  d'erreurs des journaux), jamais à un décor.
+- Contraste vérifié à 4,5:1 au minimum sur chaque surface ; les accents du site
+  tournent autour de 7:1.
+
 ## Style des embeds
 
 Les embeds suivent une seule direction graphique, décrite dans `src/utils/embeds.js`.

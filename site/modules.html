@@ -303,7 +303,9 @@
 
     for (const group of groups) {
       const card = document.createElement('div');
-      card.className = 'card';
+      card.className = 'card module-group';
+      // Le filet coloré du bloc vient de son identifiant de groupe.
+      card.setAttribute('data-group', String(group.id));
 
       const head = document.createElement('div');
       head.className = 'card__head';

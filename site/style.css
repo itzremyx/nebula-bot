@@ -21,6 +21,13 @@
   --warn: #d0a35e;
   --err: #d97673;
 
+  /* Accents des modules : une teinte par groupe, même clarté que la lanterne
+     (contraste >= 7:1 sur chaque surface) pour distinguer les blocs d'un œil. */
+  --accent-sky: #8ec5f0;
+  --accent-mint: #8fd3b6;
+  --accent-amber: #e2c184;
+  --accent-lilac: #b3a5ec;
+
   --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
@@ -299,6 +306,15 @@ kbd {
   margin: 0 0 8px;
 }
 
+.eyebrow::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lantern);
+}
+
 h1 {
   margin: 0 0 8px;
   font-size: 30px;
@@ -433,6 +449,16 @@ li::marker {
   margin-top: 4px;
   font-size: 12px;
   color: var(--text-3);
+}
+
+/* Les deux tonalités servent des valeurs mesurées : une erreur comptée ou
+   aucune. Jamais seules, le chiffre porte l'information. */
+.stat__value--ok {
+  color: var(--ok);
+}
+
+.stat__value--err {
+  color: var(--err);
 }
 
 /* ------------------------------------------------------------- tables */
@@ -950,6 +976,54 @@ input[type='search']::placeholder {
   flex-direction: column;
   gap: 12px;
   margin-top: 12px;
+}
+
+/* Un filet coloré par groupe : la couleur seule ne suffit pas à identifier un
+   bloc, le titre reste lisible sans elle. */
+.module-group {
+  --accent: var(--lantern);
+  border-left: 2px solid var(--accent);
+}
+
+.module-group[data-group='progression'] {
+  --accent: var(--accent-sky);
+}
+
+.module-group[data-group='vocal'] {
+  --accent: var(--accent-mint);
+}
+
+.module-group[data-group='suggestions'] {
+  --accent: var(--accent-amber);
+}
+
+.module-group[data-group='accueil'] {
+  --accent: var(--accent-lilac);
+}
+
+.module-group .card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.module-group .card__title::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.module-group .card__meta {
+  color: var(--accent);
+}
+
+/* Case à cocher et curseur reprennent la teinte du groupe : la couleur reste
+   un repère, jamais la seule information. */
+.module-group .module-field__control input[type='checkbox'] {
+  accent-color: var(--accent);
 }
 
 .card__title--flush {

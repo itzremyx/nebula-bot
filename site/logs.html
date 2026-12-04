@@ -253,7 +253,14 @@
 
     // Statistiques calculées sur le journal complet, pas sur le filtre.
     document.getElementById('stat-total').textContent = String(data.totalLines);
-    document.getElementById('stat-errors').textContent = String((data.counts && data.counts.ERROR) || 0);
+
+    // Le compte d'erreurs prend la couleur du niveau : rouge dès qu'il en
+    // existe une, vert à zéro. Le chiffre reste la seule information.
+    const errors = (data.counts && data.counts.ERROR) || 0;
+    const errorsEl = document.getElementById('stat-errors');
+    errorsEl.textContent = String(errors);
+    errorsEl.className = 'stat__value tnum ' + (errors > 0 ? 'stat__value--err' : 'stat__value--ok');
+
     document.getElementById('stat-span').textContent = formatSpan(data.first, data.last);
 
     const stamp = formatTime(data.generatedAt);

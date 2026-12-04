@@ -353,6 +353,10 @@ function testLogs() {
   // libellés anglais par défaut.
   check('compteur initial = tout', doc.getElementById('count').textContent === `${payload.totalLines} / ${payload.totalLines} lines`, doc.getElementById('count').textContent);
   check('stat erreurs = counts.ERROR', doc.getElementById('stat-errors').textContent === String(payload.counts.ERROR || 0), doc.getElementById('stat-errors').textContent);
+  // La couleur du compte suit le niveau : rouge s'il y a des erreurs, vert sinon.
+  check('couleur du compte d’erreurs',
+    doc.getElementById('stat-errors').className.includes(payload.counts.ERROR > 0 ? 'stat__value--err' : 'stat__value--ok'),
+    doc.getElementById('stat-errors').className);
 
   // Filtre par niveau : seules les lignes ERROR restent visibles.
   const errorBtn = levelButtons.find((b) => b.dataset.level === 'ERROR');
@@ -464,6 +468,22 @@ async function testModules() {
 
   const groups = doc.getElementById('groups').children;
   check('un bloc par groupe', groups.length === 2, String(groups.length));
+
+  // Chaque bloc porte son identifiant de groupe : c'est lui qui déclenche le
+  // filet coloré défini dans style.css. Sans l'attribut, tout redevient gris.
+  check('le groupe déclare son identifiant', groups[0].getAttribute('data-group') === 'progression',
+    String(groups[0].getAttribute('data-group')));
+  check('le second groupe aussi', groups[1].getAttribute('data-group') === 'accueil',
+    String(groups[1].getAttribute('data-group')));
+  check('le bloc reçoit sa classe d’accent', /module-group/.test(groups[0].className),
+    String(groups[0].className));
+
+  // Une teinte par groupe dans la feuille, et pas seulement pour ceux qui sont
+  // rendus ici : les quatre modules du bot ont la leur.
+  const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8');
+  for (const id of ['progression', 'vocal', 'suggestions', 'accueil']) {
+    check(`accent css pour ${id}`, new RegExp(`\\.module-group\\[data-group='${id}'\\]`).test(css));
+  }
 
   const first = groups[0].children;
   check('le groupe porte ses champs', first.length === 3, String(first.length));
