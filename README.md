@@ -366,13 +366,16 @@ couleur y remplace le décor.
 
 - Quatre accents (`--accent-sky`, `--accent-mint`, `--accent-amber`,
   `--accent-lilac` dans `site/style.css`) identifient les groupes de modules, un
-  par groupe, grâce à `data-group` posé sur la carte. Le titre du bloc porte
-  aussi une pastille de la teinte : la couleur ne porte jamais seule une
-  information.
+  par groupe, grâce à `data-group` posé sur la carte : filet de 3 px, fond teinté
+  sur la gauche, titre et pastille de la teinte. La couleur ne porte jamais seule
+  une information, le titre du bloc reste lisible sans elle.
+- La lanterne (`--lantern`) marque la structure de toutes les pages : icônes et
+  libellés de la navigation, filet devant les titres de section, pastille des
+  surtitres, chiffres du dossier (`stat__value--accent`) et bouton principal.
 - `--ok` et `--err` ne s'appliquent qu'à des valeurs mesurées (le compte
   d'erreurs des journaux), jamais à un décor.
 - Contraste vérifié à 4,5:1 au minimum sur chaque surface ; les accents du site
-  tournent autour de 7:1.
+  tournent entre 6,5:1 et 10:1.
 
 ## Style des embeds
 

@@ -120,6 +120,24 @@ function check(label, condition, detail) {
   }
 }
 
+// --- 0. Page accueil -------------------------------------------------------
+// Les trois chiffres du dossier portent la lanterne : la couleur donne du
+// relief à des valeurs qui n'ont pas d'état. Elle ne remplace rien : le
+// chiffre reste la seule information, et la page fonctionne sans CSS.
+function testIndex() {
+  console.log('\nindex.html');
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8');
+
+  const stats = html.match(/class="stat__value stat__value--accent tnum"/g) || [];
+  check('les trois chiffres portent leur classe', stats.length === 3, String(stats.length));
+  check('la classe a une règle dans la feuille', /\.stat__value--accent\s*\{/.test(css));
+
+  // Le nom du dossier reste visible sans couleur : la teinte ne remplace
+  // jamais le texte.
+  check('chaque chiffre garde son libellé', (html.match(/class="stat__label"/g) || []).length === 3);
+}
+
 // --- 1. Page niveaux -------------------------------------------------------
 async function testLevels() {
   console.log('\nlevels.html');
@@ -714,6 +732,7 @@ async function testAccountOwner(html, code) {
 }
 
 (async () => {
+  testIndex();
   await testLevels();
   testLogs();
   await testModules();
