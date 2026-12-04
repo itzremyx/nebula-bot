@@ -66,6 +66,6 @@ module.exports = {
       target,
       reason
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'UNTIMEOUT', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'UNTIMEOUT', target.id, reason);
   }
 };

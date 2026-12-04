@@ -89,6 +89,7 @@ const COMMAND_CATEGORY = {
   slowmode: 'moderation',
   addrole: 'moderation',
   removerole: 'moderation',
+  case: 'moderation',
   'stats-mod': 'moderation',
   'link-approve': 'moderation',
   'link-reject': 'moderation',

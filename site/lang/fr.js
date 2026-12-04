@@ -203,8 +203,8 @@
     'privacy.thPurpose': 'Finalité',
     'privacy.tWarnsData': 'ID du membre sanctionné, ID du modérateur, <span class="tag tag--warn">raison en texte libre</span>, horodatage, salon d’origine',
     'privacy.tWarnsUse': 'Suivi des avertissements et traçabilité des décisions',
-    'privacy.tModData': 'ID du modérateur, type d’action, ID de la cible, date',
-    'privacy.tModUse': 'Statistiques de modération (<code>/stats-mod</code>)',
+    'privacy.tModData': 'ID du modérateur, type d’action, ID de la cible, date, <span class="tag tag--warn">raison en texte libre</span>',
+    'privacy.tModUse': 'Statistiques de modération (<code>/stats-mod</code>) et consultation des dossiers (<code>/case</code>)',
     'privacy.tTicketsData': 'ID d’ouverture, catégorie, statut, date de création',
     'privacy.tTicketsUse': 'Suivi des tickets de support',
     'privacy.tSuggestionsData': 'ID de l’auteur, <span class="tag tag--warn">contenu de la suggestion</span>, statut',
@@ -526,6 +526,7 @@
     'modules.noGuild': 'Aucun serveur connu',
     'modules.noGroups': 'Aucun réglage à afficher.',
     'modules.groupMeta': '{count} réglages',
+    'modules.groupMetaOne': '{count} réglage',
     'modules.signedInAs': 'Connecté en tant que {user}',
     'modules.guest': 'Non connecté',
     'modules.saveSignedIn': 'Connecté en tant que {user}',
@@ -591,6 +592,7 @@
     'account.errTaken': 'Ce pseudo est déjà pris.',
     'account.errShort': 'Le mot de passe doit faire au moins 10 caractères.',
     'account.errUsername': '3 à 32 caractères : lettres, chiffres, point, tiret, tiret bas.',
+    'account.errTooMany': 'Trop de tentatives. Attends quelques minutes puis réessaie.',
     'account.errGeneric': 'Une erreur est survenue. Réessaie.',
     'account.errUnavailable': 'Les comptes sont désactivés sur cette instance.',
     'account.okSignup': 'Compte créé. Tu restes connecté.',
@@ -615,6 +617,26 @@
     'account.footnote':
       'Le compte ne stocke qu’un pseudo, un condensat de mot de passe et ton identifiant Discord. ' +
       'Rien d’autre n’est lu sur tes serveurs, et <a href="privacy.html">la politique de ' +
-      'confidentialité</a> dit ce qui est conservé.'
+      'confidentialité</a> dit ce qui est conservé.',
+    'access.h2': 'Accès au tableau de bord',
+    'access.intro':
+      'Donne à un autre compte un accès en lecture seule, ou en lecture et écriture sur les réglages ' +
+      'de ce serveur. L’accès est lié à un identifiant de compte Discord.',
+    'access.idLabel': 'Identifiant du compte Discord',
+    'access.idPlaceholder': '000000000000000000',
+    'access.idHint':
+      'Clic droit sur le membre, puis « Copier l’identifiant » (mode développeur). Chiffres uniquement.',
+    'access.levelLabel': 'Niveau',
+    'access.levelRead': 'Lecture seule',
+    'access.levelWrite': 'Lecture et écriture',
+    'access.grant': 'Accorder l’accès',
+    'access.remove': 'Retirer',
+    'access.none': 'Aucun accès accordé pour le moment.',
+    'access.owner': 'Propriétaire : accès complet partout',
+    'access.ok': 'Accès enregistré.',
+    'access.okRemoved': 'Accès retiré.',
+    'access.errInvalid': 'Saisis un identifiant de compte Discord : 17 à 20 chiffres.',
+    'access.errOwner': 'Ce compte est propriétaire : son accès vient du fichier de configuration.',
+    'access.errForbidden': 'Seul un propriétaire peut modifier les accès.'
   };
 })();

@@ -73,6 +73,6 @@ module.exports = {
       reason: `${toDelete.length} message(s) supprimé(s)`,
       channel: channel.id
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'PURGE', target ? target.id : channel.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'PURGE', target ? target.id : channel.id, `${toDelete.length} message(s) supprimé(s)`);
   }
 };

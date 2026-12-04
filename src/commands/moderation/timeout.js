@@ -88,6 +88,6 @@ module.exports = {
       reason,
       duration: durationName
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'TIMEOUT', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'TIMEOUT', target.id, reason);
   }
 };

@@ -81,6 +81,32 @@ test('pages du site servies depuis site/', async () => {
   });
 });
 
+test('les feuilles de style et les scripts sont versionnés dans les pages', async () => {
+  await withServer(async ({ base }) => {
+    const home = await fetch(`${base}/`);
+    const html = await home.text();
+
+    // Le proxy devant le bot impose son propre cache aux fichiers statiques :
+    // la page doit demander une URL qui change avec le fichier, sinon une page
+    // fraîche arrive avec une ancienne feuille ou d'anciennes traductions.
+    for (const name of ['fonts.css', 'style.css', 'i18n.js', 'lang/en.js', 'lang/fr.js']) {
+      const pattern = new RegExp(`(?:href|src)="${name.replace('.', '\\.')}\\?v=([a-f0-9]{8})"`);
+      const match = html.match(pattern);
+      assert.ok(match, `${name} devrait être versionné dans la page`);
+
+      const asset = await fetch(`${base}/${name}?v=${match[1]}`);
+      assert.equal(asset.status, 200, name);
+    }
+
+    // La version vient du fichier, pas de la page : deux pages la partagent.
+    const levels = await (await fetch(`${base}/levels`)).text();
+    assert.equal(
+      html.match(/style\.css\?v=([a-f0-9]{8})/)[1],
+      levels.match(/style\.css\?v=([a-f0-9]{8})/)[1]
+    );
+  });
+});
+
 test('fichiers hors périmètre refusés', async () => {
   await withServer(async ({ base }) => {
     // `..` est neutralisé par path.resolve : ni config ni base ne doivent sortir.

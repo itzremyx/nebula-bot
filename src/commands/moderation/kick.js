@@ -73,6 +73,6 @@ module.exports = {
       target,
       reason
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'KICK', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'KICK', target.id, reason);
   }
 };

@@ -41,7 +41,7 @@ module.exports = {
       xpBefore: before.xp,
       xpAfter: after.xp
     });
-    recordModAction(interaction.guildId, interaction.user.id, 'XP_SET', target.id);
+    recordModAction(interaction.guildId, interaction.user.id, 'XP_SET', target.id, `${before.xp} XP → ${after.xp} XP`);
 
     await interaction.reply({
       embeds: [baseEmbed({

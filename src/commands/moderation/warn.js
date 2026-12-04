@@ -82,6 +82,6 @@ module.exports = {
       reason,
       channel: interaction.channelId
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'WARN', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'WARN', target.id, reason);
   }
 };

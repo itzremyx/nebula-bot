@@ -531,7 +531,9 @@ async function testAccount() {
   const doc = makeDocument([
     'signed', 'consents', 'forms', 'form', 'who', 'mode', 'status',
     'session-status', 'guild', 'consent-list', 'consent-guild', 'no-servers',
-    'submit', 'signout', 'tab-signin', 'tab-signup', 'code', 'username', 'password'
+    'submit', 'signout', 'tab-signin', 'tab-signup', 'code', 'username', 'password',
+    'access', 'access-list', 'access-form', 'access-id', 'access-level',
+    'access-guild', 'access-status', 'access-grant'
   ]);
 
   const ctx = {
@@ -562,6 +564,7 @@ async function testAccount() {
   check('formulaire visible sans compte', doc.getElementById('forms').hidden === false);
   check('session masquée sans compte', doc.getElementById('signed').hidden === true);
   check('consentements masqués sans compte', doc.getElementById('consents').hidden === true);
+  check('accès masqués sans compte', doc.getElementById('access').hidden === true);
   check('serveurs listés', doc.getElementById('guild').children.length === 1);
 
   // Passage en création de compte : le champ code apparaît.
@@ -583,6 +586,111 @@ async function testAccount() {
   const body = JSON.parse(post?.options.body || '{}');
   check('corps : pseudo', body.username === 'swann', body.username);
   check('corps : code en majuscules', body.code === 'ABC123', body.code);
+
+  await testAccountOwner(html, code);
+}
+
+// Un propriétaire du site voit la section d'accès et peut en retirer un.
+async function testAccountOwner(html, code) {
+  const session = {
+    authenticated: true,
+    user: { userId: '111111111111111111', username: 'proprietaire' },
+    guilds: [{ guildId: '1', name: 'Nebula' }],
+    guildId: '1',
+    consent: null,
+    access: 'write',
+    canWrite: true,
+    owner: true
+  };
+
+  const entries = [
+    { userId: '111111111111111111', level: 'write', grantedBy: null, grantedAt: null, owner: true },
+    { userId: '222222222222222222', level: 'read', grantedBy: '111111111111111111', grantedAt: '2026-12-01T00:00:00.000Z', owner: false }
+  ];
+
+  const calls = [];
+  function fetchStub(url, options) {
+    calls.push({ url, options: options || {} });
+    if (url === '/api/session' || url.startsWith('/api/session?')) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => session });
+    }
+    if (url.startsWith('/api/access')) {
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ entries }) });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  }
+
+  const doc = makeDocument([
+    'signed', 'consents', 'forms', 'form', 'who', 'mode', 'status',
+    'session-status', 'guild', 'consent-list', 'consent-guild', 'no-servers',
+    'submit', 'signout', 'tab-signin', 'tab-signup', 'code', 'username', 'password',
+    'access', 'access-list', 'access-form', 'access-id', 'access-level',
+    'access-guild', 'access-status', 'access-grant'
+  ]);
+
+  const ctx = {
+    window: { location: { protocol: 'https:' } },
+    document: doc,
+    console: { assert: () => {}, log: () => {}, error: () => {} },
+    setTimeout: () => 0,
+    fetch: fetchStub,
+    Date,
+    Intl,
+    Number,
+    Math,
+    String,
+    JSON,
+    Array,
+    Object,
+    Boolean
+  };
+  ctx.window.fetch = fetchStub;
+  ctx.window.document = doc;
+
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx, { filename: 'account.html' });
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+
+  check('propriétaire : section d’accès visible', doc.getElementById('access').hidden === false);
+  check('propriétaire : accès lus',
+    calls.some((c) => c.url === '/api/access?guild=1'), JSON.stringify(calls.map((c) => c.url)));
+
+  const items = doc.getElementById('access-list').children;
+  check('une ligne par accès', items.length === 2, String(items.length));
+
+  // Le propriétaire n'a pas de bouton de retrait, l'autre accès en a un.
+  const ownerRow = items[0].children;
+  const otherRow = items[1].children;
+  check('propriétaire sans bouton de retrait', ownerRow.length === 1, String(ownerRow.length));
+  check('accès tiers avec bouton de retrait', otherRow.length === 2, String(otherRow.length));
+
+  const removeBtn = otherRow[1];
+  check('bouton nommé', removeBtn.textContent === 'Remove', removeBtn.textContent);
+
+  await removeBtn.listeners.click[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const post = calls.find((c) => c.url.startsWith('/api/access') && c.options.method === 'POST');
+  check('retrait : POST /api/access', Boolean(post), String(post?.url));
+  const payload = JSON.parse(post?.options.body || '{}');
+  check('retrait : cible', payload.userId === '222222222222222222', payload.userId);
+  check('retrait : niveau nul', payload.level === null, String(payload.level));
+
+  // Saisie d'un identifiant : la validation écarte ce qui n'est pas un flocon.
+  doc.getElementById('access-id').value = 'pas-un-identifiant';
+  await doc.getElementById('access-grant').listeners.click[0]({ preventDefault() {} });
+  const badPost = calls.filter((c) => c.url.startsWith('/api/access') && c.options.method === 'POST');
+  check('identifiant invalide non envoyé', badPost.length === 1, String(badPost.length));
+
+  doc.getElementById('access-id').value = '333333333333333333';
+  doc.getElementById('access-level').value = 'write';
+  await doc.getElementById('access-grant').listeners.click[0]({ preventDefault() {} });
+
+  const grants = calls.filter((c) => c.url.startsWith('/api/access') && c.options.method === 'POST');
+  const granted = JSON.parse(grants[grants.length - 1]?.options.body || '{}');
+  check('accord : identifiant envoyé', granted.userId === '333333333333333333', granted.userId);
+  check('accord : niveau envoyé', granted.level === 'write', String(granted.level));
 }
 
 (async () => {

@@ -44,7 +44,7 @@ module.exports = {
       xpBefore: before.xp,
       xpAfter: result.xp
     });
-    recordModAction(interaction.guildId, interaction.user.id, 'XP_GIVE', target.id);
+    recordModAction(interaction.guildId, interaction.user.id, 'XP_GIVE', target.id, `${amount >= 0 ? '+' : '-'}${Math.abs(amount)} XP`);
 
     await interaction.reply({
       embeds: [baseEmbed({

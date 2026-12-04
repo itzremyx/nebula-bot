@@ -314,7 +314,11 @@
 
       const meta = document.createElement('span');
       meta.className = 'card__meta';
-      meta.textContent = tf('modules.groupMeta', { count: group.fields.length }, '{count} settings');
+      // Un seul réglage ne prend pas de « s » : `tf` ne connaît pas le pluriel.
+      const count = group.fields.length;
+      meta.textContent = count === 1
+        ? tf('modules.groupMetaOne', { count }, '{count} setting')
+        : tf('modules.groupMeta', { count }, '{count} settings');
 
       head.append(title, meta);
       card.appendChild(head);

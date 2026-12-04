@@ -58,6 +58,6 @@ module.exports = {
       reason: `${seconds === 0 ? 'Désactivé' : seconds + ' seconde(s)'}`,
       channel: channel.id
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'SLOWMODE', channel.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'SLOWMODE', channel.id, seconds === 0 ? 'Désactivé' : `${seconds} seconde(s)`);
   }
 };

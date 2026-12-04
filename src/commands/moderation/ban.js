@@ -69,6 +69,6 @@ module.exports = {
       target,
       reason
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'BAN', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'BAN', target.id, reason);
   }
 };

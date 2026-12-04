@@ -12,6 +12,9 @@
  *   POST /api/logout    ferme la session
  *   GET  /api/session   compte connecté, serveurs et consentements
  *   POST /api/consent   accepte un document pour un serveur
+ *   GET  /api/access    accès nominatifs d'un serveur (propriétaire seul)
+ *   POST /api/access    accorde un accès lecture ou écriture (propriétaire seul)
+ *   POST /api/access/remove  retire l'accès d'un compte (propriétaire seul)
  *
  * `node:http` uniquement : le bot n'a pas de dépendance supplémentaire à
  * installer, et une panne du site ne doit jamais empêcher Discord de tourner.
@@ -34,6 +37,7 @@ const { isStaffMember } = require('../utils/permissions');
 const db = require('../utils/database');
 const auth = require('./auth');
 const consents = require('../utils/consents');
+const access = require('./access');
 
 const ROOT = path.join(__dirname, '..', '..');
 const SITE_DIR = path.join(ROOT, 'site');
@@ -158,12 +162,26 @@ async function memberIsStaff(user, guildId, client) {
 }
 
 /**
- * Écriture autorisée sur un serveur : jeton de tableau de bord (scripts,
- * tests, opérateur) ou session d'un compte staff de ce serveur.
+ * Niveau d'accès du compte connecté sur un serveur : 'none', 'read' ou
+ * 'write'. Le jeton de tableau de bord vaut toujours écriture (scripts,
+ * tests, opérateur).
+ */
+async function guildAccess(req, guildId, client) {
+  if (hasDashboardToken(req)) return 'write';
+
+  const user = auth.currentUser(req);
+  if (!user || !guildId) return 'none';
+
+  const staff = await memberIsStaff(user, guildId, client);
+  return access.resolveLevel(user.userId, guildId, { staff });
+}
+
+/**
+ * Écriture autorisée sur un serveur : jeton de tableau de bord, compte staff
+ * du serveur, propriétaire du site ou accès `write` accordé nommément.
  */
 async function mayWriteGuild(req, guildId, client) {
-  if (hasDashboardToken(req)) return true;
-  return memberIsStaff(auth.currentUser(req), guildId, client);
+  return access.canWrite(await guildAccess(req, guildId, client));
 }
 
 function bearer(req) {
@@ -215,6 +233,49 @@ function resolveStatic(pathname) {
   return { file: target, type: TYPES[ext] };
 }
 
+/*
+ * Version des feuilles de style et des scripts du site, ajoutée aux pages sous
+ * forme de `?v=…`.
+ *
+ * Les pages sont servies en `no-cache`, mais le proxy devant le bot réécrit
+ * l'en-tête des fichiers statiques : sur le domaine public, `style.css` arrive
+ * avec `max-age=14400`, donc une page fraîche peut embarquer une feuille (ou un
+ * dictionnaire de traduction) vieux de quatre heures. En changeant l'URL dès que
+ * le contenu change, le cache ne peut plus servir l'ancien fichier.
+ */
+const ASSETS = ['fonts.css', 'style.css', 'i18n.js', 'lang/en.js', 'lang/fr.js'];
+const ASSET_VERSIONS = new Map();
+
+function assetVersion(name) {
+  const file = path.join(SITE_DIR, name);
+  try {
+    const { mtimeMs, size } = fs.statSync(file);
+    const cached = ASSET_VERSIONS.get(name);
+    if (cached && cached.mtimeMs === mtimeMs && cached.size === size) return cached.version;
+
+    const version = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
+    ASSET_VERSIONS.set(name, { mtimeMs, size, version });
+    return version;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ajoute `?v=<contenu>` aux références locales d'une page (`href` comme `src`).
+ * Un fichier absent est laissé tel quel : la page se dégrade seule.
+ */
+function versionAssets(html) {
+  return ASSETS.reduce((out, name) => {
+    const version = assetVersion(name);
+    if (!version) return out;
+    for (const attribute of ['href', 'src']) {
+      out = out.split(`${attribute}="${name}"`).join(`${attribute}="${name}?v=${version}"`);
+    }
+    return out;
+  }, html);
+}
+
 function serveStatic(req, res, pathname, search) {
   const found = resolveStatic(pathname);
   if (!found) return send(res, 404, 'Page introuvable.');
@@ -226,14 +287,13 @@ function serveStatic(req, res, pathname, search) {
       return send(res, 500, 'Erreur interne.');
     }
 
-    const headers = { 'Cache-Control': 'no-cache' };
-    if (req.method === 'HEAD') {
-      res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': content.length, ...headers });
-      return res.end();
-    }
+    const body = found.type.startsWith('text/html')
+      ? Buffer.from(versionAssets(content.toString('utf8')), 'utf8')
+      : content;
 
-    res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': content.length, ...headers });
-    res.end(content);
+    const headers = { 'Cache-Control': 'no-cache' };
+    res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': body.length, ...headers });
+    res.end(req.method === 'HEAD' ? undefined : body);
   });
 }
 
@@ -277,10 +337,12 @@ function handleLogsScript(res, url) {
 async function handleGetLevels(req, res, url, client) {
   const guildId = requestedGuild(url) || config.guildId;
   const settings = getLevelSettings(guildId);
+  const level = await guildAccess(req, guildId, client);
 
   sendJson(res, 200, {
     ...settings,
-    canWrite: await mayWriteGuild(req, guildId, client),
+    access: level,
+    canWrite: access.canWrite(level),
     // `user` permet à la page d'annoncer sous quel compte elle écrit ; `null`
     // quand l'écriture viendra d'un jeton ou qu'aucune session n'est ouverte.
     user: auth.currentUser(req)?.username ?? null,
@@ -293,7 +355,7 @@ async function handlePostLevels(req, res, url, client) {
   if (!guildId) return sendJson(res, 400, { error: 'Aucun serveur ciblé.' });
 
   if (!(await mayWriteGuild(req, guildId, client))) {
-    return sendJson(res, 401, { error: 'Connexion requise : compte staff du serveur ou jeton de tableau de bord.' });
+    return sendJson(res, 401, { error: 'Connexion requise : compte staff du serveur, accès en écriture ou jeton de tableau de bord.' });
   }
 
   const parsed = await readJsonBody(req);
@@ -324,9 +386,11 @@ async function handleGetModules(req, res, url, client) {
   if (!guildId) return sendJson(res, 404, { error: 'Aucun serveur ciblé.' });
 
   const state = getModuleState(guildId);
+  const level = await guildAccess(req, guildId, client);
   sendJson(res, 200, {
     ...state,
-    canWrite: await mayWriteGuild(req, guildId, client),
+    access: level,
+    canWrite: access.canWrite(level),
     user: auth.currentUser(req)?.username ?? null,
     guildId
   });
@@ -337,7 +401,7 @@ async function handlePostModules(req, res, url, client) {
   if (!guildId) return sendJson(res, 404, { error: 'Aucun serveur ciblé.' });
 
   if (!(await mayWriteGuild(req, guildId, client))) {
-    return sendJson(res, 401, { error: 'Connexion requise : compte staff du serveur ou jeton de tableau de bord.' });
+    return sendJson(res, 401, { error: 'Connexion requise : compte staff du serveur, accès en écriture ou jeton de tableau de bord.' });
   }
 
   const parsed = await readJsonBody(req);
@@ -350,12 +414,85 @@ async function handlePostModules(req, res, url, client) {
   const keys = Object.keys(checked.patch);
   logger.info(`[site] Modules enregistrés (${guildId}) : ${keys.join(', ') || 'aucune modification'}`);
 
-  sendJson(res, 200, { ...saved, canWrite: true, guildId });
+  sendJson(res, 200, { ...saved, access: 'write', canWrite: true, guildId });
 }
 
 /*
  * Comptes du site.
  */
+
+// Limiteur de tentatives de connexion. Un mot de passe devinable ne doit pas
+// pouvoir être essayé en boucle : on compte les échecs par adresse IP *et* par
+// pseudo, sur une fenêtre glissante. Une fois le budget épuisé, même le bon
+// mot de passe est refusé — sans cela l'attaquant continuerait d'essayer
+// indéfiniment. La fenêtre est courte (15 min) pour que le compte ne reste pas
+// verrouillé longtemps.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+// Un pseudo verrouillé au bout de 5 échecs : c'est lui qu'on vise. L'IP a un
+// budget plus large (20) car plusieurs personnes peuvent la partager derrière
+// un NAT, et cinq fautes de frappe ne doivent pas bloquer un foyer entier.
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_MAX_IP_FAILURES = 20;
+// Plafond : au-delà, on purge les clés dont toutes les tentatives sont périmées
+// plutôt que de laisser la Map grossir avec des pseudos inventés.
+const LOGIN_MAX_KEYS = 5000;
+const LOGIN_ATTEMPTS = new Map();
+
+/**
+ * Clé de comptage d'une tentative : une par IP, une par pseudo. Le pseudo est
+ * normalisé (minuscules, espaces retirés) pour que « Bob » et « bob » ne
+ * disposent pas de deux budgets.
+ */
+function loginKeys(req, username) {
+  const ip = req.socket?.remoteAddress || req.connection?.remoteAddress || 'inconnue';
+  const name = String(username ?? '').trim().toLowerCase();
+  return [`ip:${ip}`, name ? `user:${name}` : null].filter(Boolean);
+}
+
+function loginLimit(key) {
+  return key.startsWith('ip:') ? LOGIN_MAX_IP_FAILURES : LOGIN_MAX_FAILURES;
+}
+
+/**
+ * Vrai si l'une des clés a épuisé son budget. Retourne aussi le délai (ms)
+ * avant la prochaine tentative autorisée, pour l'en-tête `Retry-After`.
+ */
+function loginBlocked(keys, at = Date.now()) {
+  let worst = 0;
+  for (const key of keys) {
+    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < LOGIN_WINDOW_MS);
+    if (stamps.length < loginLimit(key)) continue;
+    // La plus ancienne des tentatives retenues libère la place.
+    const wait = LOGIN_WINDOW_MS - (at - Math.min(...stamps));
+    if (wait > worst) worst = wait;
+  }
+  return worst;
+}
+
+function recordLoginFailure(keys, at = Date.now()) {
+  if (LOGIN_ATTEMPTS.size >= LOGIN_MAX_KEYS) {
+    for (const [key, stamps] of LOGIN_ATTEMPTS) {
+      if (!stamps.some(t => at - t < LOGIN_WINDOW_MS)) LOGIN_ATTEMPTS.delete(key);
+    }
+  }
+
+  for (const key of keys) {
+    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < LOGIN_WINDOW_MS);
+    stamps.push(at);
+    LOGIN_ATTEMPTS.set(key, stamps);
+  }
+}
+
+function clearLoginFailures(keys) {
+  for (const key of keys) LOGIN_ATTEMPTS.delete(key);
+}
+
+/**
+ * Vide les compteurs. Appelé par les tests, jamais par le bot.
+ */
+function resetLoginAttempts() {
+  LOGIN_ATTEMPTS.clear();
+}
 
 function handleRegister(req, res) {
   return withJson(req, res, async body => {
@@ -376,9 +513,28 @@ function handleRegister(req, res) {
 
 function handleLogin(req, res) {
   return withJson(req, res, async body => {
-    const result = await auth.login({ username: body.username, password: body.password });
-    if (!result.ok) return sendJson(res, 401, { error: result.error }, NO_STORE);
+    const keys = loginKeys(req, body.username);
 
+    // Budget épuisé (IP ou pseudo) ? On répond avant même de hacher : inutile
+    // de payer un scrypt pour une tentative qu'on refuse.
+    const retryInMs = loginBlocked(keys);
+    if (retryInMs > 0) {
+      return sendJson(res, 429, { error: 'too_many_attempts' }, {
+        ...NO_STORE,
+        'Retry-After': String(Math.ceil(retryInMs / 1000))
+      });
+    }
+
+    const result = await auth.login({ username: body.username, password: body.password });
+
+    // Même réponse pour un compte inconnu et un mot de passe faux : rien ne
+    // doit dire au visiteur si le pseudo existe.
+    if (!result.ok) {
+      recordLoginFailure(keys);
+      return sendJson(res, 401, { error: result.error }, NO_STORE);
+    }
+
+    clearLoginFailures(keys);
     return sendJson(res, 200, { userId: result.userId }, {
       ...NO_STORE,
       'Set-Cookie': result.cookie
@@ -394,22 +550,93 @@ function handleLogout(req, res) {
  * État de la session : compte connecté, serveurs connus et consentements
  * document par document. `?guild=` choisit le serveur dont on lit les accords.
  */
-function handleSession(req, res, url) {
+function handleSession(req, res, url, client = null) {
   const user = auth.currentUser(req);
   const guilds = db.getGuilds();
-  const guildId = requestedGuild(url, guilds[0]?.guildId ?? null);
+  const guildId = requestedGuild(url, guilds[0]?.guildId ?? config.guildId ?? null);
 
   if (!user) {
-    return sendJson(res, 200, { authenticated: false, guilds, guildId, consent: null }, NO_STORE);
+    return sendJson(res, 200, { authenticated: false, guilds, guildId, consent: null, access: 'none' }, NO_STORE);
   }
 
-  return sendJson(res, 200, {
+  return guildAccess(req, guildId, client).then((level) => sendJson(res, 200, {
     authenticated: true,
     user: { userId: user.userId, username: user.username },
     guilds,
     guildId,
-    consent: guildId ? consents.consentState(user.userId, guildId) : null
-  }, NO_STORE);
+    consent: guildId ? consents.consentState(user.userId, guildId) : null,
+    // Niveau sur le serveur sélectionné, pour que la page sache quoi montrer
+    // avant même de charger les réglages. `owner` autorise la gestion des accès.
+    access: level,
+    canWrite: access.canWrite(level),
+    owner: access.isWebOwner(user.userId)
+  }, NO_STORE));
+}
+
+/*
+ * Gestion des accès au tableau de bord.
+ *
+ * Réservée aux comptes listés dans `config.webOwnerIds` : accorder un accès
+ * en écriture revient à donner le droit de modifier les réglages du serveur.
+ * Le jeton de tableau de bord n'est pas accepté ici, pour qu'un jeton égaré ne
+ * permette pas de se créer un accès permanent.
+ */
+
+function requireOwner(req, res) {
+  const user = auth.currentUser(req);
+  if (!user) {
+    sendJson(res, 401, { error: 'auth' }, NO_STORE);
+    return null;
+  }
+
+  if (!access.isWebOwner(user.userId)) {
+    sendJson(res, 403, { error: 'forbidden' }, NO_STORE);
+    return null;
+  }
+
+  return user;
+}
+
+function handleGetAccess(req, res, url) {
+  const user = requireOwner(req, res);
+  if (!user) return;
+
+  const guildId = requestedGuild(url, config.guildId);
+  if (!guildId) return sendJson(res, 404, { error: 'no_guild' }, NO_STORE);
+
+  return sendJson(res, 200, { guildId, entries: access.listAccess(guildId) }, NO_STORE);
+}
+
+function handlePostAccess(req, res, url) {
+  const user = requireOwner(req, res);
+  if (!user) return;
+
+  const guildId = requestedGuild(url, config.guildId);
+  if (!guildId) return sendJson(res, 404, { error: 'no_guild' }, NO_STORE);
+
+  return withJson(req, res, async (body) => {
+    const userId = String(body.userId ?? '').trim();
+    if (!access.isValidUserId(userId)) return sendJson(res, 400, { error: 'invalid_user' }, NO_STORE);
+
+    // Un propriétaire a déjà l'écriture partout : enregistrer une ligne le
+    // rendrait supprimable, alors qu'il suffit d'être dans config.webOwnerIds.
+    if (access.isWebOwner(userId)) return sendJson(res, 400, { error: 'owner' }, NO_STORE);
+
+    // `null` retire l'accès, ce qui évite une route supplémentaire côté page.
+    if (body.level === null || body.level === undefined) {
+      const removed = db.removeWebAccess(guildId, userId);
+      logger.info(`[site] Accès retiré (${userId}, ${guildId}) par ${user.username}`);
+      return sendJson(res, 200, { guildId, removed, entries: access.listAccess(guildId) }, NO_STORE);
+    }
+
+    if (body.level !== 'read' && body.level !== 'write') {
+      return sendJson(res, 400, { error: 'invalid_level' }, NO_STORE);
+    }
+
+    const saved = db.setWebAccess(guildId, userId, body.level, user.userId);
+    logger.info(`[site] Accès ${saved.level} accordé (${userId}, ${guildId}) par ${user.username}`);
+    return sendJson(res, 200, { guildId, entry: saved, entries: access.listAccess(guildId) }, NO_STORE);
+  });
 }
 
 function handleConsent(req, res) {
@@ -440,7 +667,14 @@ function statusForAuthError(error) {
   return 400;
 }
 
-const ACCOUNT_ROUTES = new Set(['/api/register', '/api/login', '/api/logout', '/api/session', '/api/consent']);
+const ACCOUNT_ROUTES = new Set([
+  '/api/register',
+  '/api/login',
+  '/api/logout',
+  '/api/session',
+  '/api/consent',
+  '/api/access'
+]);
 
 function createHandler(client = null) {
   // Le client Discord permet d'autoriser un compte connecté membre du staff
@@ -494,7 +728,13 @@ function createHandler(client = null) {
 
     if (pathname === '/api/session') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Méthode non autorisée.');
-      return handleSession(req, res, url);
+      return handleSession(req, res, url, discord);
+    }
+
+    if (pathname === '/api/access') {
+      if (req.method === 'GET' || req.method === 'HEAD') return handleGetAccess(req, res, url);
+      if (req.method === 'POST') return handlePostAccess(req, res, url);
+      return sendJson(res, 405, { error: 'Méthode non autorisée.' });
     }
 
     if (pathname === '/api/register' && req.method === 'POST') return handleRegister(req, res);
@@ -551,10 +791,11 @@ function startDashboard(client = null) {
   });
 
   server.listen(port, host, () => {
+    const owners = Array.isArray(config.webOwnerIds) ? config.webOwnerIds.length : 0;
     const mode = config.dashboardToken
-      ? 'écriture par jeton ou compte staff'
-      : (defaultClient ? 'écriture par compte staff' : 'lecture seule (ni jeton ni compte)');
-    logger.info(`[site] Site et API sur http://${host}:${port} — ${mode}`);
+      ? 'écriture par jeton, compte staff ou accès nominatif'
+      : (defaultClient ? 'écriture par compte staff ou accès nominatif' : 'lecture seule (ni jeton ni compte)');
+    logger.info(`[site] Site et API sur http://${host}:${port} — ${mode} — ${owners} propriétaire(s)`);
   });
 
   return server;
@@ -562,7 +803,12 @@ function startDashboard(client = null) {
 
 module.exports = {
   DEFAULT_PORT,
+  LOGIN_MAX_FAILURES,
+  LOGIN_MAX_IP_FAILURES,
+  LOGIN_WINDOW_MS,
   createHandler,
+  guildAccess,
+  resetLoginAttempts,
   startDashboard,
   envPort
 };

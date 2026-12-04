@@ -57,6 +57,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS mod_actions (
   moderator_id TEXT NOT NULL,
   action_type TEXT NOT NULL,
   target_id TEXT NOT NULL,
+  reason TEXT,
   created_at TEXT NOT NULL
 )`);
 
@@ -150,6 +151,19 @@ db.exec(`CREATE TABLE IF NOT EXISTS web_link_codes (
   expires_at TEXT NOT NULL
 )`);
 
+// Accès au tableau de bord, serveur par serveur. `level` vaut 'read'
+// (consultation) ou 'write' (consultation + enregistrement des réglages).
+// La clé est un identifiant Discord de compte : la ligne peut exister avant
+// que la personne ne crée son compte de site.
+db.exec(`CREATE TABLE IF NOT EXISTS web_access (
+  guild_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  level TEXT NOT NULL,
+  granted_by TEXT,
+  granted_at TEXT NOT NULL,
+  PRIMARY KEY (guild_id, user_id)
+)`);
+
 // Acceptation des documents légaux, serveur par serveur. `version` permet de
 // redemander l'accord quand un texte change, sans effacer l'historique.
 db.exec(`CREATE TABLE IF NOT EXISTS consents (
@@ -218,6 +232,16 @@ for (const [column, ddl] of [
   }
 }
 
+// Raison d'une action de modération : sans elle, un dossier `/case` ne dirait
+// que qui a sanctionné qui, et quand. Nullable : les lignes antérieures n'en
+// ont pas.
+for (const [column, ddl] of [
+  ['reason', `ALTER TABLE mod_actions ADD COLUMN reason TEXT`]
+]) {
+  const exists = db.prepare(`PRAGMA table_info(mod_actions)`).all().some(c => c.name === column);
+  if (!exists) db.exec(ddl);
+}
+
 // Date du premier franchissement du seuil de votes. Sert à ne prévenir le
 // staff qu'une seule fois par suggestion.
 for (const [column, ddl] of [
@@ -236,6 +260,7 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_suggestion_votes_message ON suggestion_v
 db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_adjustments_target ON xp_adjustments (guild_id, target_id, created_at)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_web_sessions_user ON web_sessions (user_id, expires_at)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_consents_guild ON consents (guild_id, user_id)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_web_access_guild ON web_access (guild_id, level)`);
 
 const now = () => new Date().toISOString();
 
@@ -250,6 +275,33 @@ function mapLink(row) {
     verified: Number(row.verified) === 1,
     status: row.status ?? 'linked',
     linkedAt: row.linked_at
+  };
+}
+
+/**
+ * Transforme une ligne de web_access en objet exploitable.
+ */
+function mapWebAccess(row) {
+  return {
+    userId: row.user_id,
+    level: row.level,
+    grantedBy: row.granted_by ?? null,
+    grantedAt: row.granted_at
+  };
+}
+
+/**
+ * Transforme une ligne de mod_actions en objet exploitable.
+ */
+function mapModAction(row) {
+  return {
+    id: row.id,
+    guildId: row.guild_id,
+    moderatorId: row.moderator_id,
+    actionType: row.action_type,
+    targetId: row.target_id,
+    reason: row.reason ?? null,
+    createdAt: row.created_at
   };
 }
 
@@ -599,13 +651,40 @@ module.exports = {
   },
 
   /**
-   * Enregistre une action de modération pour les stats.
+   * Enregistre une action de modération pour les stats et pour `/case`.
+   * `reason` est la raison saisie par le staff, quand la commande en accepte
+   * une. Retourne le numéro de dossier attribué.
    */
-  recordModAction(guildId, moderatorId, actionType, targetId) {
-    db.prepare(
-      `INSERT INTO mod_actions (guild_id, moderator_id, action_type, target_id, created_at)
-       VALUES (?, ?, ?, ?, ?)`
-    ).run(guildId, moderatorId, actionType, targetId, now());
+  recordModAction(guildId, moderatorId, actionType, targetId, reason = null) {
+    const result = db.prepare(
+      `INSERT INTO mod_actions (guild_id, moderator_id, action_type, target_id, reason, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(guildId, moderatorId, actionType, targetId, reason ? String(reason) : null, now());
+    return Number(result.lastInsertRowid);
+  },
+
+  /**
+   * Un dossier de modération par son numéro, ou null s'il n'existe pas sur ce
+   * serveur. Forme : { id, guildId, moderatorId, actionType, targetId, reason, createdAt }
+   */
+  getModAction(guildId, id) {
+    const row = db.prepare(
+      `SELECT id, guild_id, moderator_id, action_type, target_id, reason, created_at
+       FROM mod_actions WHERE guild_id = ? AND id = ?`
+    ).get(guildId, Number(id));
+    return row ? mapModAction(row) : null;
+  },
+
+  /**
+   * Derniers dossiers visant un membre, du plus récent au plus ancien.
+   * Forme : [{ id, guildId, moderatorId, actionType, targetId, reason, createdAt }]
+   */
+  getModActionsFor(guildId, targetId, limit = 5) {
+    return db.prepare(
+      `SELECT id, guild_id, moderator_id, action_type, target_id, reason, created_at
+       FROM mod_actions WHERE guild_id = ? AND target_id = ?
+       ORDER BY id DESC LIMIT ?`
+    ).all(guildId, targetId, Number(limit)).map(mapModAction);
   },
 
   /**
@@ -1024,6 +1103,59 @@ module.exports = {
 
   deleteLinkCode(code) {
     db.prepare(`DELETE FROM web_link_codes WHERE code = ?`).run(String(code).toUpperCase());
+  },
+
+  /*
+   * Accès au tableau de bord : qui peut consulter ou régler un serveur.
+   */
+
+  /**
+   * Accès accordé à un compte sur un serveur, ou null.
+   * Forme : { userId, level, grantedBy, grantedAt }
+   */
+  getWebAccess(guildId, userId) {
+    const row = db.prepare(
+      `SELECT user_id, level, granted_by, granted_at FROM web_access
+       WHERE guild_id = ? AND user_id = ?`
+    ).get(guildId, String(userId));
+    return row ? mapWebAccess(row) : null;
+  },
+
+  /**
+   * Accès accordés sur un serveur, du plus ancien au plus récent.
+   * Forme : [{ userId, level, grantedBy, grantedAt }]
+   */
+  listWebAccess(guildId) {
+    return db.prepare(
+      `SELECT user_id, level, granted_by, granted_at FROM web_access
+       WHERE guild_id = ? ORDER BY granted_at`
+    ).all(guildId).map(mapWebAccess);
+  },
+
+  /**
+   * Accorde ou remplace l'accès d'un compte ('read' ou 'write').
+   * Retourne l'accès enregistré.
+   */
+  setWebAccess(guildId, userId, level, grantedBy = null) {
+    if (level !== 'read' && level !== 'write') throw new Error(`Niveau d'accès inconnu : ${level}`);
+
+    db.prepare(
+      `INSERT INTO web_access (guild_id, user_id, level, granted_by, granted_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(guild_id, user_id)
+       DO UPDATE SET level = excluded.level, granted_by = excluded.granted_by, granted_at = excluded.granted_at`
+    ).run(guildId, String(userId), level, grantedBy ? String(grantedBy) : null, now());
+
+    return { userId: String(userId), level, grantedBy, grantedAt: now() };
+  },
+
+  /**
+   * Retire l'accès d'un compte. Retourne true si une ligne a été supprimée.
+   */
+  removeWebAccess(guildId, userId) {
+    const result = db.prepare(`DELETE FROM web_access WHERE guild_id = ? AND user_id = ?`)
+      .run(guildId, String(userId));
+    return Number(result.changes) > 0;
   },
 
   /*

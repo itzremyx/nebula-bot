@@ -24,7 +24,7 @@ const config = bootstrapConfig({
 });
 
 const db = require('../src/utils/database');
-const { createHandler } = require('../src/web/server');
+const { createHandler, resetLoginAttempts, LOGIN_MAX_FAILURES, LOGIN_MAX_IP_FAILURES } = require('../src/web/server');
 const auth = require('../src/web/auth');
 
 const GUILD = 'g-auth';
@@ -75,6 +75,9 @@ function wipe() {
 }
 
 test.beforeEach(() => {
+  // Les compteurs d'échecs sont en mémoire et indexés par IP : sans remise à
+  // zéro, tous les cas partageraient le même budget (127.0.0.1).
+  resetLoginAttempts();
   wipe();
   db.upsertGuild(GUILD, 'Serveur Auth');
   db.upsertGuild(OTHER_GUILD, 'Autre Serveur');
@@ -227,6 +230,82 @@ test('/api/login accepte le bon mot de passe et refuse le mauvais', async () => 
 
     const payload = await (await fetch(`${base}/api/session`, { headers: { Cookie: cookieOf(good) } })).json();
     assert.strictEqual(payload.authenticated, true);
+  });
+});
+
+test('/api/login bloque au-delà de la limite d\'échecs', async () => {
+  await withServer(async base => {
+    await registered(base);
+
+    for (let i = 0; i < LOGIN_MAX_FAILURES; i++) {
+      const attempt = await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
+      assert.strictEqual(attempt.status, 401, `échec ${i + 1}`);
+    }
+
+    const blocked = await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
+    assert.strictEqual(blocked.status, 429);
+    assert.strictEqual((await blocked.json()).error, 'too_many_attempts');
+    // Le site doit pouvoir dire combien de temps patienter.
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+    assert.strictEqual(blocked.headers.get('cache-control'), 'no-store');
+
+    // Le blocage ne dépend pas du mot de passe : même le bon est refusé.
+    const good = await post(base, '/api/login', { username: 'EXPLORATEUR', password: 'mot-de-passe-solide' });
+    assert.strictEqual(good.status, 429);
+  });
+});
+
+test('une connexion réussie remet le compteur à zéro', async () => {
+  await withServer(async base => {
+    await registered(base);
+
+    // Un échec de moins que la limite, puis une réussite.
+    for (let i = 0; i < LOGIN_MAX_FAILURES - 1; i++) {
+      await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
+    }
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 200);
+
+    // Le budget est reconstitué : de nouveaux échecs repartent de zéro.
+    for (let i = 0; i < LOGIN_MAX_FAILURES; i++) {
+      const attempt = await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
+      assert.strictEqual(attempt.status, 401, `échec ${i + 1} après reconnexion`);
+    }
+  });
+});
+
+test('le budget par IP est plus large que celui par pseudo', async () => {
+  await withServer(async base => {
+    await registered(base);
+
+    // Un foyer derrière un NAT partage une IP : quelques fautes de frappe sur
+    // des pseudos différents ne doivent pas verrouiller tout le monde.
+    for (let i = 0; i < LOGIN_MAX_FAILURES; i++) {
+      await post(base, '/api/login', { username: `inconnu-${i}`, password: 'pas-le-bon' });
+    }
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 200);
+
+    // Mais l'IP finit tout de même par être coupée si l'attaquant insiste.
+    resetLoginAttempts();
+    for (let i = 0; i < LOGIN_MAX_IP_FAILURES; i++) {
+      await post(base, '/api/login', { username: `série-${i}`, password: 'pas-le-bon' });
+    }
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 429);
+
+    // Compteurs purgés (fenêtre écoulée) : les tentatives redeviennent possibles.
+    resetLoginAttempts();
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 200);
   });
 });
 

@@ -184,8 +184,8 @@
     'privacy.thPurpose': 'Purpose',
     'privacy.tWarnsData': 'Sanctioned member ID, moderator ID, <span class="tag tag--warn">free-text reason</span>, timestamp, origin channel',
     'privacy.tWarnsUse': 'Warning tracking and decision traceability',
-    'privacy.tModData': 'Moderator ID, action type, target ID, date',
-    'privacy.tModUse': 'Moderation statistics (<code>/stats-mod</code>)',
+    'privacy.tModData': 'Moderator ID, action type, target ID, date, <span class="tag tag--warn">free-text reason</span>',
+    'privacy.tModUse': 'Moderation statistics (<code>/stats-mod</code>) and case lookup (<code>/case</code>)',
     'privacy.tTicketsData': 'Opening ID, category, status, creation date',
     'privacy.tTicketsUse': 'Support ticket tracking',
     'privacy.tSuggestionsData': 'Author ID, <span class="tag tag--warn">suggestion content</span>, status',
@@ -493,6 +493,7 @@
     'modules.noGuild': 'No server known',
     'modules.noGroups': 'No setting to display.',
     'modules.groupMeta': '{count} settings',
+    'modules.groupMetaOne': '{count} setting',
     'modules.signedInAs': 'Signed in as {user}',
     'modules.guest': 'Not signed in',
     'modules.saveSignedIn': 'Signed in as {user}',
@@ -556,6 +557,7 @@
     'account.errTaken': 'This username is taken.',
     'account.errShort': 'The password must be at least 10 characters.',
     'account.errUsername': '3 to 32 characters: letters, digits, dot, dash, underscore.',
+    'account.errTooMany': 'Too many attempts. Wait a few minutes and try again.',
     'account.errGeneric': 'Something went wrong. Try again.',
     'account.errUnavailable': 'Accounts are disabled on this instance.',
     'account.okSignup': 'Account created. You stay signed in.',
@@ -579,6 +581,25 @@
     'account.doc.privacy': 'Privacy policy',
     'account.footnote':
       'The account only stores a username, a password hash and your Discord identifier. Nothing else ' +
-      'is read from your servers, and <a href="privacy.html">the privacy policy</a> says what is kept.'
+      'is read from your servers, and <a href="privacy.html">the privacy policy</a> says what is kept.',
+    'access.h2': 'Dashboard access',
+    'access.intro':
+      'Give another account read-only access, or read and write access to this server\'s settings. ' +
+      'Access is tied to a Discord account identifier.',
+    'access.idLabel': 'Discord account ID',
+    'access.idPlaceholder': '000000000000000000',
+    'access.idHint': 'Right-click the member, then Copy ID (developer mode). Digits only.',
+    'access.levelLabel': 'Level',
+    'access.levelRead': 'Read only',
+    'access.levelWrite': 'Read and write',
+    'access.grant': 'Grant access',
+    'access.remove': 'Remove',
+    'access.none': 'No access granted yet.',
+    'access.owner': 'Owner: full access everywhere',
+    'access.ok': 'Access saved.',
+    'access.okRemoved': 'Access removed.',
+    'access.errInvalid': 'Enter a Discord account ID: 17 to 20 digits.',
+    'access.errOwner': 'This account is an owner: its access comes from the configuration file.',
+    'access.errForbidden': 'Only an owner can change access.'
   };
 })();

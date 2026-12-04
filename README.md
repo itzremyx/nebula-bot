@@ -15,6 +15,7 @@ Bot Discord de modération pour un **serveur communautaire Minecraft** (un seul 
 - `/removerole @membre @rôle` — Retire un rôle
 - `/warns @membre` — Liste les avertissements
 - `/clearwarns @membre` — Efface tous les avertissements
+- `/case <dossier>` ou `/case <@membre>` — Dossier de modération par numéro, ou 5 derniers dossiers d'un membre
 - `/stats-mod [@membre]` — Statistiques de modération (30 jours)
 
 ## Tickets
@@ -164,6 +165,7 @@ sert le même contenu sous la forme attendue par la page « Journaux » du site.
    - `minecraftMode` : `'cracked'` (serveur sans auth Mojang) ou `'premium'`
    - `linkReviewChannelId` : ID du salon où arrivent les demandes de liaison à valider (optionnel)
    - `staffRoleIds` : IDs des rôles considérés comme staff, en plus des permissions Discord (optionnel)
+   - `webOwnerIds` : IDs des **comptes** Discord qui administrent le site et distribuent les accès (optionnel)
    - `maxPurgeCount` : nombre maximum de messages supprimables par `/purge` (100 par défaut)
    - `transcriptRetentionDays` : durée de conservation des transcriptions de tickets (30 par défaut)
    - `dbPath` / `logDir` : emplacements de la base SQLite et des journaux
@@ -214,7 +216,7 @@ src/
     leveling.js         # Système XP (messageCreate)
     voiceLeveling.js    # XP vocal (voiceStateUpdate) : durée, stream, caméra
   commands/
-    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, xp-give, xp-set, xp-reset, link-approve, link-reject, link-review
+    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, case, xp-give, xp-set, xp-reset, link-approve, link-reject, link-review
     general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close, site-link
   utils/
     database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
@@ -237,6 +239,7 @@ src/
   web/
     server.js           # Serveur HTTP du site + API (logs, niveaux, modules, compte)
     auth.js             # Comptes du site : scrypt, sessions, cookie nebula_session
+    access.js           # Niveaux d'accès au tableau de bord (none / read / write)
 tests/
   helpers/              # Amorçage (config de test, base temporaire) + faux objets Discord
   *.test.js             # Commandes, liaison MC, auto-rôles, niveaux, permissions, process,
@@ -284,10 +287,12 @@ staff.
 | `/api/levels` | POST | Enregistre la fenêtre et les paliers en base |
 | `/api/modules` | GET | Tous les réglages par serveur, groupés par module |
 | `/api/modules` | POST | Enregistre un lot de réglages (`{clé: valeur}`) |
-| `/api/session` | GET | Compte connecté, serveurs communs, consentements du serveur choisi |
+| `/api/session` | GET | Compte connecté, serveurs communs, consentements, niveau d'accès |
 | `/api/register` | POST | Création de compte (`username`, `password`, `code`) |
 | `/api/login` / `/api/logout` | POST | Ouverture ou fermeture de session |
 | `/api/consent` | POST | Enregistre l'acceptation d'un document pour un serveur |
+| `/api/access` | GET | Accès nominatifs d'un serveur (propriétaire seulement) |
+| `/api/access` | POST | Accorde (`read` / `write`) ou retire (`level: null`) un accès |
 
 Seules les pages connues sont servies (`PAGES` dans `server.js`) : tout autre
 chemin répond 404, et les remontées `..` sont refusées.
@@ -299,6 +304,22 @@ du serveur visé (permission *Gérer les salons*, administrateur, ou rôle list�
 en parallèle (`Bearer` ou `X-Dashboard-Token`) pour un usage en ligne de commande,
 et sert aussi de secret de signature pour les sessions et les cookies.
 
+**Accès par identifiant Discord.** Un accès peut aussi être donné nommément à un
+compte Discord, sans rôle ni permission sur le serveur, avec deux niveaux :
+`read` (consultation des réglages) et `write` (consultation et enregistrement).
+L'accès est stocké en base par serveur (table `web_access`) et se gère depuis la
+page « Compte », section *Accès au tableau de bord*. Seuls les comptes listés dans
+`webOwnerIds` (identifiants de **compte**, à ne pas confondre avec les identifiants
+de rôle de `staffRoleIds`) voient cette section ; ils ont l'écriture partout et
+peuvent accorder ou retirer l'accès des autres. Le jeton `dashboardToken` n'est
+pas accepté sur `/api/access`, pour qu'un jeton égaré ne permette pas de se créer
+un accès permanent.
+
+Récapitulatif des droits d'écriture : jeton de tableau de bord, propriétaire du
+site (`webOwnerIds`), staff du serveur Discord, ou accès `write` accordé en base.
+`GET /api/session`, `/api/levels` et `/api/modules` renvoient le niveau effectif
+dans `access` (et `canWrite`), pour que la page grise ce qui est en lecture seule.
+
 **Compte et consentements.** Avec `dashboardToken` renseigné, `POST /api/register`
 crée un compte à partir d'un code à usage unique obtenu par `/site-link` sur
 Discord. La session tient dans un seul cookie `nebula_session` (`HttpOnly`,
@@ -306,6 +327,13 @@ Discord. La session tient dans un seul cookie `nebula_session` (`HttpOnly`,
 conditions et de la politique sont enregistrées **par compte et par serveur** :
 accepter sur un serveur ne vaut pas pour un autre, et chaque relevé conserve la
 version du document (voir `src/utils/consents.js`).
+
+**Tentatives de connexion.** `POST /api/login` compte les échecs par pseudo
+(5 par quart d'heure) et par adresse IP (20, pour ne pas bloquer tout un foyer
+derrière un NAT). Le budget épuisé renvoie `429` avec `error:
+"too_many_attempts"` et un en-tête `Retry-After` ; une connexion réussie remet
+les compteurs du pseudo et de l'IP à zéro. Compteurs en mémoire, remis à zéro
+au redémarrage (`resetLoginAttempts()` pour les tests).
 
 Changer la fenêtre, les paliers ou un module s'applique sans redémarrage : la
 commande écrit en base et met à jour la configuration en mémoire.

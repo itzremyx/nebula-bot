@@ -177,6 +177,47 @@
         <p class="field__hint" id="status" aria-live="polite">—</p>
       </div>
 
+      <!-- ------------------------------------- accès au tableau de bord -->
+      <div class="card" id="access" hidden>
+        <div class="card__head">
+          <h2 class="card__title card__title--flush" data-i18n="access.h2">Dashboard access</h2>
+          <span class="card__meta" id="access-guild">—</span>
+        </div>
+
+        <p class="card__intro" data-i18n="access.intro">
+          Give another account read-only access, or read and write access to this server's settings.
+          Access is tied to a Discord account identifier.
+        </p>
+
+        <ul class="consent-list" id="access-list"></ul>
+
+        <div class="field-row" id="access-form">
+          <div class="field">
+            <label class="field__label" for="access-id" data-i18n="access.idLabel">Discord account ID</label>
+            <input type="text" id="access-id" name="userId" inputmode="numeric" autocomplete="off"
+                   spellcheck="false" required
+                   data-i18n-placeholder="access.idPlaceholder" placeholder="000000000000000000">
+            <span class="field__hint" data-i18n="access.idHint">
+              Right-click the member, then Copy ID (developer mode). Digits only.
+            </span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="access-level" data-i18n="access.levelLabel">Level</label>
+            <select id="access-level">
+              <option value="read" data-i18n="access.levelRead">Read only</option>
+              <option value="write" data-i18n="access.levelWrite">Read and write</option>
+            </select>
+          </div>
+
+          <div class="tiers__actions">
+            <button type="button" class="btn" id="access-grant" data-i18n="access.grant">Grant access</button>
+          </div>
+        </div>
+
+        <p class="field__hint" id="access-status" aria-live="polite">—</p>
+      </div>
+
       <p class="footnote" data-i18n-html="account.footnote">
         The account only stores a username, a password hash and your Discord identifier. Nothing else
         is read from your servers, and <a href="privacy.html">the privacy policy</a> says what is kept.
@@ -227,10 +268,19 @@
   const tabSignin = document.getElementById('tab-signin');
   const tabSignup = document.getElementById('tab-signup');
   const signupOnly = document.querySelectorAll('[data-signup-only]');
+  const accessEl = document.getElementById('access');
+  const accessListEl = document.getElementById('access-list');
+  const accessForm = document.getElementById('access-form');
+  const accessIdEl = document.getElementById('access-id');
+  const accessLevelEl = document.getElementById('access-level');
+  const accessGuildEl = document.getElementById('access-guild');
+  const accessStatusEl = document.getElementById('access-status');
+  const accessGrantEl = document.getElementById('access-grant');
 
   let mode = 'signin';
   let guildId = null;
   let canSave = false;
+  let isOwner = false;
 
   function setStatus(text) {
     statusEl.textContent = text;
@@ -248,7 +298,8 @@
     username_taken: 'account.errTaken',
     password_short: 'account.errShort',
     password_long: 'account.errShort',
-    username: 'account.errUsername'
+    username: 'account.errUsername',
+    too_many_attempts: 'account.errTooMany'
   };
 
   function showError(code) {
@@ -406,8 +457,10 @@
   function showSignedOut(guilds) {
     signedEl.hidden = true;
     consentsEl.hidden = true;
+    accessEl.hidden = true;
     formsEl.hidden = false;
     whoEl.textContent = '—';
+    isOwner = false;
 
     renderGuilds(guilds, null);
     setMode('signin');
@@ -422,9 +475,13 @@
 
     guildId = session.guildId || null;
     canSave = Boolean(guildId);
+    isOwner = Boolean(session.owner);
+    accessEl.hidden = !isOwner;
+    accessGuildEl.textContent = guildId || '—';
 
     renderGuilds(session.guilds, guildId);
     renderConsents(session.consent);
+    if (isOwner) loadAccess(guildId);
   }
 
   async function refresh() {
@@ -442,6 +499,7 @@
       // Hors ligne : aucun compte à lire, seule la mention reste.
       signedEl.hidden = true;
       consentsEl.hidden = true;
+      accessEl.hidden = true;
       formsEl.hidden = false;
       setMode('signin');
       setStatus(t('account.errOffline', 'Server unreachable'));
@@ -514,13 +572,168 @@
     guildId = next;
     canSave = Boolean(next);
     consentGuildEl.textContent = next || '—';
+    accessGuildEl.textContent = next || '—';
 
     const url = '/api/session?guild=' + encodeURIComponent(next);
     try {
       const result = await request(url, { method: 'GET', headers: { Accept: 'application/json' } });
-      if (result.ok) renderConsents(result.data.consent);
+      if (result.ok) {
+        renderConsents(result.data.consent);
+        isOwner = Boolean(result.data.owner);
+        accessEl.hidden = !isOwner;
+        if (isOwner) await loadAccess(next);
+      }
     } catch {
       renderConsents(null);
+    }
+  }
+
+  // --- Accès au tableau de bord --------------------------------------------
+  // Section visible uniquement pour les propriétaires du site : eux seuls
+  // peuvent accorder ou retirer l'accès d'un autre compte.
+  function setAccessStatus(text) {
+    accessStatusEl.textContent = text;
+  }
+
+  function levelLabel(level) {
+    return level === 'write'
+      ? t('access.levelWrite', 'Read and write')
+      : t('access.levelRead', 'Read only');
+  }
+
+  function renderAccess(entries) {
+    accessListEl.replaceChildren();
+
+    const list = Array.isArray(entries) ? entries : [];
+    if (list.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'consent-list__item';
+      const text = document.createElement('div');
+      text.className = 'consent-list__text';
+      const label = document.createElement('span');
+      label.className = 'consent-list__label';
+      label.textContent = t('access.none', 'No access granted yet.');
+      text.appendChild(label);
+      empty.appendChild(text);
+      accessListEl.appendChild(empty);
+      return;
+    }
+
+    for (const entry of list) {
+      const item = document.createElement('li');
+      item.className = 'consent-list__item';
+
+      const text = document.createElement('div');
+      text.className = 'consent-list__text';
+
+      const id = document.createElement('span');
+      id.className = 'consent-list__label consent-list__label--mono';
+      id.textContent = entry.userId;
+
+      const meta = document.createElement('span');
+      meta.className = 'consent-list__meta';
+      meta.textContent = entry.owner
+        ? t('access.owner', 'Owner: full access everywhere')
+        : levelLabel(entry.level);
+
+      text.append(id, meta);
+      item.appendChild(text);
+
+      // Un propriétaire tient son accès de src/config.local.js : le retirer
+      // ici donnerait l'illusion d'un changement qui n'en serait pas un.
+      if (!entry.owner) {
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'btn btn--quiet';
+        remove.textContent = t('access.remove', 'Remove');
+        remove.addEventListener('click', () => revokeAccess(entry.userId, remove));
+        item.appendChild(remove);
+      }
+
+      accessListEl.appendChild(item);
+    }
+  }
+
+  async function loadAccess(target) {
+    if (!live || !target) return;
+
+    try {
+      const url = '/api/access?guild=' + encodeURIComponent(target);
+      const result = await request(url, { method: 'GET', headers: { Accept: 'application/json' } });
+
+      if (result.status === 403 || result.status === 401) {
+        accessEl.hidden = true;
+        return;
+      }
+      if (!result.ok) {
+        setAccessStatus(t(ERRORS[result.data.error] || 'account.errGeneric',
+          'Something went wrong. Try again.'));
+        return;
+      }
+
+      renderAccess(result.data.entries);
+      setAccessStatus('—');
+    } catch {
+      setAccessStatus(t('account.errOffline', 'Server unreachable'));
+    }
+  }
+
+  async function saveAccess(userId, level) {
+    const result = await request('/api/access?guild=' + encodeURIComponent(guildId), {
+      method: 'POST',
+      body: JSON.stringify({ userId, level })
+    });
+
+    if (!result.ok) {
+      const known = {
+        invalid_user: 'access.errInvalid',
+        invalid_level: 'access.errInvalid',
+        owner: 'access.errOwner',
+        forbidden: 'access.errForbidden'
+      }[result.data.error];
+
+      setAccessStatus(known
+        ? t(known, 'This identifier cannot be used.')
+        : t('account.errGeneric', 'Something went wrong. Try again.'));
+      return false;
+    }
+
+    renderAccess(result.data.entries);
+    return true;
+  }
+
+  async function grantAccess(event) {
+    event.preventDefault();
+
+    const userId = accessIdEl.value.trim();
+    const level = accessLevelEl.value === 'write' ? 'write' : 'read';
+
+    if (!/^\d{17,20}$/.test(userId)) {
+      setAccessStatus(t('access.errInvalid', 'Enter a Discord account ID: 17 to 20 digits.'));
+      return;
+    }
+
+    try {
+      if (await saveAccess(userId, level)) {
+        accessIdEl.value = '';
+        setAccessStatus(t('access.ok', 'Access saved.'));
+      }
+    } catch {
+      setAccessStatus(t('account.errOffline', 'Server unreachable'));
+    }
+  }
+
+  async function revokeAccess(userId, button) {
+    button.disabled = true;
+
+    try {
+      if (await saveAccess(userId, null)) {
+        setAccessStatus(t('access.okRemoved', 'Access removed.'));
+      }
+    } catch {
+      setAccessStatus(t('account.errOffline', 'Server unreachable'));
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -529,6 +742,10 @@
   form.addEventListener('submit', submit);
   signoutBtn.addEventListener('click', signout);
   guildEl.addEventListener('change', () => switchGuild(guildEl.value));
+  accessForm.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') grantAccess(event);
+  });
+  accessGrantEl.addEventListener('click', grantAccess);
 
   if (live) {
     refresh();

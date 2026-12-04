@@ -37,6 +37,20 @@ function createLegacyDatabase() {
      VALUES (?, ?, ?, ?, ?, ?)`
   ).run('g-legacy', 'u-cracked', 'Herobrine', 'b50ad385-829d-3141-a216-7e7d7539ba7f', 0, '2024-01-02T00:00:00.000Z');
 
+  // Table mod_actions telle qu'elle existait avant la colonne `reason`.
+  legacy.exec(`CREATE TABLE mod_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    moderator_id TEXT NOT NULL,
+    action_type TEXT NOT NULL,
+    target_id TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`);
+  legacy.prepare(
+    `INSERT INTO mod_actions (guild_id, moderator_id, action_type, target_id, created_at)
+     VALUES (?, ?, ?, ?, ?)`
+  ).run('g-legacy', 'u-staff', 'BAN', 'u-target', '2024-01-03T00:00:00.000Z');
+
   legacy.close();
   return file;
 }
@@ -74,4 +88,16 @@ test('une liaison antérieure non vérifiée reste active, pas en attente', () =
 
 test('les liaisons migrées restent interrogeables par pseudo', () => {
   assert.strictEqual(db.getLinkByMCName('g-legacy', 'Herobrine')?.userId, 'u-cracked');
+});
+
+test('la colonne reason est ajoutée aux mod_actions antérieures', () => {
+  const columns = db.db.prepare('PRAGMA table_info(mod_actions)').all().map(c => c.name);
+  assert.ok(columns.includes('reason'), 'colonne reason absente après migration');
+});
+
+test('un dossier antérieur reste lisible, sans raison', () => {
+  const action = db.getModAction('g-legacy', 1);
+  assert.strictEqual(action.actionType, 'BAN');
+  assert.strictEqual(action.targetId, 'u-target');
+  assert.strictEqual(action.reason, null);
 });

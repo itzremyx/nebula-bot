@@ -74,6 +74,6 @@ module.exports = {
       target,
       reason: `Rôle: ${role.name}`
     });
-    await recordModAction(interaction.guildId, interaction.user.id, 'ADDROLE', target.id);
+    await recordModAction(interaction.guildId, interaction.user.id, 'ADDROLE', target.id, `Rôle: ${role.name}`);
   }
 };

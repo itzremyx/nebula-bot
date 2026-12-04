@@ -85,6 +85,13 @@ const defaults = {
   // les noms de rôles, qui peuvent être renommés ou trompeurs.
   staffRoleIds: [],
 
+  // Comptes Discord qui administrent le site : accès complet en écriture sur
+  // tous les serveurs, et droit d'accorder ou de retirer l'accès d'autres
+  // comptes depuis la page « Compte ». Ce sont des identifiants de COMPTE
+  // (clic droit sur un membre → « Copier l'identifiant »), à ne pas confondre
+  // avec `staffRoleIds`, qui contient des identifiants de RÔLE.
+  webOwnerIds: [],
+
   // Nombre maximum de messages supprimables avec /purge
   maxPurgeCount: 100,
 

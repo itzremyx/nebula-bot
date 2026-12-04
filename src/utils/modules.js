@@ -139,7 +139,7 @@ const SETTINGS = [
     label: 'Salon des logs',
     type: 'channel',
     default: '',
-    hint: 'Salon de journal de modération. Vide : `modLogsChannelId` du fichier de configuration.'
+    hint: 'Salon de journal de modération. Vide : modLogsChannelId du fichier de configuration.'
   }),
   storedSetting({
     key: 'welcome_channel_id',
