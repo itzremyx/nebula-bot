@@ -10,6 +10,7 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
  * Rangée des boutons « Pour » / « Contre » d'une suggestion.
  * Le décompte est incrusté dans les labels : un clic réédite le message.
  * Le bouton du vote exprimé par le lecteur est mis en évidence.
+ * `{ disabled: true }` fige la rangée une fois la suggestion tranchée.
  */
 function voteRow(messageId, votes = { up: 0, down: 0, mine: null }, { disabled = false } = {}) {
   const up = votes.up ?? 0;
