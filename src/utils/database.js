@@ -91,6 +91,84 @@ db.exec(`CREATE TABLE IF NOT EXISTS xp_message_cooldowns (
   PRIMARY KEY (user_id, guild_id)
 )`);
 
+// Journal des modifications manuelles d'XP : qui a touché au compte, de
+// combien, et l'état avant/après. `mod_actions` garde l'action, cette table
+// garde le détail chiffré.
+db.exec(`CREATE TABLE IF NOT EXISTS xp_adjustments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id TEXT NOT NULL,
+  moderator_id TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  delta INTEGER NOT NULL,
+  xp_before INTEGER NOT NULL,
+  xp_after INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+)`);
+
+// Cooldown générique des commandes : une ligne par membre, serveur et
+// commande. Distinct de `xp_message_cooldowns`, qui suit un rythme propre et
+// est lu à chaque message.
+db.exec(`CREATE TABLE IF NOT EXISTS command_cooldowns (
+  user_id TEXT NOT NULL,
+  guild_id TEXT NOT NULL,
+  command TEXT NOT NULL,
+  last_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, guild_id, command)
+)`);
+
+// Comptes du site. `user_id` est l'identifiant Discord : c'est lui qui relie un
+// compte à ses consentements par serveur. Le mot de passe n'est jamais stocké,
+// seulement son condensat scrypt et le sel qui l'accompagne.
+db.exec(`CREATE TABLE IF NOT EXISTS web_users (
+  user_id TEXT PRIMARY KEY,
+  username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+  password_hash TEXT NOT NULL,
+  password_salt TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_login_at TEXT
+)`);
+
+// Sessions ouvertes : la valeur du cookie n'est pas stockée, seulement son
+// condensat. Une fuite de la base ne permet donc pas de rejouer une session.
+db.exec(`CREATE TABLE IF NOT EXISTS web_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+)`);
+
+// Codes de liaison à usage unique : `/site-link` en génère un dans Discord, le
+// site le consomme pour prouver l'identité Discord du compte qu'il crée.
+// Sans ce détour, n'importe qui pourrait s'inscrire avec l'identifiant d'un
+// autre membre et lire ses consentements.
+db.exec(`CREATE TABLE IF NOT EXISTS web_link_codes (
+  code TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+)`);
+
+// Acceptation des documents légaux, serveur par serveur. `version` permet de
+// redemander l'accord quand un texte change, sans effacer l'historique.
+db.exec(`CREATE TABLE IF NOT EXISTS consents (
+  user_id TEXT NOT NULL,
+  guild_id TEXT NOT NULL,
+  document TEXT NOT NULL,
+  version TEXT NOT NULL,
+  accepted_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, guild_id, document)
+)`);
+
+// Serveurs connus du site, alimentés à la connexion du bot : la page « Compte »
+// les liste sans avoir à interroger Discord.
+db.exec(`CREATE TABLE IF NOT EXISTS guilds (
+  guild_id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  seen_at TEXT NOT NULL
+)`);
+
 db.exec(`CREATE TABLE IF NOT EXISTS auto_roles (
   guild_id TEXT NOT NULL,
   role_id TEXT NOT NULL,
@@ -140,12 +218,24 @@ for (const [column, ddl] of [
   }
 }
 
+// Date du premier franchissement du seuil de votes. Sert à ne prévenir le
+// staff qu'une seule fois par suggestion.
+for (const [column, ddl] of [
+  ['alerted_at', `ALTER TABLE suggestions ADD COLUMN alerted_at TEXT`]
+]) {
+  const exists = db.prepare(`PRAGMA table_info(suggestions)`).all().some(c => c.name === column);
+  if (!exists) db.exec(ddl);
+}
+
 // Index pour les requêtes fréquentes
 db.exec(`CREATE INDEX IF NOT EXISTS idx_mod_actions_guild ON mod_actions (guild_id, created_at)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_warns_user ON warns (guild_id, user_id)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_guild ON xp (guild_id, xp DESC)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets (guild_id, user_id, status)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_suggestion_votes_message ON suggestion_votes (message_id)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_adjustments_target ON xp_adjustments (guild_id, target_id, created_at)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_web_sessions_user ON web_sessions (user_id, expires_at)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_consents_guild ON consents (guild_id, user_id)`);
 
 const now = () => new Date().toISOString();
 
@@ -292,6 +382,28 @@ function resetXP(userId, guildId) {
   return setXP(userId, guildId, 0).before;
 }
 
+/**
+ * Cooldown d'une commande : enregistre le passage et dit si l'appel est
+ * autorisé. `last` est la date (ms) du précédent appel, ou null.
+ * Un membre différent ou une commande différente ne se marchent pas dessus.
+ */
+function takeCommandCooldown(userId, guildId, command, cooldownMs, at = Date.now()) {
+  if (!(cooldownMs > 0)) return { allowed: true, last: null };
+
+  const row = db.prepare(
+    `SELECT last_at FROM command_cooldowns WHERE user_id = ? AND guild_id = ? AND command = ?`
+  ).get(userId, guildId, command);
+
+  const last = row ? Number(row.last_at) : null;
+  if (last !== null && at - last < cooldownMs) return { allowed: false, last, retryInMs: cooldownMs - (at - last) };
+
+  db.prepare(
+    `INSERT OR REPLACE INTO command_cooldowns (user_id, guild_id, command, last_at) VALUES (?, ?, ?, ?)`
+  ).run(userId, guildId, command, at);
+
+  return { allowed: true, last };
+}
+
 module.exports = {
   db,
 
@@ -431,6 +543,62 @@ module.exports = {
   },
 
   /**
+   * Cooldown d'une commande (voir takeCommandCooldown).
+   */
+  takeCommandCooldown,
+
+  /**
+   * Trace une modification manuelle d'XP. `kind` : 'give', 'set' ou 'reset'.
+   */
+  recordXPAdjustment(guildId, { moderatorId, targetId, kind, xpBefore, xpAfter }) {
+    db.prepare(
+      `INSERT INTO xp_adjustments
+         (guild_id, moderator_id, target_id, kind, delta, xp_before, xp_after, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(
+      guildId,
+      moderatorId,
+      targetId,
+      kind,
+      Number(xpAfter) - Number(xpBefore),
+      Number(xpBefore),
+      Number(xpAfter),
+      now()
+    );
+  },
+
+  /**
+   * Dernières modifications manuelles d'XP d'un membre.
+   * Forme : [{ moderatorId, kind, delta, xpBefore, xpAfter, createdAt }]
+   */
+  getXPAdjustments(guildId, targetId, limit = 10) {
+    return db.prepare(
+      `SELECT moderator_id, kind, delta, xp_before, xp_after, created_at
+       FROM xp_adjustments WHERE guild_id = ? AND target_id = ?
+       ORDER BY id DESC LIMIT ?`
+    ).all(guildId, targetId, limit).map(row => ({
+      moderatorId: row.moderator_id,
+      kind: row.kind,
+      delta: row.delta,
+      xpBefore: row.xp_before,
+      xpAfter: row.xp_after,
+      createdAt: row.created_at
+    }));
+  },
+
+  /**
+   * Marque une suggestion comme signalée au staff.
+   * Retourne true au premier appel seulement : l'appelant peut prévenir sans
+   * risquer de répéter l'alerte à chaque vote.
+   */
+  markSuggestionAlerted(messageId) {
+    const result = db.prepare(
+      `UPDATE suggestions SET alerted_at = ? WHERE message_id = ? AND alerted_at IS NULL`
+    ).run(now(), messageId);
+    return Number(result.changes) > 0;
+  },
+
+  /**
    * Enregistre une action de modération pour les stats.
    */
   recordModAction(guildId, moderatorId, actionType, targetId) {
@@ -480,6 +648,24 @@ module.exports = {
    */
   updateSuggestionStatus(messageId, status) {
     db.prepare(`UPDATE suggestions SET status = ? WHERE message_id = ?`).run(status, messageId);
+  },
+
+  /**
+   * Suggestion par son message. Forme : { guildId, channelId, userId, content, status } ou null.
+   */
+  getSuggestion(messageId) {
+    const row = db.prepare(
+      `SELECT guild_id, channel_id, user_id, content, status FROM suggestions WHERE message_id = ?`
+    ).get(messageId);
+    if (!row) return null;
+
+    return {
+      guildId: row.guild_id,
+      channelId: row.channel_id,
+      userId: row.user_id,
+      content: row.content,
+      status: row.status
+    };
   },
 
   /**
@@ -728,5 +914,167 @@ module.exports = {
   getGuildFeature(guildId, feature) {
     const row = db.prepare(`SELECT value FROM guild_features WHERE guild_id = ? AND feature = ?`).get(guildId, feature);
     return row ? row.value : null;
+  },
+
+  /*
+   * Comptes du site et sessions.
+   */
+
+  /**
+   * Crée un compte du site. `userId` est l'identifiant Discord vérifié en amont
+   * par un code de liaison émis dans Discord.
+   * Retourne false si le pseudo est déjà pris.
+   */
+  createWebUser({ userId, username, passwordHash, passwordSalt }) {
+    const taken = db.prepare(`SELECT 1 AS found FROM web_users WHERE username = ?`).get(username);
+    if (taken) return false;
+
+    db.prepare(
+      `INSERT OR REPLACE INTO web_users (user_id, username, password_hash, password_salt, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(userId, username, passwordHash, passwordSalt, now());
+
+    return true;
+  },
+
+  /**
+   * Compte par pseudo (insensible à la casse) ou par identifiant Discord.
+   */
+  getWebUser(identifier) {
+    const row = db.prepare(
+      `SELECT * FROM web_users WHERE user_id = ? OR username = ?`
+    ).get(identifier, identifier);
+    if (!row) return null;
+
+    return {
+      userId: row.user_id,
+      username: row.username,
+      passwordHash: row.password_hash,
+      passwordSalt: row.password_salt,
+      createdAt: row.created_at,
+      lastLoginAt: row.last_login_at
+    };
+  },
+
+  touchWebUserLogin(userId) {
+    db.prepare(`UPDATE web_users SET last_login_at = ? WHERE user_id = ?`).run(now(), userId);
+  },
+
+  /**
+   * Ouvre une session. Seul le condensat du jeton est stocké.
+   */
+  createWebSession(tokenHash, userId, expiresAt) {
+    const stamp = now();
+    db.prepare(
+      `INSERT INTO web_sessions (token_hash, user_id, created_at, last_seen_at, expires_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).run(tokenHash, userId, stamp, stamp, expiresAt);
+  },
+
+  /**
+   * Session valide pour ce condensat, ou null si inconnue ou expirée.
+   * La date de dernière visite est rafraîchie au passage.
+   */
+  getWebSession(tokenHash, at = Date.now()) {
+    const row = db.prepare(`SELECT * FROM web_sessions WHERE token_hash = ?`).get(tokenHash);
+    if (!row) return null;
+    if (Date.parse(row.expires_at) <= at) {
+      db.prepare(`DELETE FROM web_sessions WHERE token_hash = ?`).run(tokenHash);
+      return null;
+    }
+
+    db.prepare(`UPDATE web_sessions SET last_seen_at = ? WHERE token_hash = ?`).run(now(), tokenHash);
+    return { userId: row.user_id, createdAt: row.created_at, expiresAt: row.expires_at };
+  },
+
+  deleteWebSession(tokenHash) {
+    const result = db.prepare(`DELETE FROM web_sessions WHERE token_hash = ?`).run(tokenHash);
+    return Number(result.changes) > 0;
+  },
+
+  /**
+   * Purge les sessions échues. Retourne le nombre de lignes supprimées.
+   */
+  pruneWebSessions(at = Date.now()) {
+    const result = db.prepare(`DELETE FROM web_sessions WHERE expires_at <= ?`).run(new Date(at).toISOString());
+    return Number(result.changes);
+  },
+
+  /*
+   * Codes de liaison : émis dans Discord par /site-link, consommés une fois
+   * par le site pour prouver l'identité Discord du compte créé.
+   */
+
+  createLinkCode(code, userId, expiresAt) {
+    db.prepare(
+      `INSERT OR REPLACE INTO web_link_codes (code, user_id, created_at, expires_at)
+       VALUES (?, ?, ?, ?)`
+    ).run(code, userId, now(), expiresAt);
+  },
+
+  /**
+   * Code encore valable. Ne le consomme pas : l'appelant décide quand.
+   */
+  getLinkCode(code, at = Date.now()) {
+    const row = db.prepare(`SELECT * FROM web_link_codes WHERE code = ?`).get(String(code).toUpperCase());
+    if (!row) return null;
+    if (Date.parse(row.expires_at) <= at) return null;
+    return { code: row.code, userId: row.user_id, expiresAt: row.expires_at };
+  },
+
+  deleteLinkCode(code) {
+    db.prepare(`DELETE FROM web_link_codes WHERE code = ?`).run(String(code).toUpperCase());
+  },
+
+  /*
+   * Serveurs connus et consentements.
+   */
+
+  /**
+   * Enregistre ou renomme un serveur (appelé à la connexion du bot).
+   */
+  upsertGuild(guildId, name) {
+    db.prepare(
+      `INSERT INTO guilds (guild_id, name, seen_at) VALUES (?, ?, ?)
+       ON CONFLICT(guild_id) DO UPDATE SET name = excluded.name, seen_at = excluded.seen_at`
+    ).run(guildId, name, now());
+  },
+
+  /**
+   * Serveurs connus, triés par nom. Forme : [{ guildId, name }]
+   */
+  getGuilds() {
+    return db.prepare(`SELECT guild_id, name FROM guilds ORDER BY name COLLATE NOCASE`)
+      .all()
+      .map(row => ({ guildId: row.guild_id, name: row.name }));
+  },
+
+  /**
+   * Enregistre l'acceptation d'un document pour un serveur. Retourne la date
+   * d'acceptation, relue en base (une seule ligne par document et par serveur).
+   */
+  setConsent(userId, guildId, document, version) {
+    const stamp = now();
+    db.prepare(
+      `INSERT INTO consents (user_id, guild_id, document, version, accepted_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, guild_id, document)
+       DO UPDATE SET version = excluded.version, accepted_at = excluded.accepted_at`
+    ).run(userId, guildId, document, version, stamp);
+    return stamp;
+  },
+
+  /**
+   * Consentements d'un compte. Forme : [{ guildId, document, version, acceptedAt }]
+   */
+  getConsents(userId) {
+    return db.prepare(
+      `SELECT guild_id, document, version, accepted_at FROM consents WHERE user_id = ?`
+    ).all(userId).map(row => ({
+      guildId: row.guild_id,
+      document: row.document,
+      version: row.version,
+      acceptedAt: row.accepted_at
+    }));
   }
 };

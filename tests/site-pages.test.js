@@ -52,6 +52,11 @@ function makeNode(tag = 'div') {
     addEventListener(type, fn) {
       (this.listeners[type] ||= []).push(fn);
     },
+    // Les formulaires de site/account.html remettent les champs à zéro après
+    // un envoi réussi.
+    reset() {
+      this.resetCount = (this.resetCount || 0) + 1;
+    },
     // Un vrai querySelector renvoie toujours le même nœud : on le mémorise,
     // sinon les assertions liraient un nœud différent de celui écrit par la page.
     querySelector(sel) {
@@ -76,7 +81,7 @@ function makeNode(tag = 'div') {
   return node;
 }
 
-function makeDocument(ids) {
+function makeDocument(ids, allSelector = []) {
   const registry = {};
   for (const id of ids) registry[id] = makeNode();
 
@@ -85,7 +90,7 @@ function makeDocument(ids) {
     createElement: (tag) => makeNode(tag),
     createDocumentFragment: () => makeNode('fragment'),
     getElementById: (id) => registry[id] ?? (registry[id] = makeNode()),
-    querySelectorAll: () => [],
+    querySelectorAll: (selector) => allSelector.filter((node) => node._selector === selector),
     querySelector: () => makeNode()
   };
 }
@@ -116,19 +121,27 @@ function check(label, condition, detail) {
 }
 
 // --- 1. Page niveaux -------------------------------------------------------
-function testLevels() {
+async function testLevels() {
   console.log('\nlevels.html');
   const html = fs.readFileSync(path.join(ROOT, 'site', 'levels.html'), 'utf8');
   const code = extractInlineScript(html);
 
-  const doc = makeDocument(['cooldown', 'cooldown-value', 'tiers', 'tier-table', 'output', 'chart']);
+  check('plus de bloc à copier', !/copy-config|id="output"/.test(html));
+  check(
+    'dictionnaires chargés avant le script inline',
+    html.indexOf('lang/en.js') < html.indexOf('<script>\n(function () {')
+  );
+
+  const doc = makeDocument([
+    'cooldown', 'cooldown-value', 'tiers', 'tier-table', 'chart',
+    'save', 'save-status', 'save-mode', 'add-tier', 'reset'
+  ]);
   doc.getElementById('cooldown').value = '60';
 
   const ctx = {
     window: {},
     document: doc,
     console: { assert: () => {}, log: () => {}, error: () => {} },
-    navigator: { clipboard: { writeText: async () => {} } },
     setTimeout: () => 0,
     Intl,
     Number,
@@ -143,22 +156,29 @@ function testLevels() {
   vm.createContext(ctx);
   vm.runInContext(code, ctx, { filename: 'levels.html' });
 
+  // Ouverte depuis le disque, la page ne peut pas écrire : bouton inerte.
+  check('enregistrement désactivé hors du site', doc.getElementById('save').disabled === true);
+  check(
+    'API indisponible hors ligne',
+    doc.getElementById('save-mode').textContent === 'API unavailable',
+    doc.getElementById('save-mode').textContent
+  );
+
   const table = doc.getElementById('tier-table');
   const rows = table.children;
   check('trois paliers par défaut', rows.length === 3, `${rows.length} lignes`);
 
   // Chaque ligne : [niveau, xp, messages, durée, rôle]
-  // Intl en fr-FR groupe les milliers avec une espace fine insécable (U+202F).
   const cellsOf = (row) =>
-    row.children.map((c) => c.textContent.replace(/[  ]/g, ' ').trim());
+    row.children.map((c) => c.textContent.replace(/[\u202f\u00a0]/g, ' ').trim());
   const first = cellsOf(rows[0]);
   const second = cellsOf(rows[1]);
   const third = cellsOf(rows[2]);
 
   // 25*(n-1)^2 : niveau 5 = 400, 10 = 2025, 20 = 9025
   check('niveau 5 → 400 XP', first[1] === '400', first[1]);
-  check('niveau 10 → 2 025 XP', second[1] === '2 025', second[1]);
-  check('niveau 20 → 9 025 XP', third[1] === '9 025', third[1]);
+  check('niveau 10 → 2 025 XP', second[1] === '2,025', second[1]);
+  check('niveau 20 → 9 025 XP', third[1] === '9,025', third[1]);
 
   // messages = ceil(xp / 20)
   check('niveau 5 → 20 messages', first[2] === '20', first[2]);
@@ -167,21 +187,12 @@ function testLevels() {
   // durée = messages × 60 s
   check('niveau 5 → 20 min', first[3] === '20 min', first[3]);
 
-  const config = doc.getElementById('output').querySelector('code').textContent;
-  check('config contient levelingCooldownMs: 60000', config.includes('levelingCooldownMs: 60000'), config);
-  check('config contient les trois paliers', (config.match(/level:\s*\d+/g) || []).length === 3, config);
-  check('config signale les rôles manquants', config.includes('<ID_DU_ROLE>'));
-
   // Changer la fenêtre de refroidissement doit changer la durée.
   const slider = doc.getElementById('cooldown');
   slider.value = '120';
   slider.listeners.input[0]();
   const after = cellsOf(doc.getElementById('tier-table').children[0]);
   check('refroidissement 120 s → 40 min', after[3] === '40 min', after[3]);
-  check(
-    'config reflète 120000 ms',
-    doc.getElementById('output').querySelector('code').textContent.includes('levelingCooldownMs: 120000')
-  );
 
   // Le graphique doit produire une polyline de 100 points.
   const chart = doc.getElementById('chart');
@@ -191,6 +202,93 @@ function testLevels() {
     const count = polyline[1].trim().split(/\s+/).length;
     check('courbe = 100 points (niveaux 1-100)', count === 100, String(count));
   }
+
+  // --- Enregistrement direct, servi par le bot -----------------------------
+  const calls = [];
+  const payload = {
+    cooldownMs: 90000,
+    roles: [{ level: 10, roleId: '123456789012345678' }],
+    canWrite: true,
+    user: 'swann',
+    guildId: '1'
+  };
+
+  const liveDoc = makeDocument([
+    'cooldown', 'cooldown-value', 'tiers', 'tier-table', 'chart',
+    'save', 'save-status', 'save-mode', 'add-tier', 'reset'
+  ]);
+  liveDoc.getElementById('cooldown').value = '60';
+
+  function fetchStub(url, options) {
+    calls.push({ url, options: options || {} });
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => (calls.length === 1 ? payload : { ...payload, cooldownMs: 120000 })
+    });
+  }
+
+  const liveCtx = {
+    window: { location: { protocol: 'https:', search: '' } },
+    document: liveDoc,
+    console: { assert: () => {}, log: () => {}, error: () => {} },
+    setTimeout: () => 0,
+    fetch: fetchStub,
+    Intl,
+    Number,
+    Math,
+    String,
+    JSON,
+    Array,
+    Object
+  };
+  liveCtx.window.fetch = fetchStub;
+  liveCtx.window.document = liveDoc;
+
+  vm.createContext(liveCtx);
+  vm.runInContext(code, liveCtx, { filename: 'levels.html#live' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  check('GET /api/levels au chargement', calls[0]?.url === '/api/levels', calls[0]?.url);
+  check(
+    'session envoyée avec le cookie',
+    calls[0]?.options.credentials === 'same-origin',
+    String(calls[0]?.options.credentials)
+  );
+  check(
+    'aucun jeton dans l’en-tête',
+    !Object.keys(calls[0]?.options.headers || {}).some((h) => /authorization/i.test(h))
+  );
+  check(
+    'réglages serveur appliqués',
+    cellsOf(liveDoc.getElementById('tier-table').children[0])[0] === '10'
+  );
+  check('bouton actif pour un compte staff', liveDoc.getElementById('save').disabled === false);
+  check(
+    'mode affiche le compte',
+    liveDoc.getElementById('save-mode').textContent === 'signed in as swann',
+    liveDoc.getElementById('save-mode').textContent
+  );
+
+  // L'utilisateur change la fenêtre avant d'enregistrer : le corps doit
+  // refléter l'état courant de la page, pas celui du chargement.
+  const liveSlider = liveDoc.getElementById('cooldown');
+  liveSlider.value = '120';
+  liveSlider.listeners.input[0]();
+
+  await liveDoc.getElementById('save').listeners.click[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const post = calls[1];
+  check('POST /api/levels', post?.options.method === 'POST', String(post?.options.method));
+  check('POST porte aussi la session', post?.options.credentials === 'same-origin');
+
+  const body = JSON.parse(post?.options.body || '{}');
+  check('corps : cooldown en ms', body.cooldownMs === 120000, String(body.cooldownMs));
+  check('corps : un palier', body.roles?.length === 1, String(body.roles?.length));
+  check('corps : rôle conservé', body.roles?.[0]?.roleId === '123456789012345678');
+  check('enregistrement confirmé', liveDoc.getElementById('save-status').textContent === 'Saved',
+    liveDoc.getElementById('save-status').textContent);
 }
 
 // --- 2. Page journaux ------------------------------------------------------
@@ -251,7 +349,9 @@ function testLogs() {
 
   const list = doc.getElementById('logs');
   check('une ligne par entrée', list.children.length === payload.entries.length, String(list.children.length));
-  check('compteur initial = tout', doc.getElementById('count').textContent === `${payload.totalLines} / ${payload.totalLines} lignes`, doc.getElementById('count').textContent);
+  // Le harnais ne charge pas les dictionnaires : la page retombe sur ses
+  // libellés anglais par défaut.
+  check('compteur initial = tout', doc.getElementById('count').textContent === `${payload.totalLines} / ${payload.totalLines} lines`, doc.getElementById('count').textContent);
   check('stat erreurs = counts.ERROR', doc.getElementById('stat-errors').textContent === String(payload.counts.ERROR || 0), doc.getElementById('stat-errors').textContent);
 
   // Filtre par niveau : seules les lignes ERROR restent visibles.
@@ -274,8 +374,223 @@ function testLogs() {
   check('recherche restreint le résultat', matched < payload.totalLines, `${matched}/${payload.totalLines}`);
 }
 
-testLevels();
-testLogs();
+// --- 3. Page modules -------------------------------------------------------
+async function testModules() {
+  console.log('\nmodules.html');
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'modules.html'), 'utf8');
+  const code = extractInlineScript(html);
 
-console.log(failures ? `\n${failures} échec(s)` : '\nTout est vert');
-process.exit(failures ? 1 : 0);
+  check('lien vers la page compte', /href="account\.html"/.test(html));
+  check('dictionnaires avant le script inline', html.indexOf('lang/en.js') < html.indexOf('<script>\n(function () {'));
+
+  const state = {
+    guildId: '1',
+    groups: [
+      {
+        id: 'progression',
+        label: 'Progression',
+        fields: [
+          {
+            key: 'xp_message_min', label: 'XP par message', type: 'number', unit: 'XP',
+            min: 1, max: 100, step: 1, hint: '', value: 15, default: 15
+          },
+          {
+            key: 'voice_enabled', label: 'XP vocal', type: 'bool',
+            min: null, max: null, step: null, hint: 'Compte le temps passé en vocal.', value: true, default: true
+          }
+        ]
+      },
+      {
+        id: 'accueil',
+        label: 'Salons et accueil',
+        fields: [
+          {
+            key: 'welcome_channel_id', label: 'Salon de bienvenue', type: 'channel', unit: null,
+            min: null, max: null, step: null, hint: 'Salon des nouveaux membres.', value: '', default: ''
+          }
+        ]
+      }
+    ],
+    canWrite: true,
+    user: 'swann'
+  };
+
+  const calls = [];
+  const session = {
+    authenticated: true,
+    user: { userId: '42', username: 'swann' },
+    guilds: [{ guildId: '1', name: 'Nebula' }],
+    guildId: '1',
+    consent: null
+  };
+
+  function fetchStub(url, options) {
+    calls.push({ url, options: options || {} });
+    if (url === '/api/session') {
+      return Promise.resolve({ ok: true, status: 200, json: async () => session });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => state });
+  }
+
+  const doc = makeDocument(['groups', 'guild', 'user', 'mode', 'status', 'save', 'reload']);
+  const ctx = {
+    window: { location: { protocol: 'https:' } },
+    document: doc,
+    console: { assert: () => {}, log: () => {}, error: () => {} },
+    setTimeout: () => 0,
+    fetch: fetchStub,
+    Intl,
+    Number,
+    Math,
+    String,
+    JSON,
+    Array,
+    Object,
+    Boolean
+  };
+  ctx.window.fetch = fetchStub;
+  ctx.window.document = doc;
+
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx, { filename: 'modules.html' });
+  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
+
+  check('session lue au chargement', calls[0]?.url === '/api/session', calls[0]?.url);
+  check('session envoyée avec le cookie', calls[0]?.options.credentials === 'same-origin');
+  check('modules lus pour le serveur actif', calls[1]?.url === '/api/modules?guild=1', calls[1]?.url);
+  check('aucun jeton dans l’en-tête',
+    !Object.keys(calls[1]?.options.headers || {}).some((h) => /authorization/i.test(h)));
+
+  const groups = doc.getElementById('groups').children;
+  check('un bloc par groupe', groups.length === 2, String(groups.length));
+
+  const first = groups[0].children;
+  check('le groupe porte ses champs', first.length === 3, String(first.length));
+
+  // Chaque champ : [texte, contrôle]. Le contrôle du nombre est un input.
+  const numberInput = first[1].children[1].children[0];
+  check('valeur du nombre rendue', numberInput.value === '15', numberInput.value);
+  check('unités affichées', first[1].children[1].children[1].textContent === 'XP');
+
+  const checkbox = first[2].children[1].children[0];
+  check('interrupteur coché', checkbox.checked === true);
+  check('type de l’interrupteur', checkbox.type === 'checkbox');
+
+  const channelInput = groups[1].children[1].children[1].children[0];
+  check('salon vide rendu vide', channelInput.value === '');
+  check('bouton actif pour le staff', doc.getElementById('save').disabled === false);
+  check('mode = session staff', doc.getElementById('mode').textContent === 'staff session',
+    doc.getElementById('mode').textContent);
+
+  // L'utilisateur change une valeur : le corps doit refléter l'état courant.
+  numberInput.value = '22';
+  checkbox.checked = false;
+  channelInput.value = '123456789012345678';
+
+  await doc.getElementById('save').listeners.click[0]();
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const post = calls[2];
+  check('POST /api/modules', post?.options.method === 'POST', String(post?.options.method));
+  check('POST porte aussi la session', post?.options.credentials === 'same-origin');
+
+  const body = JSON.parse(post?.options.body || '{}');
+  check('corps : nombre modifié', body.xp_message_min === 22, String(body.xp_message_min));
+  check('corps : interrupteur modifié', body.voice_enabled === false, String(body.voice_enabled));
+  check('corps : salon modifié', body.welcome_channel_id === '123456789012345678');
+  check('enregistrement confirmé', doc.getElementById('status').textContent === 'Saved',
+    doc.getElementById('status').textContent);
+}
+
+// --- 4. Page compte --------------------------------------------------------
+async function testAccount() {
+  console.log('\naccount.html');
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'account.html'), 'utf8');
+  const code = extractInlineScript(html);
+
+  check('un seul formulaire', (html.match(/<form/g) || []).length === 1);
+  check('dictionnaires avant le script inline', html.indexOf('lang/en.js') < html.indexOf('<script>\n(function () {'));
+
+  const signedOut = {
+    authenticated: false,
+    guilds: [{ guildId: '1', name: 'Nebula' }],
+    guildId: '1',
+    consent: null
+  };
+
+  const calls = [];
+  function fetchStub(url, options) {
+    calls.push({ url, options: options || {} });
+    if (url === '/api/session') {
+      return Promise.resolve({ ok: true, status: 200, json: async () => signedOut });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  }
+
+  const doc = makeDocument([
+    'signed', 'consents', 'forms', 'form', 'who', 'mode', 'status',
+    'session-status', 'guild', 'consent-list', 'consent-guild', 'no-servers',
+    'submit', 'signout', 'tab-signin', 'tab-signup', 'code', 'username', 'password'
+  ]);
+
+  const ctx = {
+    window: { location: { protocol: 'https:' } },
+    document: doc,
+    console: { assert: () => {}, log: () => {}, error: () => {} },
+    setTimeout: () => 0,
+    fetch: fetchStub,
+    Date,
+    Intl,
+    Number,
+    Math,
+    String,
+    JSON,
+    Array,
+    Object,
+    Boolean
+  };
+  ctx.window.fetch = fetchStub;
+  ctx.window.document = doc;
+
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx, { filename: 'account.html' });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  check('session lue au chargement', calls[0]?.url === '/api/session', calls[0]?.url);
+  check('cookie envoyé', calls[0]?.options.credentials === 'same-origin');
+  check('formulaire visible sans compte', doc.getElementById('forms').hidden === false);
+  check('session masquée sans compte', doc.getElementById('signed').hidden === true);
+  check('consentements masqués sans compte', doc.getElementById('consents').hidden === true);
+  check('serveurs listés', doc.getElementById('guild').children.length === 1);
+
+  // Passage en création de compte : le champ code apparaît.
+  doc.getElementById('tab-signup').listeners.click[0]();
+  check('mode création de compte', doc.getElementById('submit').textContent === 'Create the account',
+    doc.getElementById('submit').textContent);
+
+  doc.getElementById('username').value = 'swann';
+  doc.getElementById('password').value = 'motdepasse123';
+  doc.getElementById('code').value = 'abc123';
+
+  await doc.getElementById('form').listeners.submit[0]({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  const post = calls.find((c) => c.url === '/api/register');
+  check('POST /api/register', Boolean(post), String(post?.url));
+  check('cookie envoyé à l’inscription', post?.options.credentials === 'same-origin');
+
+  const body = JSON.parse(post?.options.body || '{}');
+  check('corps : pseudo', body.username === 'swann', body.username);
+  check('corps : code en majuscules', body.code === 'ABC123', body.code);
+}
+
+(async () => {
+  await testLevels();
+  testLogs();
+  await testModules();
+  await testAccount();
+
+  console.log(failures ? `\n${failures} échec(s)` : '\nTout est vert');
+  process.exit(failures ? 1 : 0);
+})();

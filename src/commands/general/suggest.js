@@ -1,8 +1,19 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { baseEmbed, THEME } = require('../../utils/embeds');
-const { createSuggestion, getGuildFeature } = require('../../utils/database');
+const { createSuggestion, getGuildFeature, takeCommandCooldown } = require('../../utils/database');
 const { voteRow } = require('../../utils/suggestions');
+const { getModuleValue } = require('../../utils/modules');
 const config = require('../../config');
+
+/**
+ * « 45 secondes », « 2 minutes » : une durée lisible plutôt qu'un nombre de ms.
+ */
+function formatDelay(ms) {
+  const seconds = Math.ceil(ms / 1000);
+  if (seconds < 60) return `${seconds} secondes`;
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? 'une minute' : `${minutes} minutes`;
+}
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -23,6 +34,21 @@ module.exports = {
         embeds: [baseEmbed({
           color: config.errorColor,
           title: `❌ Aucun salon de suggestions configuré.\nUn administrateur doit le définir via \`/setup\` → *Salon de suggestions*.`
+        })],
+        ephemeral: true
+      });
+    }
+
+    // Le cooldown se règle par serveur (page Modules). Il porte sur le membre,
+    // pas sur le salon : envoyer trois idées d'affilée n'aide personne.
+    const cooldownMs = getModuleValue(interaction.guildId, 'suggest_cooldown_ms');
+    const cooldown = takeCommandCooldown(interaction.user.id, interaction.guildId, 'suggest', cooldownMs);
+    if (!cooldown.allowed) {
+      return interaction.reply({
+        embeds: [baseEmbed({
+          color: config.warningColor,
+          title: `⚠️ Une idée à la fois`,
+          description: `Tu pourras proposer une nouvelle suggestion dans \`${formatDelay(cooldown.retryInMs)}\`.`
         })],
         ephemeral: true
       });

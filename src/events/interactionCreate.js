@@ -21,7 +21,8 @@ const {
 } = require('../utils/database');
 const { createPanel, createTicketChannel } = require('../utils/ticket');
 const { publishRolesPanel, resolveAutoRoles, handleRolesInteraction } = require('../utils/roles');
-const { voteRow } = require('../utils/suggestions');const { handleHelpInteraction, CUSTOM_ID: HELP_CUSTOM_ID } = require('../utils/help');
+const { voteRow, announceThreshold } = require('../utils/suggestions');
+const { handleHelpInteraction, CUSTOM_ID: HELP_CUSTOM_ID } = require('../utils/help');
 const config = require('../config');
 
 function noPermission(interaction) {
@@ -389,6 +390,13 @@ module.exports = {
           });
         } catch (err) {
           console.error('[suggest] Vote non rafraîchi :', err.message);
+        }
+
+        // Une suggestion qui atteint son seuil prévient le staff, une seule fois.
+        try {
+          await announceThreshold(interaction.channel, messageId, votes);
+        } catch (err) {
+          console.error('[suggest] Seuil non signalé :', err.message);
         }
 
         const { mine } = votes;

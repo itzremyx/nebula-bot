@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-title="modules.title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modules — Nebula</title>
+<meta name="description" content="Per-server Nebula settings: progression, voice, suggestions and welcome.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <path d="M6 2.5h4M8 2.5v1.2"/>
+          <path d="M5 7.2a3.6 3.6 0 0 1 6 0"/>
+          <path d="M4.4 9.5h7.2l-1 3.4a1.6 1.6 0 0 1-1.5 1.1h-1.8a1.6 1.6 0 0 1-1.5-1.1z"/>
+          <path d="M8 8.4v.9"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">Nebula</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
+      </span>
+    </a>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
+      <a class="nav__link" href="index.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
+        <span data-i18n="nav.overview">Overview</span>
+      </a>
+      <a class="nav__link" href="logs.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
+        <span data-i18n="nav.logs">Logs</span>
+      </a>
+      <a class="nav__link" href="levels.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html" aria-current="page">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
+      <a class="nav__link" href="terms.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
+        <span data-i18n="nav.terms">Terms</span>
+      </a>
+      <a class="nav__link" href="privacy.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
+        <span data-i18n="nav.privacy">Privacy</span>
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="wrap wrap--wide">
+
+      <header class="page-head">
+        <p class="eyebrow" data-i18n="modules.eyebrow">Configuration</p>
+        <h1 data-i18n="modules.h1">Modules</h1>
+        <p class="lede" data-i18n="modules.lede">
+          Every setting the bot needs a value for, grouped by module. Values are stored per server and
+          apply at once, without a restart.
+        </p>
+      </header>
+
+      <ul class="brief">
+        <li data-i18n="modules.brief1">One field per value: switch, number or channel identifier.</li>
+        <li data-i18n="modules.brief2">Settings are stored in the bot database, server by server.</li>
+        <li data-i18n="modules.brief3">Nothing is applied until you press Save.</li>
+      </ul>
+
+      <div class="note">
+        <div class="note__body">
+          <span class="note__title" data-i18n="modules.noteTitle">Who can save</span>
+          <p data-i18n-html="modules.noteBody">
+            Reading is open to anyone who can reach the site. Saving needs a site account tied to a
+            member of the server staff (permission <em>Manage Channels</em>, administrator, or a role
+            listed in <code>staffRoleIds</code>). Without an account the page stays read only:
+            <a href="account.html">sign in</a>.
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h2 class="card__title card__title--flush" data-i18n="modules.guild">Server</h2>
+          <span class="card__meta" id="mode">—</span>
+        </div>
+
+        <div class="field">
+          <select id="guild" aria-label="Server" data-i18n-attr="aria-label:modules.guildAria"></select>
+          <span class="field__hint" id="user">—</span>
+        </div>
+
+        <div class="tiers__actions">
+          <button type="button" class="btn" id="save" disabled data-i18n="modules.save">Save</button>
+          <button type="button" class="btn btn--quiet" id="reload" data-i18n="modules.reload">Reload</button>
+          <a class="btn btn--quiet" href="account.html" data-i18n="modules.accountLink">Account</a>
+        </div>
+
+        <p class="field__hint" id="status" aria-live="polite">—</p>
+      </div>
+
+      <div class="module-groups" id="groups"></div>
+
+      <h2 data-i18n="modules.h2After">After saving</h2>
+
+      <ol>
+        <li data-i18n="modules.after1">The values are read on the next command: no restart, no file to edit.</li>
+        <li data-i18n-html="modules.after2">
+          Progression and its cooldown also appear on the <a href="levels.html">levels</a> page, which
+          writes the same settings.
+        </li>
+        <li data-i18n-html="modules.after3">
+          The same switches exist in Discord through <code>/setup</code>, for whoever prefers them there.
+        </li>
+      </ol>
+
+      <p class="footnote" data-i18n-html="modules.footnote">
+        The field list comes from <code>src/utils/modules.js</code>: it is the bot's registry, not a copy.
+        A setting added in the code appears here without touching this page.
+      </p>
+
+    </div>
+  </main>
+</div>
+
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // --- Traduction ----------------------------------------------------------
+  function t(key, fallback) {
+    const api = window.NebulaI18n;
+    if (!api || typeof api.t !== 'function') return fallback;
+    const value = api.t(key);
+    return typeof value === 'string' && value && value !== key ? value : fallback;
+  }
+
+  function tf(key, vars, fallback) {
+    const text = t(key, fallback);
+    return Object.keys(vars).reduce(
+      (acc, name) => acc.split('{' + name + '}').join(String(vars[name])),
+      text
+    );
+  }
+
+  // --- Éléments ------------------------------------------------------------
+  const groupsEl = document.getElementById('groups');
+  const guildEl = document.getElementById('guild');
+  const userEl = document.getElementById('user');
+  const modeEl = document.getElementById('mode');
+  const statusEl = document.getElementById('status');
+  const saveBtn = document.getElementById('save');
+  const reloadBtn = document.getElementById('reload');
+
+  // Champs rendus, avec leur lecture : la page n'envoie que ce qu'elle affiche.
+  let fields = [];
+  let guildId = null;
+  let canWrite = false;
+  let apiOnline = false;
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function setMode() {
+    if (!apiOnline) {
+      modeEl.textContent = t('modules.modeUnavailable', 'API unavailable');
+    } else if (canWrite) {
+      modeEl.textContent = t('modules.modeStaff', 'staff session');
+    } else {
+      modeEl.textContent = t('modules.modeReadOnly', 'read only');
+    }
+    saveBtn.disabled = !(apiOnline && canWrite);
+  }
+
+  // --- Rendu d'un champ ----------------------------------------------------
+  function defaultValue(field) {
+    if (field.type === 'bool') return field.default ? 'on' : 'off';
+    if (field.type === 'channel') {
+      return field.default ? String(field.default) : t('modules.emptyChannel', 'Not configured');
+    }
+    return String(field.default) + (field.unit ? ' ' + field.unit : '');
+  }
+
+  function buildControl(field) {
+    const control = document.createElement('div');
+    control.className = 'module-field__control';
+
+    if (field.type === 'bool') {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = Boolean(field.value);
+      input.setAttribute('aria-label', field.label);
+      control.appendChild(input);
+      return { control, read: () => input.checked };
+    }
+
+    if (field.type === 'number') {
+      const input = document.createElement('input');
+      input.type = 'number';
+      if (field.min !== null) input.min = String(field.min);
+      if (field.max !== null) input.max = String(field.max);
+      if (field.step !== null) input.step = String(field.step);
+      input.value = String(field.value);
+      input.setAttribute('aria-label', field.label);
+      control.appendChild(input);
+
+      if (field.unit) {
+        const unit = document.createElement('span');
+        unit.className = 'module-field__unit';
+        unit.textContent = field.unit;
+        control.appendChild(unit);
+      }
+
+      return { control, read: () => Number(input.value) };
+    }
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = field.value ? String(field.value) : '';
+    input.spellcheck = false;
+    input.placeholder = t('modules.emptyChannel', 'Not configured');
+    input.setAttribute('aria-label', field.label);
+    control.appendChild(input);
+
+    return { control, read: () => input.value.trim() };
+  }
+
+  function buildField(field) {
+    const row = document.createElement('div');
+    row.className = 'module-field';
+
+    const text = document.createElement('div');
+    text.className = 'module-field__text';
+
+    const label = document.createElement('span');
+    label.className = 'module-field__label';
+    label.textContent = field.label;
+
+    const hint = document.createElement('span');
+    hint.className = 'module-field__hint';
+    hint.textContent = field.hint
+      ? field.hint + ' ' + tf('modules.defaultHint', { value: defaultValue(field) }, 'Default: {value}')
+      : tf('modules.defaultHint', { value: defaultValue(field) }, 'Default: {value}');
+
+    text.append(label, hint);
+
+    const { control, read } = buildControl(field);
+    row.append(text, control);
+
+    fields.push({ key: field.key, read });
+
+    return row;
+  }
+
+  // --- Rendu de la page ----------------------------------------------------
+  function renderGroups(state) {
+    groupsEl.replaceChildren();
+    fields = [];
+
+    const groups = Array.isArray(state.groups) ? state.groups : [];
+
+    if (!groups.length) {
+      const empty = document.createElement('p');
+      empty.className = 'field__hint';
+      empty.textContent = t('modules.noGroups', 'No setting to display.');
+      groupsEl.appendChild(empty);
+      return;
+    }
+
+    for (const group of groups) {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const head = document.createElement('div');
+      head.className = 'card__head';
+
+      const title = document.createElement('h3');
+      title.className = 'card__title card__title--flush';
+      title.textContent = t('modules.group.' + group.id, group.label);
+
+      const meta = document.createElement('span');
+      meta.className = 'card__meta';
+      meta.textContent = tf('modules.groupMeta', { count: group.fields.length }, '{count} settings');
+
+      head.append(title, meta);
+      card.appendChild(head);
+
+      for (const field of group.fields) card.appendChild(buildField(field));
+
+      groupsEl.appendChild(card);
+    }
+  }
+
+  function renderGuilds(guilds, current) {
+    guildEl.replaceChildren();
+
+    if (!Array.isArray(guilds) || !guilds.length) {
+      const option = document.createElement('option');
+      option.value = current || '';
+      option.textContent = current || t('modules.noGuild', 'No server known');
+      guildEl.appendChild(option);
+      guildEl.disabled = true;
+      return;
+    }
+
+    for (const guild of guilds) {
+      const option = document.createElement('option');
+      option.value = guild.guildId;
+      option.textContent = guild.name || guild.guildId;
+      if (guild.guildId === current) option.selected = true;
+      guildEl.appendChild(option);
+    }
+
+    guildEl.disabled = false;
+  }
+
+  // --- Chargement ----------------------------------------------------------
+  // Page servie par le bot : l'API répond et la session décide du droit
+  // d'écrire. Ouverte depuis le disque : rien à joindre, lecture seule.
+  const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
+
+  async function loadSession() {
+    try {
+      const response = await fetch('/api/session', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) return null;
+      return await response.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadModules() {
+    const query = guildId ? '?guild=' + encodeURIComponent(guildId) : '';
+
+    try {
+      // `same-origin` envoie le cookie de session : c'est lui qui autorise
+      // l'écriture, aucun jeton n'est stocké dans la page.
+      const response = await fetch('/api/modules' + query, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+
+      const state = await response.json();
+
+      apiOnline = true;
+      guildId = state.guildId || guildId;
+      canWrite = Boolean(state.canWrite);
+
+      renderGroups(state);
+      setMode();
+
+      setStatus(
+        canWrite
+          ? tf('modules.saveSignedIn', { user: state.user || '—' }, 'Signed in as {user}')
+          : t('modules.saveSignIn', 'Sign in as staff to save')
+      );
+    } catch {
+      apiOnline = false;
+      canWrite = false;
+      setMode();
+      setStatus(t('modules.offline', 'Server unreachable'));
+    }
+  }
+
+  async function load() {
+    const session = await loadSession();
+
+    if (session && session.authenticated && session.user) {
+      userEl.textContent = tf('modules.signedInAs', { user: session.user.username }, 'Signed in as {user}');
+    } else {
+      userEl.textContent = t('modules.guest', 'Not signed in');
+    }
+
+    if (session) {
+      guildId = session.guildId || guildId;
+      renderGuilds(session.guilds, guildId);
+    }
+
+    await loadModules();
+  }
+
+  // --- Enregistrement ------------------------------------------------------
+  async function save() {
+    const patch = {};
+    for (const field of fields) patch[field.key] = field.read();
+
+    saveBtn.disabled = true;
+    setStatus(t('modules.saving', 'Saving…'));
+
+    try {
+      const query = guildId ? '?guild=' + encodeURIComponent(guildId) : '';
+      const response = await fetch('/api/modules' + query, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(patch)
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        canWrite = false;
+        setMode();
+        setStatus(t('modules.saveAuth', 'Not authorised — staff only'));
+        return;
+      }
+      if (!response.ok) {
+        setStatus(data.error || t('modules.invalid', 'One value is out of range'));
+        return;
+      }
+
+      apiOnline = true;
+      canWrite = Boolean(data.canWrite);
+      guildId = data.guildId || guildId;
+
+      renderGroups(data);
+      setMode();
+      setStatus(t('modules.saved', 'Saved'));
+    } catch (error) {
+      setStatus(error.message || t('modules.offline', 'Server unreachable'));
+    } finally {
+      saveBtn.disabled = !(apiOnline && canWrite);
+    }
+  }
+
+  guildEl.addEventListener('change', () => {
+    guildId = guildEl.value || guildId;
+    loadModules();
+  });
+
+  reloadBtn.addEventListener('click', load);
+  saveBtn.addEventListener('click', save);
+
+  if (live) {
+    load();
+  } else {
+    // Ouverte depuis le disque : aucun serveur derrière, donc aucune valeur à
+    // afficher ni à écrire.
+    apiOnline = false;
+    saveBtn.disabled = true;
+    modeEl.textContent = t('modules.modeUnavailable', 'API unavailable');
+    setStatus(t('modules.offline', 'Server unreachable'));
+    renderGuilds([], '');
+  }
+})();
+</script>
+</body>
+</html>

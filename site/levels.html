@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en" data-i18n-title="levels.title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Configuration des niveaux — Nebula</title>
-<meta name="description" content="Courbe d'XP du bot Nebula, paliers de rôles et bloc de configuration src/config.js à coller.">
+<title>Level configuration — Nebula</title>
+<meta name="description" content="Nebula XP curve and role tiers, saved straight into the bot database.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="shell">
 
-  <nav class="nav" aria-label="Navigation principale">
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
@@ -23,176 +23,191 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">Nebula</span>
-        <span class="brand__meta">Modération · Minecraft</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
       </span>
     </a>
 
     <div class="nav__group">
-      <span class="nav__label">Le bot</span>
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
       <a class="nav__link" href="index.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
-        Vue d'ensemble
+        <span data-i18n="nav.overview">Overview</span>
       </a>
       <a class="nav__link" href="logs.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
-        Journaux
+        <span data-i18n="nav.logs">Logs</span>
       </a>
       <a class="nav__link" href="levels.html" aria-current="page">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
-        Niveaux
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
       </a>
     </div>
 
     <div class="nav__group">
-      <span class="nav__label">Documents</span>
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
       <a class="nav__link" href="terms.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
-        Conditions
+        <span data-i18n="nav.terms">Terms</span>
       </a>
       <a class="nav__link" href="privacy.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
-        Confidentialité
+        <span data-i18n="nav.privacy">Privacy</span>
       </a>
     </div>
 
-    <p class="nav__foot">
-      <strong>Contact</strong>
-      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
-      Dernière mise à jour : 3 décembre 2026
-    </p>
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
   </nav>
 
   <main class="main">
     <div class="wrap wrap--wide">
 
       <header class="page-head">
-        <p class="eyebrow">Configuration</p>
-        <h1>Niveaux et progression</h1>
-        <p class="lede">
-          La courbe d'XP de Nebula, les paliers de rôles et le bloc à coller dans
-          <code>src/config.js</code>. Le calcul reprend la formule du bot :
-          <code>25 × (niveau − 1)²</code>, plafonnée au niveau 100.
+        <p class="eyebrow" data-i18n="levels.eyebrow">Configuration</p>
+        <h1 data-i18n="levels.h1">Levels and progression</h1>
+        <p class="lede" data-i18n-html="levels.lede">
+          Nebula’s XP curve and role tiers. The calculation follows the bot formula:
+          <code>25 × (level − 1)²</code>, capped at level 100. Saved settings go straight into the
+          database: no file to edit, no restart.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Chaque message rapporte entre 15 et 25 XP, une fois par fenêtre de refroidissement.</li>
-        <li>Le vocal rapporte 2 XP par minute, doublés en partage d'écran et triplés avec la caméra.</li>
-        <li>Les paliers enregistrés depuis cette page s'appliquent sans redémarrage.</li>
-        <li>La progression est désactivable sans redémarrage, via <code>/setup</code>.</li>
+        <li data-i18n="levels.brief1">Each message awards between 15 and 25 XP, once per cooldown window.</li>
+        <li data-i18n="levels.brief2">Voice awards 2 XP per minute, doubled while screen sharing and tripled with the camera on.</li>
+        <li data-i18n="levels.brief3">Tiers saved from this page apply without a restart.</li>
+        <li data-i18n-html="levels.brief4">Progression can be disabled without a restart, through <code>/setup</code>.</li>
       </ul>
 
       <div class="note">
         <div class="note__body">
-          <span class="note__title">Deux façons de régler</span>
-          <p>
-            Servie par le bot, cette page lit les réglages en vigueur et peut les enregistrer
-            directement (jeton requis). Ouverte depuis le disque, elle reste un calculateur :
-            tu copies le bloc obtenu et tu le colles dans <code>src/config.js</code> avant de
-            relancer le bot.
+          <span class="note__title" data-i18n="levels.noteTitle">Who can save</span>
+          <p data-i18n-html="levels.noteBody">
+            This page writes into the bot database. It needs a site account tied to a member of the
+            server staff (permission <em>Manage Channels</em>, administrator, or a role listed in
+            <code>staffRoleIds</code>). Without an account the page is only a calculator:
+            <a href="account.html">sign in</a>.
           </p>
         </div>
       </div>
 
-      <h2>Courbe</h2>
+      <h2 data-i18n="levels.h2Curve">Curve</h2>
 
       <div class="levels">
         <div class="levels__controls">
           <div class="card">
             <div class="field">
               <div class="field__row">
-                <span class="field__label">Fenêtre de refroidissement</span>
+                <span class="field__label" data-i18n="levels.cooldown">Cooldown window</span>
                 <span class="field__value" id="cooldown-value">60 s</span>
               </div>
               <input type="range" id="cooldown" min="5" max="300" step="5" value="60"
-                     aria-label="Fenêtre de refroidissement en secondes">
-              <span class="field__hint">
-                Un seul gain d'XP par membre et par fenêtre. Valeur par défaut du bot : <code>60</code> secondes.
+                     aria-label="Cooldown window in seconds" data-i18n-attr="aria-label:levels.cooldownAria">
+              <span class="field__hint" data-i18n-html="levels.cooldownHint">
+                One XP gain per member and per window. Bot default: <code>60</code> seconds.
               </span>
             </div>
           </div>
 
           <div class="card">
             <div class="card__head">
-              <h3 class="card__title card__title--flush">Paliers de rôles</h3>
-              <span class="card__meta">niveau → rôle</span>
+              <h3 class="card__title card__title--flush" data-i18n="levels.tiersTitle">Role tiers</h3>
+              <span class="card__meta" data-i18n="levels.tiersMeta">level → role</span>
             </div>
 
             <div class="tiers" id="tiers"></div>
 
             <div class="tiers__actions">
-              <button type="button" class="btn btn--quiet" id="add-tier">Ajouter un palier</button>
-              <button type="button" class="btn btn--quiet" id="reset" title="Revenir aux trois paliers d'exemple">Réinitialiser</button>
+              <button type="button" class="btn btn--quiet" id="add-tier" data-i18n="levels.addTier">Add a tier</button>
+              <button type="button" class="btn btn--quiet" id="reset" data-i18n="levels.reset">Reset</button>
             </div>
 
-            <p class="field__hint tiers__hint">
-              L'ID d'un rôle s'obtient par clic droit sur le rôle, puis « Copier l'identifiant ».
+            <p class="field__hint tiers__hint" data-i18n="levels.tiersHint">
+              Right-click a role, then “Copy ID” to get its identifier.
             </p>
           </div>
 
           <div class="card">
             <div class="card__head">
-              <h3 class="card__title card__title--flush">Enregistrer</h3>
+              <h3 class="card__title card__title--flush" data-i18n="levels.h2Save">Save to the bot</h3>
               <span class="card__meta" id="save-mode">—</span>
             </div>
 
             <div class="field">
               <div class="field__row">
-                <label class="field__label" for="token">Jeton d'écriture</label>
+                <span class="field__label" data-i18n="levels.state">Status</span>
                 <span class="field__value" id="save-status">—</span>
               </div>
-              <input type="password" id="token" autocomplete="off" spellcheck="false"
-                     placeholder="dashboardToken">
-              <span class="field__hint">
-                La valeur de <code>dashboardToken</code> dans <code>src/config.js</code>. Elle reste
-                dans cet onglet, jamais dans le fichier de la page.
+              <span class="field__hint" data-i18n-html="levels.saveHint">
+                Saving goes through the signed-in account’s session and writes into the bot database.
               </span>
             </div>
 
             <div class="tiers__actions">
-              <button type="button" class="btn" id="save" disabled>Enregistrer sur le serveur</button>
+              <button type="button" class="btn" id="save" disabled data-i18n="levels.save">Save</button>
+              <a class="btn btn--quiet" href="account.html" data-i18n="levels.accountLink">Account</a>
             </div>
           </div>
         </div>
 
         <div class="chart">
           <div class="card__head">
-            <h3 class="card__title card__title--flush">XP total nécessaire</h3>
-            <div class="seg" role="group" aria-label="Échelle du graphique">
-              <button type="button" data-scale="linear" aria-pressed="true">Linéaire</button>
-              <button type="button" data-scale="log" aria-pressed="false">Log</button>
+            <h3 class="card__title card__title--flush" data-i18n="levels.h2Chart">XP required per level</h3>
+            <div class="seg" role="group" data-i18n-attr="aria-label:levels.chartCaption">
+              <button type="button" data-scale="linear" aria-pressed="true" data-i18n="levels.linear">Linear</button>
+              <button type="button" data-scale="log" aria-pressed="false" data-i18n="levels.log">Log</button>
             </div>
           </div>
 
           <svg id="chart" viewBox="0 0 720 300" role="img"
-               aria-label="Courbe de l'XP totale nécessaire selon le niveau">
+               aria-label="Curve of the total XP required per level" data-i18n-attr="aria-label:levels.chartAria">
           </svg>
 
           <div class="chart__legend">
-            <span><span class="swatch"></span> XP cumulative</span>
-            <span><span class="swatch swatch--muted"></span> palier configuré</span>
+            <span data-i18n-html="levels.legendXp"><span class="swatch"></span> Cumulative XP</span>
+            <span data-i18n-html="levels.legendTier"><span class="swatch swatch--muted"></span> configured tier</span>
           </div>
         </div>
       </div>
 
-      <h2>Estimation par palier</h2>
+      <h2 data-i18n="levels.h2Estimate">Estimate per tier</h2>
 
-      <p>
-        Correspondance entre le niveau, l'XP à accumuler et le nombre de messages
-        nécessaires en supposant une moyenne de <strong>20 XP par message</strong>
-        (le bot tire entre 15 et 25). La durée suppose un message utile à chaque fenêtre.
+      <p data-i18n-html="levels.estimateBody">
+        Level, XP to accumulate and the number of messages needed, assuming
+        <strong>20 XP per message</strong> (the bot rolls between 15 and 25). The duration assumes
+        one useful message per window.
       </p>
 
       <div class="table-wrap">
         <table>
-          <caption>Paliers configurés, calculés avec la fenêtre de refroidissement choisie</caption>
+          <caption data-i18n="levels.tableCaption">Configured tiers, computed with the selected cooldown window</caption>
           <thead>
             <tr>
-              <th scope="col">Niveau</th>
-              <th scope="col" class="col-num">XP total</th>
-              <th scope="col" class="col-num">Messages</th>
-              <th scope="col" class="col-num">Durée</th>
-              <th scope="col">Rôle</th>
+              <th scope="col" data-i18n="levels.thLevel">Level</th>
+              <th scope="col" class="col-num" data-i18n="levels.thXp">Total XP</th>
+              <th scope="col" class="col-num" data-i18n="levels.thMessages">Messages</th>
+              <th scope="col" class="col-num" data-i18n="levels.thTime">Time</th>
+              <th scope="col" data-i18n="levels.thRole">Role ID</th>
             </tr>
           </thead>
           <tbody id="tier-table">
@@ -200,44 +215,60 @@
         </table>
       </div>
 
-      <h2>Bloc à coller dans <code>src/config.js</code></h2>
-
-      <p>
-        Remplace les entrées correspondantes du fichier. Le reste de la configuration
-        n'est pas concerné.
-      </p>
-
-      <pre id="output"><code></code></pre>
-
-      <button type="button" class="btn" id="copy-config">Copier le bloc</button>
-
-      <h2>Après modification</h2>
+      <h2 data-i18n="levels.h2After">After saving</h2>
 
       <ol>
-        <li>Enregistre <code>src/config.js</code> puis redémarre le bot.</li>
-        <li>
-          Active la progression si besoin : <code>/setup</code> → « Progression XP ».
-          Ce réglage est stocké en base et ne demande pas de redémarrage.
+        <li data-i18n="levels.after1">
+          The change applies immediately: tier roles are granted on the next XP gain, without a restart.
         </li>
-        <li>
-          Vérifie l'attribution avec <code>/rank</code>, puis <code>/leaderboard</code>
-          pour le classement du serveur.
+        <li data-i18n-html="levels.after2">
+          Enable progression if needed: <code>/setup</code> → “XP progression”.
+        </li>
+        <li data-i18n-html="levels.after3">
+          Check the grant with <code>/rank</code>, then <code>/leaderboard</code> for the server ranking.
         </li>
       </ol>
 
-      <p class="footnote">
-        Les formules utilisées ici sont celles de <code>src/utils/levels.js</code> et
-        <code>src/events/leveling.js</code>. Si la courbe change dans le code,
-        elle change aussi sur cette page : c'est un calcul, pas une illustration.
+      <p class="footnote" data-i18n-html="levels.footnote">
+        The formulas used here are the ones from <code>src/utils/levels.js</code> and
+        <code>src/events/leveling.js</code>. If the curve changes in the code, it changes on this
+        page too: it is a computation, not an illustration.
       </p>
 
     </div>
   </main>
 </div>
 
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
 <script>
 (function () {
   'use strict';
+
+  // --- Traduction ----------------------------------------------------------
+  // La page reste lisible sans `i18n.js` (ouverte depuis le disque) : les
+  // textes de repli ci-dessous sont ceux du gabarit anglais.
+  function t(key, fallback) {
+    const api = window.NebulaI18n;
+    if (!api || typeof api.t !== 'function') return fallback;
+    const value = api.t(key);
+    return typeof value === 'string' && value && value !== key ? value : fallback;
+  }
+
+  function tf(key, vars, fallback) {
+    const text = t(key, fallback);
+    return Object.keys(vars).reduce(
+      (acc, name) => acc.split('{' + name + '}').join(String(vars[name])),
+      text
+    );
+  }
+
+  function fmtNumber(value) {
+    const api = window.NebulaI18n;
+    if (api && typeof api.formatNumber === 'function') return api.formatNumber(value);
+    return new Intl.NumberFormat('en').format(value);
+  }
 
   // --- Constantes copiées du bot -------------------------------------------
   const MAX_LEVEL = 100;
@@ -253,15 +284,14 @@
     Math.min(MAX_LEVEL, Math.floor(Math.sqrt(Math.max(0, xp) / XP_COEFFICIENT)) + 1);
 
   // --- Formatage -----------------------------------------------------------
-  const nf = new Intl.NumberFormat('fr-FR');
-  const fmt = (n) => nf.format(Math.round(n));
+  const fmt = (n) => fmtNumber(Math.round(n));
 
   function fmtDuration(seconds) {
     if (!Number.isFinite(seconds) || seconds <= 0) return '—';
     const days = Math.floor(seconds / 86400);
     const hours = Math.floor((seconds % 86400) / 3600);
     const minutes = Math.round((seconds % 3600) / 60);
-    if (days > 0) return days + ' j ' + hours + ' h';
+    if (days > 0) return days + ' d ' + hours + ' h';
     if (hours > 0) return hours + ' h ' + minutes + ' min';
     return minutes + ' min';
   }
@@ -276,14 +306,20 @@
   let cooldownSeconds = 60;
   let tiers = DEFAULT_TIERS.map((tier) => ({ ...tier }));
   let scale = 'linear';
+  // Vrai quand l'API a répondu : la page peut alors écrire avec la session.
+  let apiOnline = false;
 
   // --- Éléments ------------------------------------------------------------
   const cooldownSlider = document.getElementById('cooldown');
   const cooldownValue = document.getElementById('cooldown-value');
   const tiersEl = document.getElementById('tiers');
   const tableBody = document.getElementById('tier-table');
-  const outputEl = document.getElementById('output').querySelector('code');
   const chartEl = document.getElementById('chart');
+  const saveBtn = document.getElementById('save');
+  const saveStatus = document.getElementById('save-status');
+  const saveMode = document.getElementById('save-mode');
+
+  const ROLE_ID = /^\d{17,20}$/;
 
   // --- Rendu des paliers ---------------------------------------------------
   function renderTiers() {
@@ -298,7 +334,7 @@
       levelInput.min = '2';
       levelInput.max = String(MAX_LEVEL);
       levelInput.value = String(tier.level);
-      levelInput.setAttribute('aria-label', 'Niveau du palier ' + (index + 1));
+      levelInput.setAttribute('aria-label', t('levels.levelAria', 'Tier level') + ' ' + (index + 1));
       levelInput.addEventListener('input', () => {
         const parsed = Math.round(Number(levelInput.value));
         tiers[index].level = Number.isFinite(parsed) ? parsed : 0;
@@ -308,8 +344,8 @@
       const roleInput = document.createElement('input');
       roleInput.type = 'text';
       roleInput.value = tier.roleId;
-      roleInput.placeholder = 'ID du rôle';
-      roleInput.setAttribute('aria-label', 'Identifiant du rôle du palier ' + (index + 1));
+      roleInput.placeholder = t('levels.rolePlaceholder', 'Role ID');
+      roleInput.setAttribute('aria-label', t('levels.roleAria', 'Role ID for tier') + ' ' + (index + 1));
       roleInput.addEventListener('input', () => {
         tiers[index].roleId = roleInput.value.trim();
         renderOutputs();
@@ -319,7 +355,7 @@
       remove.type = 'button';
       remove.className = 'btn btn--quiet btn--icon';
       remove.textContent = '×';
-      remove.setAttribute('aria-label', 'Retirer le palier ' + (index + 1));
+      remove.setAttribute('aria-label', t('levels.removeTier', 'Remove tier') + ' ' + (index + 1));
       remove.addEventListener('click', () => {
         tiers.splice(index, 1);
         renderTiers();
@@ -333,7 +369,7 @@
     if (!tiers.length) {
       const empty = document.createElement('p');
       empty.className = 'field__hint';
-      empty.textContent = 'Aucun palier : les récompenses de niveau sont désactivées.';
+      empty.textContent = t('levels.emptyTiers', 'No tier: level rewards are disabled.');
       frag.appendChild(empty);
     }
 
@@ -355,7 +391,7 @@
       const tr = document.createElement('tr');
       const td = document.createElement('td');
       td.colSpan = 5;
-      td.textContent = 'Aucun palier valide (niveau entre 2 et 100).';
+      td.textContent = t('levels.invalidTiers', 'No valid tier (level between 2 and 100).');
       tr.appendChild(td);
       tableBody.replaceChildren(tr);
       return;
@@ -386,16 +422,15 @@
       durCell.textContent = fmtDuration(duration);
 
       const roleCell = document.createElement('td');
-      const roleValid = /^\d{17,20}$/.test(tier.roleId);
       if (!tier.roleId) {
         const tag = document.createElement('span');
         tag.className = 'tag tag--warn';
-        tag.innerHTML = '<span class="dot"></span>ID manquant';
+        tag.innerHTML = '<span class="dot"></span>' + t('levels.missingId', 'Missing ID');
         roleCell.appendChild(tag);
-      } else if (!roleValid) {
+      } else if (!ROLE_ID.test(tier.roleId)) {
         const tag = document.createElement('span');
         tag.className = 'tag tag--err';
-        tag.innerHTML = '<span class="dot"></span>ID invalide';
+        tag.innerHTML = '<span class="dot"></span>' + t('levels.invalidId', 'Invalid ID');
         roleCell.appendChild(tag);
       } else {
         const code = document.createElement('code');
@@ -408,34 +443,6 @@
     }
 
     tableBody.replaceChildren(frag);
-  }
-
-  // --- Bloc de configuration ----------------------------------------------
-  function renderOutput() {
-    const rows = sortedTiers();
-    const lines = [];
-
-    lines.push('  // Anti-spam : un seul gain d\'XP par utilisateur et par fenêtre.');
-    lines.push(`  levelingCooldownMs: ${cooldownSeconds * 1000},`);
-    lines.push('');
-    lines.push('  // Rôles de récompense par palier de niveau.');
-    lines.push('  // L\'ID du rôle se trouve via clic droit sur le rôle → « Copier l\'identifiant ».');
-
-    if (!rows.length) {
-      lines.push('  levelRoles: []');
-    } else {
-      lines.push('  levelRoles: [');
-      rows.forEach((tier, index) => {
-        const role = /^\d{17,20}$/.test(tier.roleId)
-          ? tier.roleId
-          : '<ID_DU_ROLE>';
-        const suffix = index === rows.length - 1 ? '' : ',';
-        lines.push(`    { level: ${tier.level}, roleId: '${role}' }${suffix}`);
-      });
-      lines.push('  ]');
-    }
-
-    outputEl.textContent = lines.join('\n');
   }
 
   // --- Graphique -----------------------------------------------------------
@@ -463,8 +470,6 @@
 
     const parts = [];
     const add = (str) => parts.push(str);
-    const attrs = (obj) =>
-      Object.entries(obj).map(([k, v]) => `${k}="${v}"`).join(' ');
 
     add(`<g stroke="rgba(238,240,245,0.07)" stroke-width="1">`);
     for (let i = 0; i <= 4; i++) {
@@ -539,7 +544,6 @@
   function renderOutputs() {
     cooldownValue.textContent = cooldownSeconds + ' s';
     renderTable();
-    renderOutput();
     renderChart();
   }
 
@@ -574,30 +578,23 @@
     });
   }
 
-  document.getElementById('copy-config').addEventListener('click', async (event) => {
-    const btn = event.currentTarget;
-    const label = btn.textContent;
-
-    try {
-      await navigator.clipboard.writeText(outputEl.textContent);
-      btn.textContent = 'Copié';
-    } catch {
-      btn.textContent = 'Copie impossible — sélectionne le bloc';
-    }
-
-    setTimeout(() => { btn.textContent = label; }, 1600);
-  });
-
   // --- Enregistrement en direct -------------------------------------------
-  // Page servie par le bot : /api/levels répond, on peut lire et (avec un
-  // jeton) écrire. Ouverte depuis le disque : calculateur seul, sans appel réseau.
+  // Page servie par le bot : /api/levels répond, et un compte staff connecté
+  // peut écrire la base. Ouverte depuis le disque : calculateur seul.
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
-  const tokenInput = document.getElementById('token');
-  const saveBtn = document.getElementById('save');
-  const saveStatus = document.getElementById('save-status');
-  const saveMode = document.getElementById('save-mode');
 
-  const ROLE_ID = /^\d{17,20}$/;
+  function setMode(canWrite, user) {
+    if (!apiOnline) {
+      saveMode.textContent = t('levels.modeUnavailable', 'API unavailable');
+    } else if (canWrite) {
+      saveMode.textContent = user
+        ? tf('levels.modeStaff', { user }, 'signed in as {user}')
+        : t('levels.modeToken', 'write enabled');
+    } else {
+      saveMode.textContent = t('levels.modeReadOnly', 'read only');
+    }
+    saveBtn.disabled = !canWrite;
+  }
 
   function applyState(data) {
     cooldownSeconds = Math.round(Number(data.cooldownMs) / 1000) || 60;
@@ -613,42 +610,51 @@
 
   async function loadSettings() {
     try {
-      const response = await fetch('/api/levels', { headers: { Accept: 'application/json' } });
+      // `same-origin` envoie le cookie de session : c'est lui qui autorise
+      // l'écriture, aucun jeton n'est stocké dans la page.
+      const response = await fetch('/api/levels', {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const data = await response.json();
 
+      apiOnline = true;
       applyState(data);
-      saveMode.textContent = data.canWrite ? 'jeton requis' : 'lecture seule';
-      saveBtn.disabled = !data.canWrite;
-      saveStatus.textContent = data.canWrite ? 'Réglages chargés' : 'dashboardToken vide';
+      setMode(Boolean(data.canWrite), data.user);
+
+      if (!data.canWrite) {
+        saveStatus.textContent = t('levels.saveSignIn', 'Sign in as staff to save');
+      } else if (data.user) {
+        saveStatus.textContent = tf('levels.saveSignedIn', { user: data.user }, 'Signed in as {user}');
+      } else {
+        saveStatus.textContent = t('levels.saveLoaded', 'Settings loaded');
+      }
     } catch {
-      saveMode.textContent = 'API indisponible';
-      saveStatus.textContent = 'Serveur injoignable';
+      apiOnline = false;
+      saveMode.textContent = t('levels.modeUnavailable', 'API unavailable');
+      saveStatus.textContent = t('levels.saveOffline', 'Server unreachable');
+      saveBtn.disabled = true;
     }
   }
 
   async function saveSettings() {
-    const token = tokenInput.value.trim();
-    if (!token) {
-      saveStatus.textContent = 'Jeton vide';
-      return;
-    }
-
     const valid = sortedTiers().filter((tier) => ROLE_ID.test(tier.roleId));
     const skipped = tiers.length - valid.length;
 
     if (!valid.length && tiers.length) {
-      saveStatus.textContent = 'Aucun palier avec un ID valide';
+      saveStatus.textContent = t('levels.saveNoRole', 'No tier with a valid ID');
       return;
     }
 
     saveBtn.disabled = true;
-    saveStatus.textContent = 'Envoi…';
+    saveStatus.textContent = t('levels.saveSending', 'Saving…');
 
     try {
       const response = await fetch('/api/levels', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           cooldownMs: cooldownSeconds * 1000,
           roles: valid.map((tier) => ({ level: tier.level, roleId: tier.roleId }))
@@ -656,24 +662,27 @@
       });
 
       const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        saveStatus.textContent = t('levels.saveAuth', 'Not authorised — staff only');
+        saveBtn.disabled = true;
+        return;
+      }
       if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
 
+      apiOnline = true;
       applyState(data);
       saveStatus.textContent = skipped
-        ? 'Enregistré, ' + skipped + ' incomplet(s) ignoré(s)'
-        : 'Enregistré';
+        ? tf('levels.saveSkipped', { count: skipped }, 'Saved, {count} incomplete tier(s) skipped')
+        : t('levels.saveDone', 'Saved');
     } catch (error) {
       saveStatus.textContent = error.message;
     } finally {
-      saveBtn.disabled = false;
+      saveBtn.disabled = !apiOnline;
     }
   }
 
   saveBtn.addEventListener('click', saveSettings);
-
-  tokenInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') saveSettings();
-  });
 
   // Garde-fou : `levelFromXp` sert au bot, on vérifie ici que la page et le
   // code restent d'accord sur la courbe.
@@ -682,6 +691,12 @@
   if (live) {
     loadSettings();
   } else {
+    // Ouverte depuis le disque : aucun serveur derrière, donc aucun moyen
+    // d'écrire. La page reste un calculateur complet.
+    apiOnline = false;
+    saveBtn.disabled = true;
+    saveMode.textContent = t('levels.modeUnavailable', 'API unavailable');
+    saveStatus.textContent = t('levels.saveOffline', 'Server unreachable');
     renderTiers();
     renderOutputs();
   }

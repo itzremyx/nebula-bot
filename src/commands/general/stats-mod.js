@@ -38,6 +38,12 @@ module.exports = {
       fields.push({ name: 'Slowmodes', value: String(modStats.SLOWMODE), inline: true });
       total += modStats.SLOWMODE;
     }
+    // Ajustements manuels d'XP : ce sont aussi des actions de modération.
+    const xpActions = (modStats.XP_GIVE ?? 0) + (modStats.XP_SET ?? 0) + (modStats.XP_RESET ?? 0);
+    if (xpActions) {
+      fields.push({ name: 'Ajustements d\'XP', value: String(xpActions), inline: true });
+      total += xpActions;
+    }
 
     if (fields.length === 0) {
       fields.push({ name: 'Aucun', value: 'Aucune action de modération enregistrée ces 30 derniers jours.', inline: false });

@@ -215,7 +215,7 @@ src/
     voiceLeveling.js    # XP vocal (voiceStateUpdate) : durée, stream, caméra
   commands/
     moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, xp-give, xp-set, xp-reset, link-approve, link-reject, link-review
-    general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close
+    general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close, site-link
   utils/
     database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
     logger.js           # Journaux console + fichiers (bot.log, moderation.log)
@@ -232,11 +232,15 @@ src/
     help.js             # Menu déroulant de /help (catégories de commandes)
     logparse.js         # Analyse des journaux (partagée par le site et le serveur)
     levelSettings.js    # Réglages XP persistés en base (fenêtre, paliers de rôles)
+    modules.js          # Registre des réglages par serveur (champs, groupes, validation)
+    consents.js         # Documents légaux et acceptation par compte et par serveur
   web/
-    server.js           # Serveur HTTP du site + API (/api/logs, /api/levels)
+    server.js           # Serveur HTTP du site + API (logs, niveaux, modules, compte)
+    auth.js             # Comptes du site : scrypt, sessions, cookie nebula_session
 tests/
   helpers/              # Amorçage (config de test, base temporaire) + faux objets Discord
-  *.test.js             # Commandes, liaison MC, auto-rôles, niveaux, permissions, process
+  *.test.js             # Commandes, liaison MC, auto-rôles, niveaux, permissions, process,
+                        # serveur web (dashboard, modules, comptes), pages du site
 data/
   nebula.sqlite         # Base de données (créée automatiquement)
   transcripts/          # Transcriptions de tickets (purgées après transcriptRetentionDays)
@@ -249,6 +253,11 @@ site/
   privacy.html          # Politique de confidentialité (RGPD)
   logs.html             # Journaux d'exécution, filtrables
   levels.html           # Simulateur de courbe d'XP et de paliers
+  modules.html          # Réglages par serveur (progression, vocal, suggestions, accueil)
+  account.html          # Compte du site et consentements serveur par serveur
+  i18n.js               # Application de la langue (EN par défaut, FR disponible)
+  lang/en.js            # Dictionnaire anglais (langue par défaut)
+  lang/fr.js            # Dictionnaire français
   build-logs.js         # Génère logs-data.js depuis logs/bot.log
   style.css, fonts.css  # Feuille unique + polices IBM Plex locales
 ```
@@ -261,26 +270,45 @@ Aucune dépendance npm.
 
 **Le bot sert lui-même ce site.** Au démarrage, `src/web/server.js` écoute sur
 `dashboardPort` (`25718` par défaut, surchargeable par `SERVER_PORT` ou `PORT`)
-et sert les pages de `site/` ainsi que deux routes d'API :
+et sert les pages de `site/` ainsi que les routes d'API ci-dessous. Le client
+Discord est passé au serveur (`startDashboard(client)`) : il lui sert à vérifier
+qu'un compte connecté est bien membre du serveur visé et qu'il en fait partie du
+staff.
 
 | Route | Méthode | Rôle |
 | --- | --- | --- |
 | `/healthz` | GET | État du serveur, `{"ok":true}` |
 | `/api/logs?limit=<n>` | GET | Dernières entrées du journal (1 à 500, 200 par défaut) |
 | `/logs-data.js` | GET | Le même contenu sous forme de script `window.NEBULA_LOGS` |
-| `/api/levels` | GET | Fenêtre XP et paliers actuels, `canWrite` selon le jeton |
-| `/api/levels` | POST | Enregistre les réglages (`Bearer` ou `X-Dashboard-Token`) |
+| `/api/levels` | GET | Fenêtre XP et paliers actuels, `canWrite` selon la session |
+| `/api/levels` | POST | Enregistre la fenêtre et les paliers en base |
+| `/api/modules` | GET | Tous les réglages par serveur, groupés par module |
+| `/api/modules` | POST | Enregistre un lot de réglages (`{clé: valeur}`) |
+| `/api/session` | GET | Compte connecté, serveurs communs, consentements du serveur choisi |
+| `/api/register` | POST | Création de compte (`username`, `password`, `code`) |
+| `/api/login` / `/api/logout` | POST | Ouverture ou fermeture de session |
+| `/api/consent` | POST | Enregistre l'acceptation d'un document pour un serveur |
 
 Seules les pages connues sont servies (`PAGES` dans `server.js`) : tout autre
 chemin répond 404, et les remontées `..` sont refusées.
 
-**Réglages.** `dashboardEnabled` active le serveur, `dashboardHost` vaut `0.0.0.0`
-par défaut. Pour autoriser l'écriture depuis la page « Niveaux », renseigne
-`dashboardToken` dans `src/config.js` : tant qu'il est vide, la page s'affiche en
-lecture seule et `POST /api/levels` répond 503. Le jeton se saisit dans la page,
-reste dans l'onglet et se compare côté serveur en temps constant (`timingSafeEqual`).
-Changer la fenêtre ou les paliers s'applique sans redémarrage : la commande écrit
-en base et met à jour la configuration en mémoire.
+**Écriture.** Les réglages (niveaux, modules) s'enregistrent par la **session du
+compte connecté** : le serveur vérifie que ce compte est lié à un membre du staff
+du serveur visé (permission *Gérer les salons*, administrateur, ou rôle listé dans
+`staffRoleIds`). Aucun jeton à coller dans la page. `dashboardToken` reste accepté
+en parallèle (`Bearer` ou `X-Dashboard-Token`) pour un usage en ligne de commande,
+et sert aussi de secret de signature pour les sessions et les cookies.
+
+**Compte et consentements.** Avec `dashboardToken` renseigné, `POST /api/register`
+crée un compte à partir d'un code à usage unique obtenu par `/site-link` sur
+Discord. La session tient dans un seul cookie `nebula_session` (`HttpOnly`,
+`SameSite=Lax`), dont seule l'empreinte est stockée en base. Les acceptations des
+conditions et de la politique sont enregistrées **par compte et par serveur** :
+accepter sur un serveur ne vaut pas pour un autre, et chaque relevé conserve la
+version du document (voir `src/utils/consents.js`).
+
+Changer la fenêtre, les paliers ou un module s'applique sans redémarrage : la
+commande écrit en base et met à jour la configuration en mémoire.
 
 Le serveur n'empêche jamais le bot de démarrer : un port déjà pris est journalisé
 et Discord continue de tourner seul. L'inverse est vrai aussi : sans `token`, le
@@ -293,10 +321,15 @@ npm run test:site     # vérifie le calcul des pages (courbe XP, filtres de logs
 ```
 
 Ouvrir `site/index.html` depuis le disque reste possible : la page « Journaux »
-affiche alors l'export figé produit par `npm run site:logs`, et la page
-« Niveaux » se réduit au calculateur qui produit le bloc à coller dans
-`src/config.js`. Servi par le bot, le même HTML lit les journaux en direct
-(rafraîchis toutes les 20 s) et enregistre les réglages.
+affiche alors l'export figé produit par `npm run site:logs`. Servi par le bot, le
+même HTML lit les journaux en direct (rafraîchis toutes les 20 s) et enregistre
+les réglages.
+
+**Bilingue.** Chaque page charge `lang/en.js` puis `lang/fr.js` avant `i18n.js`,
+qui applique la langue au chargement. L'anglais est la langue par défaut ; la
+bascule EN / FR en haut de page est mémorisée dans `localStorage`. Les chaînes
+vivent dans les deux dictionnaires, jamais dans le HTML : un texte sans
+dictionnaire s'affiche dans la langue écrite en dur dans la page.
 
 ## Style des embeds
 

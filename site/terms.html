@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en" data-i18n-title="terms.title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Conditions d'utilisation — Nebula</title>
-<meta name="description" content="Conditions d'utilisation du bot Discord Nebula : usage, sanctions, responsabilité et résiliation.">
+<title>Terms of service — Nebula</title>
+<meta name="description" content="Terms of service for the Nebula Discord bot: usage, sanctions, liability and termination.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="shell">
 
-  <nav class="nav" aria-label="Navigation principale">
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
@@ -23,161 +23,177 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">Nebula</span>
-        <span class="brand__meta">Modération · Minecraft</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
       </span>
     </a>
 
     <div class="nav__group">
-      <span class="nav__label">Le bot</span>
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
       <a class="nav__link" href="index.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
-        Vue d'ensemble
+        <span data-i18n="nav.overview">Overview</span>
       </a>
       <a class="nav__link" href="logs.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
-        Journaux
+        <span data-i18n="nav.logs">Logs</span>
       </a>
       <a class="nav__link" href="levels.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
-        Niveaux
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
       </a>
     </div>
 
     <div class="nav__group">
-      <span class="nav__label">Documents</span>
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
       <a class="nav__link" href="terms.html" aria-current="page">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
-        Conditions
+        <span data-i18n="nav.terms">Terms</span>
       </a>
       <a class="nav__link" href="privacy.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
-        Confidentialité
+        <span data-i18n="nav.privacy">Privacy</span>
       </a>
     </div>
 
-    <p class="nav__foot">
-      <strong>Contact</strong>
-      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
-      Dernière mise à jour : 3 décembre 2026
-    </p>
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
   </nav>
 
   <main class="main">
     <div class="wrap">
 
       <header class="page-head">
-        <p class="eyebrow">Document juridique</p>
-        <h1>Conditions d'utilisation</h1>
-        <p class="lede">
-          Ces conditions encadrent l'utilisation du bot Discord <strong>Nebula</strong>.
-          En ajoutant le bot à un serveur ou en utilisant l'une de ses commandes,
-          tu acceptes ce qui suit.
+        <p class="eyebrow" data-i18n="terms.eyebrow">Legal document</p>
+        <h1 data-i18n="terms.h1">Terms of service</h1>
+        <p class="lede" data-i18n-html="terms.lede">
+          These terms govern the use of the <strong>Nebula</strong> Discord bot. By adding
+          the bot to a server or using one of its commands, you accept the following.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Le bot est gratuit et fourni en l'état, sans garantie de disponibilité.</li>
-        <li>Tu restes responsable de l'usage que tu fais de tes commandes.</li>
-        <li>Les sanctions de modération sont décidées par le staff du serveur, pas par le bot.</li>
-        <li>Ce document peut évoluer ; la date en haut de page fait foi.</li>
+        <li data-i18n="terms.brief1">The bot is free and provided as is, with no availability guarantee.</li>
+        <li data-i18n="terms.brief2">You remain responsible for how you use your commands.</li>
+        <li data-i18n="terms.brief3">Moderation sanctions are decided by the server staff, not by the bot.</li>
+        <li data-i18n="terms.brief4">This document may change; the date at the top of the page is authoritative.</li>
       </ul>
 
-      <h2>1. Objet</h2>
-      <p>
-        Nebula est un bot Discord destiné à la modération et à l'animation d'un serveur
-        communautaire francophone autour de Minecraft. Il fournit des commandes de
-        modération (avertissements, exclusions, bannissements temporaires), un système de
-        tickets de support, la collecte de suggestions, l'attribution automatique de rôles,
-        une progression XP et la liaison d'un compte Minecraft.
+      <h2 data-i18n="terms.h2_1">1. Purpose</h2>
+      <p data-i18n="terms.p_1a">
+        Nebula is a Discord bot for moderating and running a community server built around
+        Minecraft. It provides moderation commands (warnings, kicks, temporary bans), a
+        support ticket system, suggestion collection, automatic role assignment, XP
+        progression and Minecraft account linking.
       </p>
-      <p>
-        Le bot est exploité par une personne physique, à titre non professionnel.
-        Il n'est ni édité ni soutenu par Discord Inc.
-      </p>
-
-      <h2>2. Acceptation</h2>
-      <p>
-        L'ajout du bot à un serveur vaut acceptation de ces conditions par la personne qui
-        effectue l'ajout. L'usage d'une commande vaut acceptation par le membre qui
-        l'exécute. Si tu n'acceptes pas ces conditions, retire le bot du serveur et
-        n'utilise aucune de ses commandes.
+      <p data-i18n="terms.p_1b">
+        The bot is operated by an individual on a non-professional basis. It is neither
+        published nor endorsed by Discord Inc.
       </p>
 
-      <h2>3. Usage autorisé</h2>
-      <p>Tu t'engages à utiliser Nebula conformément aux règles suivantes.</p>
+      <h2 data-i18n="terms.h2_2">2. Acceptance</h2>
+      <p data-i18n="terms.p_2">
+        Adding the bot to a server constitutes acceptance of these terms by the person who
+        adds it. Using a command constitutes acceptance by the member who runs it. If you do
+        not accept these terms, remove the bot from the server and do not use any of its
+        commands.
+      </p>
+
+      <h2 data-i18n="terms.h2_3">3. Permitted use</h2>
+      <p data-i18n="terms.p_3">You agree to use Nebula in accordance with the following rules.</p>
       <ul>
-        <li>Respecter les <a href="https://discord.com/terms" rel="noopener">conditions d'utilisation de Discord</a> et ses <a href="https://discord.com/guidelines" rel="noopener">règles de la communauté</a>.</li>
-        <li>Ne pas tenter de contourner les permissions : les commandes de modération exigent les permissions Discord correspondantes.</li>
-        <li>Ne pas utiliser le bot pour harceler, doxxer, ou cibler une personne.</li>
-        <li>Ne pas automatiser d'appels massifs aux commandes dans le but de saturer le service.</li>
-        <li>Ne pas exploiter le système de tickets, de suggestions ou de niveaux pour diffuser du contenu illicite.</li>
+        <li data-i18n-html="terms.li_3a">Comply with Discord’s <a href="https://discord.com/terms" rel="noopener">terms of service</a> and <a href="https://discord.com/guidelines" rel="noopener">community guidelines</a>.</li>
+        <li data-i18n="terms.li_3b">Do not attempt to bypass permissions: moderation commands require the matching Discord permissions.</li>
+        <li data-i18n="terms.li_3c">Do not use the bot to harass, dox or target anyone.</li>
+        <li data-i18n="terms.li_3d">Do not automate bulk command calls in order to overload the service.</li>
+        <li data-i18n="terms.li_3e">Do not use the ticket, suggestion or level systems to distribute unlawful content.</li>
       </ul>
 
-      <h2>4. Modération et sanctions</h2>
-      <p>
-        Nebula est un outil : il exécute les décisions prises par le staff du serveur.
-        Un avertissement, un bannissement ou une exclusion prononcés via le bot relèvent
-        de la responsabilité du serveur concerné et de son règlement interne, non de
-        l'éditeur du bot.
+      <h2 data-i18n="terms.h2_4">4. Moderation and sanctions</h2>
+      <p data-i18n="terms.p_4a">
+        Nebula is a tool: it carries out the decisions made by the server staff. A warning, a
+        ban or a kick issued through the bot is the responsibility of the server concerned
+        and of its internal rules, not of the bot’s publisher.
       </p>
-      <p>
-        Les données de modération enregistrées par le bot peuvent être consultées par le
-        staff du serveur et conservées pour assurer la traçabilité des décisions.
-        Voir la <a href="privacy.html">politique de confidentialité</a>.
-      </p>
-
-      <h2>5. Disponibilité</h2>
-      <p>
-        Le bot est fourni « en l'état », sans garantie d'accessibilité, d'exactitude ou
-        d'absence d'erreur. Il peut être interrompu à tout moment, notamment pour
-        maintenance, mise à jour ou dépassement des limites imposées par Discord.
-        Aucune indemnisation ne peut être réclamée à ce titre.
+      <p data-i18n-html="terms.p_4b">
+        Moderation data recorded by the bot can be viewed by the server staff and kept to
+        ensure decisions remain traceable. See the
+        <a href="privacy.html">privacy policy</a>.
       </p>
 
-      <h2>6. Limitation de responsabilité</h2>
-      <p>
-        L'éditeur ne peut être tenu responsable des dommages directs ou indirects
-        résultant de l'utilisation ou de l'impossibilité d'utiliser le bot, y compris la
-        perte de données, l'indisponibilité du service ou les conséquences d'une
-        décision de modération.
+      <h2 data-i18n="terms.h2_5">5. Availability</h2>
+      <p data-i18n="terms.p_5">
+        The bot is provided “as is”, with no guarantee of accessibility, accuracy or freedom
+        from error. It may be interrupted at any time, notably for maintenance, updates or
+        exceeding the limits imposed by Discord. No compensation may be claimed on that
+        basis.
       </p>
 
-      <h2>7. Résiliation</h2>
-      <p>
-        L'éditeur peut retirer le bot d'un serveur, restreindre l'accès à ses commandes ou
-        cesser le service, sans préavis, en cas de manquement à ces conditions ou
-        d'usage abusif. L'utilisateur peut cesser l'usage à tout moment en retirant le bot
-        du serveur.
+      <h2 data-i18n="terms.h2_6">6. Limitation of liability</h2>
+      <p data-i18n="terms.p_6">
+        The publisher cannot be held liable for direct or indirect damage resulting from the
+        use of, or the inability to use, the bot, including data loss, service unavailability
+        or the consequences of a moderation decision.
       </p>
 
-      <h2>8. Propriété intellectuelle</h2>
-      <p>
-        Le code source de Nebula est distribué sous licence MIT. Le nom « Nebula », le
-        thème visuel et les embeds du bot restent associés à leur auteur. Minecraft est
-        une marque de Mojang Studios, sans lien avec ce projet.
+      <h2 data-i18n="terms.h2_7">7. Termination</h2>
+      <p data-i18n="terms.p_7">
+        The publisher may remove the bot from a server, restrict access to its commands or
+        discontinue the service, without notice, in the event of a breach of these terms or
+        of abusive use. Users may stop using it at any time by removing the bot from the
+        server.
       </p>
 
-      <h2>9. Droit applicable</h2>
-      <p>
-        Les présentes conditions sont soumises au droit français. En cas de litige, et à
-        défaut de résolution amiable, les tribunaux français sont seuls compétents.
-        Pour toute question, écris à <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
+      <h2 data-i18n="terms.h2_8">8. Intellectual property</h2>
+      <p data-i18n="terms.p_8">
+        Nebula’s source code is distributed under the MIT licence. The name “Nebula”, the
+        visual theme and the bot’s embeds remain associated with their author. Minecraft is a
+        trademark of Mojang Studios, with no connection to this project.
       </p>
 
-      <h2>10. Modification des conditions</h2>
-      <p>
-        Ces conditions peuvent être mises à jour pour refléter une évolution du bot ou de
-        la réglementation. La date de dernière mise à jour figure en haut de page.
-        L'usage du bot après une modification vaut acceptation de la nouvelle version.
+      <h2 data-i18n="terms.h2_9">9. Governing law</h2>
+      <p data-i18n-html="terms.p_9">
+        These terms are governed by French law. In the event of a dispute, and failing an
+        amicable resolution, the French courts have sole jurisdiction. For any question,
+        write to <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
       </p>
 
-      <p class="footnote">
-        Dernière mise à jour : 3 décembre 2026. Responsable du traitement :
-        <code>h.a.t.i.n.g</code> — contact : <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
+      <h2 data-i18n="terms.h2_10">10. Changes to the terms</h2>
+      <p data-i18n="terms.p_10">
+        These terms may be updated to reflect a change in the bot or in the regulations. The
+        last update date appears at the top of the page. Using the bot after a change
+        constitutes acceptance of the new version.
+      </p>
+
+      <p class="footnote" data-i18n-html="legal.footnote">
+        Last updated: 3 December 2026. Data controller: <code>h.a.t.i.n.g</code> — contact:
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
       </p>
 
     </div>
   </main>
 </div>
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>

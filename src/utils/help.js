@@ -94,7 +94,8 @@ const COMMAND_CATEGORY = {
   'link-reject': 'moderation',
   'link-review': 'moderation',
   // Configuration
-  setup: 'config'
+  setup: 'config',
+  'site-link': 'config'
 };
 
 const FALLBACK_KEY = 'general';

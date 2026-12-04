@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en" data-i18n-title="account.title">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account — Nebula</title>
+<meta name="description" content="Sign in to record your acceptance of the terms and privacy policy, server by server.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
+    <a class="brand" href="index.html">
+      <span class="brand__mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
+          <path d="M6 2.5h4M8 2.5v1.2"/>
+          <path d="M5 7.2a3.6 3.6 0 0 1 6 0"/>
+          <path d="M4.4 9.5h7.2l-1 3.4a1.6 1.6 0 0 1-1.5 1.1h-1.8a1.6 1.6 0 0 1-1.5-1.1z"/>
+          <path d="M8 8.4v.9"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">Nebula</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
+      </span>
+    </a>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
+      <a class="nav__link" href="index.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
+        <span data-i18n="nav.overview">Overview</span>
+      </a>
+      <a class="nav__link" href="logs.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
+        <span data-i18n="nav.logs">Logs</span>
+      </a>
+      <a class="nav__link" href="levels.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
+      <a class="nav__link" href="terms.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
+        <span data-i18n="nav.terms">Terms</span>
+      </a>
+      <a class="nav__link" href="privacy.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
+        <span data-i18n="nav.privacy">Privacy</span>
+      </a>
+    </div>
+
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html" aria-current="page">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="wrap">
+
+      <header class="page-head">
+        <p class="eyebrow" data-i18n="account.eyebrow">Account</p>
+        <h1 data-i18n="account.h1">Account and consents</h1>
+        <p class="lede" data-i18n="account.lede">
+          The site keeps you signed in. Your acceptance of the terms and the privacy policy is
+          recorded per server: every server that shares the bot has its own record.
+        </p>
+      </header>
+
+      <div class="note">
+        <div class="note__body">
+          <span class="note__title" data-i18n="account.noteTitle">One code, one account</span>
+          <p data-i18n-html="account.noteBody">
+            Run <code>/site-link</code> on Discord to get a single-use code, then create your account
+            here. The account is tied to your Discord identity: it cannot be created twice.
+          </p>
+        </div>
+      </div>
+
+      <!-- ---------------------------------------------------- connecté -->
+      <div class="card" id="signed" hidden>
+        <div class="card__head">
+          <h2 class="card__title card__title--flush" data-i18n="account.h2Session">Session</h2>
+          <span class="card__meta" id="who">—</span>
+        </div>
+
+        <p class="field__hint" id="session-status" aria-live="polite">—</p>
+
+        <div class="tiers__actions">
+          <button type="button" class="btn btn--quiet" id="signout" data-i18n="account.signout">Sign out</button>
+        </div>
+      </div>
+
+      <!-- ------------------------------------------------- consentements -->
+      <div class="card" id="consents" hidden>
+        <div class="card__head">
+          <h2 class="card__title card__title--flush" data-i18n="account.consents">Documents</h2>
+          <span class="card__meta" id="consent-guild">—</span>
+        </div>
+
+        <div class="field">
+          <select id="guild" aria-label="Server" data-i18n-attr="aria-label:account.guildAria"></select>
+          <span class="field__hint" id="no-servers" hidden data-i18n="account.noServers">
+            No server known yet: invite the bot, then reload.
+          </span>
+        </div>
+
+        <ul class="consent-list" id="consent-list"></ul>
+
+        <p class="field__hint" data-i18n="account.privacyNote">
+          The acceptance date is recorded per document and per server, with the document version.
+        </p>
+      </div>
+
+      <!-- --------------------------------------------- connexion / compte -->
+      <div class="card" id="forms">
+        <div class="card__head">
+          <h2 class="card__title card__title--flush" data-i18n="account.h2Forms">Sign in or create an account</h2>
+          <span class="card__meta" id="mode">—</span>
+        </div>
+
+        <div class="seg" role="group" aria-label="Form" data-i18n-attr="aria-label:account.formAria">
+          <button type="button" class="seg__btn" id="tab-signin" aria-pressed="true" data-i18n="account.signin">Sign in</button>
+          <button type="button" class="seg__btn" id="tab-signup" aria-pressed="false" data-i18n="account.signup">Create an account</button>
+        </div>
+
+        <form id="form" novalidate>
+          <div class="field">
+            <label class="field__label" for="code" data-i18n="account.code" hidden data-signup-only>Link code</label>
+            <input type="text" id="code" name="code" autocomplete="one-time-code" spellcheck="false"
+                   hidden data-signup-only data-i18n-placeholder="account.codePlaceholder" placeholder="ABC123">
+            <span class="field__hint" hidden data-signup-only data-i18n-html="account.codeHint">
+              From <code>/site-link</code>, valid for a few minutes.
+            </span>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="username" data-i18n="account.username">Username</label>
+            <input type="text" id="username" name="username" autocomplete="username" spellcheck="false" required>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="password" data-i18n="account.password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+            <span class="field__hint" data-i18n="account.passwordHint">At least 10 characters.</span>
+          </div>
+
+          <div class="tiers__actions">
+            <button type="submit" class="btn" id="submit" data-i18n="account.submitSignin">Sign in</button>
+          </div>
+        </form>
+
+        <p class="field__hint" id="status" aria-live="polite">—</p>
+      </div>
+
+      <p class="footnote" data-i18n-html="account.footnote">
+        The account only stores a username, a password hash and your Discord identifier. Nothing else
+        is read from your servers, and <a href="privacy.html">the privacy policy</a> says what is kept.
+      </p>
+
+    </div>
+  </main>
+</div>
+
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // --- Traduction ----------------------------------------------------------
+  function t(key, fallback) {
+    const api = window.NebulaI18n;
+    if (!api || typeof api.t !== 'function') return fallback;
+    const value = api.t(key);
+    return typeof value === 'string' && value && value !== key ? value : fallback;
+  }
+
+  function tf(key, vars, fallback) {
+    const text = t(key, fallback);
+    return Object.keys(vars).reduce(
+      (acc, name) => acc.split('{' + name + '}').join(String(vars[name])),
+      text
+    );
+  }
+
+  // --- Éléments ------------------------------------------------------------
+  const signedEl = document.getElementById('signed');
+  const consentsEl = document.getElementById('consents');
+  const formsEl = document.getElementById('forms');
+  const form = document.getElementById('form');
+  const whoEl = document.getElementById('who');
+  const modeEl = document.getElementById('mode');
+  const statusEl = document.getElementById('status');
+  const sessionStatusEl = document.getElementById('session-status');
+  const guildEl = document.getElementById('guild');
+  const consentListEl = document.getElementById('consent-list');
+  const consentGuildEl = document.getElementById('consent-guild');
+  const noServersEl = document.getElementById('no-servers');
+  const submitBtn = document.getElementById('submit');
+  const signoutBtn = document.getElementById('signout');
+  const tabSignin = document.getElementById('tab-signin');
+  const tabSignup = document.getElementById('tab-signup');
+  const signupOnly = document.querySelectorAll('[data-signup-only]');
+
+  let mode = 'signin';
+  let guildId = null;
+  let canSave = false;
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function setSessionStatus(text) {
+    if (sessionStatusEl) sessionStatusEl.textContent = text;
+  }
+
+  // Messages d'erreur renvoyés par l'API, traduits côté page.
+  const ERRORS = {
+    credentials: 'account.errCredentials',
+    code_invalid: 'account.errCode',
+    account_exists: 'account.errExists',
+    username_taken: 'account.errTaken',
+    password_short: 'account.errShort',
+    password_long: 'account.errShort',
+    username: 'account.errUsername'
+  };
+
+  function showError(code) {
+    if (code === 'auth') {
+      setStatus(t('account.errSignedOut', 'Sign in again.'));
+      return;
+    }
+    setStatus(t(ERRORS[code] || 'account.errGeneric', 'Something went wrong. Try again.'));
+  }
+
+  function setMode(next) {
+    mode = next;
+
+    const signingUp = mode === 'signup';
+    tabSignup.setAttribute('aria-pressed', String(signingUp));
+    tabSignin.setAttribute('aria-pressed', String(!signingUp));
+
+    for (const element of signupOnly) element.hidden = !signingUp;
+
+    submitBtn.textContent = signingUp
+      ? t('account.submitSignup', 'Create the account')
+      : t('account.submitSignin', 'Sign in');
+    document.getElementById('password').autocomplete = signingUp ? 'new-password' : 'current-password';
+
+    modeEl.textContent = signingUp
+      ? t('account.modeSignup', 'new account')
+      : t('account.modeSignin', 'sign in');
+  }
+
+  // --- Requêtes ------------------------------------------------------------
+  // Page servie par le bot : les comptes existent. Ouverte depuis le disque,
+  // il n'y a aucune session à ouvrir.
+  const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
+
+  async function request(path, options) {
+    // `same-origin` : le cookie de session suit la requête, sans jeton en page.
+    const response = await fetch(path, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      ...options
+    });
+
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok, status: response.status, data };
+  }
+
+  // --- Consentements -------------------------------------------------------
+  function documentLabel(doc) {
+    const known = t('account.doc.' + doc.key, '');
+    return known || doc.label || doc.key;
+  }
+
+  function renderConsents(consent) {
+    consentListEl.replaceChildren();
+
+    if (!consent) {
+      consentsEl.hidden = true;
+      return;
+    }
+
+    consentsEl.hidden = false;
+
+    for (const doc of consent.documents || []) {
+      const item = document.createElement('li');
+      item.className = 'consent-list__item';
+
+      const text = document.createElement('div');
+      text.className = 'consent-list__text';
+
+      const label = document.createElement('a');
+      label.className = 'consent-list__label';
+      label.href = doc.key + '.html';
+      label.textContent = documentLabel(doc);
+
+      const meta = document.createElement('span');
+      meta.className = 'consent-list__meta';
+      meta.textContent = doc.accepted
+        ? tf('account.acceptedOn', { version: doc.version, date: formatDate(doc.acceptedAt) },
+            'Accepted v{version} on {date}')
+        : tf('account.pendingVersion', { version: doc.version }, 'Pending (v{version})');
+
+      text.append(label, meta);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = doc.accepted ? 'btn btn--quiet' : 'btn';
+      button.textContent = doc.accepted
+        ? t('account.update', 'Update')
+        : t('account.accept', 'Accept');
+      button.disabled = !canSave;
+      button.addEventListener('click', () => accept(doc.key, button));
+
+      item.append(text, button);
+      consentListEl.appendChild(item);
+    }
+  }
+
+  function formatDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+    const locale = window.NebulaI18n && window.NebulaI18n.lang === 'fr' ? 'fr-FR' : 'en-GB';
+    return date.toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function renderGuilds(guilds, current) {
+    guildEl.replaceChildren();
+
+    const list = Array.isArray(guilds) ? guilds : [];
+    noServersEl.hidden = list.length > 0;
+    guildEl.disabled = list.length === 0;
+
+    for (const guild of list) {
+      const option = document.createElement('option');
+      option.value = guild.guildId;
+      option.textContent = guild.name || guild.guildId;
+      if (guild.guildId === current) option.selected = true;
+      guildEl.appendChild(option);
+    }
+
+    consentGuildEl.textContent = current || '—';
+  }
+
+  async function accept(documentKey, button) {
+    if (!guildId) return;
+
+    button.disabled = true;
+    const label = button.textContent;
+    button.textContent = t('account.accepting', 'Saving…');
+
+    try {
+      const result = await request('/api/consent', {
+        method: 'POST',
+        body: JSON.stringify({ guildId, document: documentKey })
+      });
+
+      if (result.status === 401) {
+        showError('auth');
+        return;
+      }
+      if (!result.ok) {
+        showError(result.data.error);
+        return;
+      }
+
+      setStatus(t('account.okConsent', 'Acceptance recorded.'));
+      renderConsents(result.data.consent);
+    } catch {
+      setStatus(t('account.errUnavailable', 'Accounts are disabled on this instance.'));
+      button.textContent = label;
+    }
+  }
+
+  // --- Session -------------------------------------------------------------
+  function showSignedOut(guilds) {
+    signedEl.hidden = true;
+    consentsEl.hidden = true;
+    formsEl.hidden = false;
+    whoEl.textContent = '—';
+
+    renderGuilds(guilds, null);
+    setMode('signin');
+    setStatus(t('account.errSignedOut', 'Sign in again.'));
+  }
+
+  function showSignedIn(session) {
+    signedEl.hidden = false;
+    formsEl.hidden = true;
+    whoEl.textContent = session.user.username;
+    setSessionStatus(t('account.signedInAs', 'Signed in as') + ' ' + session.user.username);
+
+    guildId = session.guildId || null;
+    canSave = Boolean(guildId);
+
+    renderGuilds(session.guilds, guildId);
+    renderConsents(session.consent);
+  }
+
+  async function refresh() {
+    try {
+      const result = await request('/api/session', { method: 'GET', headers: { Accept: 'application/json' } });
+      if (!result.ok) throw new Error('HTTP ' + result.status);
+
+      if (result.data.authenticated) {
+        showSignedIn(result.data);
+      } else {
+        showSignedOut(result.data.guilds);
+        setStatus('—');
+      }
+    } catch {
+      // Hors ligne : aucun compte à lire, seule la mention reste.
+      signedEl.hidden = true;
+      consentsEl.hidden = true;
+      formsEl.hidden = false;
+      setMode('signin');
+      setStatus(t('account.errOffline', 'Server unreachable'));
+    }
+  }
+
+  // --- Formulaires ---------------------------------------------------------
+  async function submit(event) {
+    event.preventDefault();
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const code = document.getElementById('code').value.trim().toUpperCase();
+
+    if (mode === 'signup' && !code) {
+      setStatus(t('account.errCode', 'This code is invalid or has expired.'));
+      return;
+    }
+
+    submitBtn.disabled = true;
+    setStatus(t('account.working', 'Sending…'));
+
+    try {
+      const result = mode === 'signup'
+        ? await request('/api/register', {
+            method: 'POST',
+            body: JSON.stringify({ username, password, code })
+          })
+        : await request('/api/login', {
+            method: 'POST',
+            body: JSON.stringify({ username, password })
+          });
+
+      if (!result.ok) {
+        showError(result.data.error);
+        return;
+      }
+
+      form.reset();
+      setStatus(mode === 'signup'
+        ? t('account.okSignup', 'Account created. You stay signed in.')
+        : t('account.okSignin', 'Signed in.'));
+
+      await refresh();
+      if (!signedEl.hidden) setStatus(mode === 'signup'
+        ? t('account.okSignup', 'Account created. You stay signed in.')
+        : t('account.okSignin', 'Signed in.'));
+    } catch {
+      setStatus(t('account.errUnavailable', 'Accounts are disabled on this instance.'));
+    } finally {
+      submitBtn.disabled = false;
+    }
+  }
+
+  async function signout() {
+    signoutBtn.disabled = true;
+
+    try {
+      await request('/api/logout', { method: 'POST', body: JSON.stringify({}) });
+      await refresh();
+      setStatus(t('account.okSignout', 'Signed out.'));
+    } catch {
+      setStatus(t('account.errOffline', 'Server unreachable'));
+    } finally {
+      signoutBtn.disabled = false;
+    }
+  }
+
+  async function switchGuild(next) {
+    guildId = next;
+    canSave = Boolean(next);
+    consentGuildEl.textContent = next || '—';
+
+    const url = '/api/session?guild=' + encodeURIComponent(next);
+    try {
+      const result = await request(url, { method: 'GET', headers: { Accept: 'application/json' } });
+      if (result.ok) renderConsents(result.data.consent);
+    } catch {
+      renderConsents(null);
+    }
+  }
+
+  tabSignin.addEventListener('click', () => setMode('signin'));
+  tabSignup.addEventListener('click', () => setMode('signup'));
+  form.addEventListener('submit', submit);
+  signoutBtn.addEventListener('click', signout);
+  guildEl.addEventListener('change', () => switchGuild(guildEl.value));
+
+  if (live) {
+    refresh();
+  } else {
+    formsEl.hidden = false;
+    setMode('signin');
+    setStatus(t('account.errOffline', 'Server unreachable'));
+  }
+})();
+</script>
+</body>
+</html>

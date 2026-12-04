@@ -7,6 +7,7 @@
  * moment où il quitte le salon, change de salon ou coupe son flux.
  */
 const { addXP, getGuildFeature } = require('../utils/database');
+const { getModuleValue } = require('../utils/modules');
 const { announceLevelUp } = require('./leveling');
 
 // XP de base par minute en vocal (niveau de base plus généreux que l'écrit :
@@ -25,8 +26,9 @@ const MIN_SESSION_MS = 60 * 1000;
 // reçoit régulièrement de l'XP au lieu d'un unique gain à la sortie.
 const TICK_MS = 60 * 1000;
 
-// Nombre minimum de membres humains dans le salon pour que la présence compte.
-// Seul dans un salon, on n'échange rien : le temps ne rapporte pas.
+// Nombre minimum de membres humains dans le salon pour que la présence compte,
+// quand le réglage `voice_min_members` n'est pas encore en base. Seul dans un
+// salon, on n'échange rien : le temps ne rapporte pas.
 const MIN_CHANNEL_MEMBERS = 2;
 
 // --- État en mémoire : un suivi par (serveur, membre) ------------------------
@@ -45,6 +47,16 @@ function humanMemberCount(guild, channelId) {
 }
 
 /**
+ * Nombre minimum de membres pour que la présence compte, pour un serveur donné.
+ * Le réglage `voice_min_members` (page Modules) prend le pas sur la constante.
+ */
+function minChannelMembers(guildId) {
+  if (!guildId) return MIN_CHANNEL_MEMBERS;
+  const configured = getModuleValue(guildId, 'voice_min_members');
+  return Number.isInteger(configured) && configured >= 1 ? configured : MIN_CHANNEL_MEMBERS;
+}
+
+/**
  * Vrai quand la présence ne doit rien rapporter : sourdine, ou membre seul.
  * Vérifié à chaque versement, car le salon peut se vider sans qu'aucun
  * `voiceStateUpdate` ne soit émis pour ceux qui restent.
@@ -53,7 +65,7 @@ function isSuppressed(session) {
   if (session.deaf) return true;
   const guild = session.client?.guilds?.cache?.get(session.guildId) ?? null;
   const count = humanMemberCount(guild, session.channelId);
-  return count !== null && count < MIN_CHANNEL_MEMBERS;
+  return count !== null && count < minChannelMembers(session.guildId);
 }
 
 /**
@@ -154,6 +166,7 @@ module.exports = {
   ensureTicker,
   isSuppressed,
   humanMemberCount,
+  minChannelMembers,
   VOICE_XP_PER_MINUTE,
   MIN_SESSION_MS,
   MIN_CHANNEL_MEMBERS,

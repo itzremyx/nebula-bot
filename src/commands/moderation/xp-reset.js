@@ -2,7 +2,7 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
-const { resetXP } = require('../../utils/database');
+const { resetXP, recordModAction, recordXPAdjustment } = require('../../utils/database');
 const config = require('../../config');
 
 function noPermission(interaction) {
@@ -24,6 +24,15 @@ module.exports = {
 
     const target = interaction.options.getUser('membre');
     const before = resetXP(target.id, interaction.guildId);
+
+    recordXPAdjustment(interaction.guildId, {
+      moderatorId: interaction.user.id,
+      targetId: target.id,
+      kind: 'reset',
+      xpBefore: before.xp,
+      xpAfter: 0
+    });
+    recordModAction(interaction.guildId, interaction.user.id, 'XP_RESET', target.id);
 
     await interaction.reply({
       embeds: [baseEmbed({

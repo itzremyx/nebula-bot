@@ -39,6 +39,21 @@ const defaults = {
   // `src/config.local.js`, jamais ici.
   dashboardToken: '',
 
+  // Adresse publique du site, utilisée par `/site-link` pour donner le lien à
+  // ouvrir. Vide = adresse déduite du port du tableau de bord.
+  dashboardUrl: '',
+
+  // Secret qui signe les cookies de session. Vide = `dashboardToken` fait
+  // office de secret. Changer ce secret déconnecte toutes les sessions.
+  sessionSecret: '',
+
+  // `Secure` sur les cookies de session : false en HTTP local, true dès que le
+  // site est servi en HTTPS.
+  dashboardSecureCookies: false,
+
+  // Durée de validité d'un code `/site-link` (minutes).
+  linkCodeTtlMinutes: 10,
+
   // --- Comptes Minecraft ---
   // 'cracked' : serveur sans authentification Mojang (par défaut).
   //             L'API Mojang n'est PAS interrogée : impossible de prouver

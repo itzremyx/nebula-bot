@@ -2,7 +2,8 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { baseEmbed } = require('../../utils/embeds');
 const { mod } = require('../../utils/logger');
 const { sendLog } = require('../../utils/modlog');
-const { setXP } = require('../../utils/database');
+const { setXP, recordModAction, recordXPAdjustment } = require('../../utils/database');
+const { formatXP } = require('../../utils/levels');
 const config = require('../../config');
 
 function noPermission(interaction) {
@@ -33,14 +34,23 @@ module.exports = {
 
     const { before, after } = setXP(target.id, interaction.guildId, value);
 
+    recordXPAdjustment(interaction.guildId, {
+      moderatorId: interaction.user.id,
+      targetId: target.id,
+      kind: 'set',
+      xpBefore: before.xp,
+      xpAfter: after.xp
+    });
+    recordModAction(interaction.guildId, interaction.user.id, 'XP_SET', target.id);
+
     await interaction.reply({
       embeds: [baseEmbed({
         title: `✅ XP fixé`,
         fields: [
           { name: 'Membre', value: `${target.tag} (\`${target.id}\`)`, inline: true },
           { name: 'Modérateur', value: interaction.user.tag, inline: true },
-          { name: 'Avant', value: `\`${before.xp}\` XP · niveau \`${before.level}\``, inline: true },
-          { name: 'Après', value: `\`${after.xp}\` XP · niveau \`${after.level}\``, inline: true }
+          { name: 'Avant', value: `\`${formatXP(before.xp)}\` XP · niveau \`${before.level}\``, inline: true },
+          { name: 'Après', value: `\`${formatXP(after.xp)}\` XP · niveau \`${after.level}\``, inline: true }
         ]
       })]
     });

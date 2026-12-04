@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en" data-i18n-title="index.title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nebula — dossier de vérification</title>
-<meta name="description" content="Conditions d'utilisation, politique de confidentialité, journaux et configuration des niveaux du bot Discord Nebula.">
+<title>Nebula — verification dossier</title>
+<meta name="description" content="Terms of service, privacy policy, logs and level configuration for the Nebula Discord bot.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,159 +23,191 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">Nebula</span>
-        <span class="brand__meta">Modération · Minecraft</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
       </span>
     </a>
 
     <div class="nav__group">
-      <span class="nav__label">Le bot</span>
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
       <a class="nav__link" href="index.html" aria-current="page">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
-        Vue d'ensemble
+        <span data-i18n="nav.overview">Overview</span>
       </a>
       <a class="nav__link" href="logs.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
-        Journaux
+        <span data-i18n="nav.logs">Logs</span>
       </a>
       <a class="nav__link" href="levels.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
-        Niveaux
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
       </a>
     </div>
 
     <div class="nav__group">
-      <span class="nav__label">Documents</span>
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
       <a class="nav__link" href="terms.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
-        Conditions
+        <span data-i18n="nav.terms">Terms</span>
       </a>
       <a class="nav__link" href="privacy.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
-        Confidentialité
+        <span data-i18n="nav.privacy">Privacy</span>
       </a>
     </div>
 
-    <p class="nav__foot">
-      <strong>Contact</strong>
-      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
-      Dernière mise à jour : 3 décembre 2026
-    </p>
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
   </nav>
 
   <main class="main">
     <div class="wrap">
 
       <header class="page-head">
-        <p class="eyebrow">Dossier de vérification Discord</p>
-        <h1>Nebula — bot de modération pour un serveur Minecraft</h1>
-        <p class="lede">
-          Nebula modère un serveur communautaire francophone autour de Minecraft : avertissements,
-          bannissements, tickets de support, suggestions, attribution de rôles et progression XP.
-          Cette page rassemble les documents et les données que Discord demande d'avoir sous la main
-          avant d'approuver un bot public.
+        <p class="eyebrow" data-i18n="index.eyebrow">Discord verification dossier</p>
+        <h1 data-i18n="index.h1">Nebula — moderation bot for a Minecraft server</h1>
+        <p class="lede" data-i18n="index.lede">
+          Nebula moderates a community Minecraft server: warnings, bans, support tickets, suggestions,
+          role assignment and XP progression. This page gathers the documents and data Discord expects
+          to find before approving a public bot.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Application privée, réservée aux serveurs où elle est invitée explicitement.</li>
-        <li>Aucune publicité, aucun transfert de données à des tiers.</li>
-        <li>Base SQLite hébergée sur un seul serveur, sans historique de messages.</li>
-        <li>Les conditions et la politique de confidentialité sont accessibles publiquement ci-dessous.</li>
+        <li data-i18n="index.brief1">Private application, limited to the servers it is explicitly invited to.</li>
+        <li data-i18n="index.brief2">No advertising, no data transferred to third parties.</li>
+        <li data-i18n="index.brief3">SQLite database on a single host, with no message history.</li>
+        <li data-i18n="index.brief4">The terms and the privacy policy are publicly available below.</li>
       </ul>
 
       <div class="grid grid--3">
         <div class="card">
-          <p class="stat__value tnum">33</p>
-          <p class="stat__label">commandes slash</p>
+          <p class="stat__value tnum">37</p>
+          <p class="stat__label" data-i18n="index.statCommands">slash commands</p>
         </div>
         <div class="card">
-          <p class="stat__value tnum">10</p>
-          <p class="stat__label">tables SQLite</p>
+          <p class="stat__value tnum">19</p>
+          <p class="stat__label" data-i18n="index.statTables">SQLite tables</p>
         </div>
         <div class="card">
           <p class="stat__value tnum">0</p>
-          <p class="stat__label">traceur ou régie publicitaire</p>
+          <p class="stat__label" data-i18n="index.statTrackers">trackers or ad networks</p>
         </div>
       </div>
 
-      <h2>Ce que contient ce dossier</h2>
+      <h2 data-i18n="index.h2Contents">What this dossier contains</h2>
 
       <div class="link-rows">
         <a class="link-row" href="terms.html">
           <span class="link-row__body">
-            <span class="link-row__title">Conditions d'utilisation</span>
-            <span class="link-row__desc">Usage du bot, comportement attendu, sanctions et résiliation.</span>
+            <span class="link-row__title" data-i18n="index.termsTitle">Terms of service</span>
+            <span class="link-row__desc" data-i18n="index.termsDesc">Bot usage, expected behaviour, sanctions and termination.</span>
           </span>
           <span class="link-row__arrow" aria-hidden="true">→</span>
         </a>
         <a class="link-row" href="privacy.html">
           <span class="link-row__body">
-            <span class="link-row__title">Politique de confidentialité</span>
-            <span class="link-row__desc">Données réellement stockées, durées de conservation, droits RGPD.</span>
+            <span class="link-row__title" data-i18n="index.privacyTitle">Privacy policy</span>
+            <span class="link-row__desc" data-i18n="index.privacyDesc">What is actually stored, retention periods, GDPR rights.</span>
           </span>
           <span class="link-row__arrow" aria-hidden="true">→</span>
         </a>
         <a class="link-row" href="logs.html">
           <span class="link-row__body">
-            <span class="link-row__title">Journaux d'exécution</span>
-            <span class="link-row__desc">Les dernières lignes produites par le bot, filtrables par niveau.</span>
+            <span class="link-row__title" data-i18n="index.logsTitle">Runtime logs</span>
+            <span class="link-row__desc" data-i18n="index.logsDesc">The latest lines produced by the bot, filterable by level.</span>
           </span>
           <span class="link-row__arrow" aria-hidden="true">→</span>
         </a>
         <a class="link-row" href="levels.html">
           <span class="link-row__body">
-            <span class="link-row__title">Configuration des niveaux</span>
-            <span class="link-row__desc">Courbe d'XP, simulateur et bloc de configuration à coller.</span>
+            <span class="link-row__title" data-i18n="index.levelsTitle">Level configuration</span>
+            <span class="link-row__desc" data-i18n="index.levelsDesc">XP curve, simulator and the configuration block to paste.</span>
+          </span>
+          <span class="link-row__arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="link-row" href="modules.html">
+          <span class="link-row__body">
+            <span class="link-row__title" data-i18n="index.modulesTitle">Modules</span>
+            <span class="link-row__desc" data-i18n="index.modulesDesc">Every per-server setting: progression, voice, suggestions, welcome.</span>
+          </span>
+          <span class="link-row__arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="link-row" href="account.html">
+          <span class="link-row__body">
+            <span class="link-row__title" data-i18n="index.accountTitle">Account and consents</span>
+            <span class="link-row__desc" data-i18n="index.accountDesc">Stay signed in and record your acceptance, server by server.</span>
           </span>
           <span class="link-row__arrow" aria-hidden="true">→</span>
         </a>
       </div>
 
-      <h2>Périmètre technique</h2>
+      <h2 data-i18n="index.h2Scope">Technical scope</h2>
 
       <div class="table-wrap">
         <table>
-          <caption>Ce que le bot lit et ce qu'il n'exige jamais</caption>
+          <caption data-i18n="index.tableCaption">What the bot reads and what it never requires</caption>
           <thead>
             <tr>
-              <th scope="col">Élément</th>
-              <th scope="col">Statut</th>
-              <th scope="col">Précision</th>
+              <th scope="col" data-i18n="index.thItem">Item</th>
+              <th scope="col" data-i18n="index.thStatus">Status</th>
+              <th scope="col" data-i18n="index.thDetail">Detail</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Intents Discord</td>
-              <td><span class="tag"><span class="dot"></span>4</span></td>
-              <td><code>Guilds</code>, <code>GuildMembers</code>, <code>GuildMessages</code>, <code>MessageContent</code></td>
+              <td data-i18n="index.intents">Discord intents</td>
+              <td><span class="tag"><span class="dot"></span>5</span></td>
+              <td><code>Guilds</code>, <code>GuildMembers</code>, <code>GuildMessages</code>, <code>MessageContent</code>, <code>GuildVoiceStates</code></td>
             </tr>
             <tr>
-              <td>Historique des messages</td>
-              <td><span class="tag tag--ok"><span class="dot"></span>Non lu</span></td>
-              <td>Aucun stockage du contenu des messages, hormis le gain d'XP.</td>
+              <td data-i18n="index.history">Message history</td>
+              <td><span class="tag tag--ok"><span class="dot"></span><span data-i18n="index.historyStatus">Not read</span></span></td>
+              <td data-i18n="index.historyDetail">Message content is never stored, except for the XP gain.</td>
             </tr>
             <tr>
-              <td>Données de paiement</td>
-              <td><span class="tag tag--ok"><span class="dot"></span>Aucune</span></td>
-              <td>Le bot est gratuit et ne traite aucun paiement.</td>
+              <td data-i18n="index.payments">Payment data</td>
+              <td><span class="tag tag--ok"><span class="dot"></span><span data-i18n="index.paymentsStatus">None</span></span></td>
+              <td data-i18n="index.paymentsDetail">The bot is free and processes no payment.</td>
             </tr>
             <tr>
-              <td>API Mojang</td>
-              <td><span class="tag tag--warn"><span class="dot"></span>Conditionnelle</span></td>
-              <td>Appelée uniquement si le serveur est en mode <code>premium</code>.</td>
+              <td data-i18n="index.mojang">Mojang API</td>
+              <td><span class="tag tag--warn"><span class="dot"></span><span data-i18n="index.mojangStatus">Conditional</span></span></td>
+              <td data-i18n-html="index.mojangDetail">Only called when the server runs in <code>premium</code> mode.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p class="footnote">
-        Nebula est un projet associatif, sans activité commerciale. Les pages « Journaux » et
-        « Niveaux » lisent les données locales du bot et ne transmettent rien à l'extérieur :
-        tout le calcul s'exécute dans ton navigateur.
+      <p class="footnote" data-i18n="index.footnote">
+        Nebula is a non-commercial community project. The “Logs” and “Levels” pages read the bot’s
+        local data and send nothing outside: every calculation runs in your browser.
       </p>
 
     </div>
   </main>
 </div>
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>

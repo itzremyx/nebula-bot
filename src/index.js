@@ -74,7 +74,9 @@ try {
 // jamais empêcher le bot de se connecter à Discord : tout est encapsulé.
 // Il démarre avant la connexion Discord pour rester joignable sans jeton.
 try {
-  require('./web/server').startDashboard();
+  // Le client est transmis pour que le site vérifie, côté Discord, que le
+  // compte connecté est bien staff du serveur dont il modifie les réglages.
+  require('./web/server').startDashboard(client);
 } catch (err) {
   logger.error(`Site public indisponible : ${err.message}`);
 }

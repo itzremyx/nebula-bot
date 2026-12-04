@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en" data-i18n-title="privacy.title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Politique de confidentialité — Nebula</title>
-<meta name="description" content="Données réellement stockées par le bot Discord Nebula, durées de conservation, connexions sortantes et droits RGPD.">
+<title>Privacy policy — Nebula</title>
+<meta name="description" content="What the Nebula Discord bot actually stores, for how long, outbound connections and GDPR rights.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="shell">
 
-  <nav class="nav" aria-label="Navigation principale">
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
@@ -23,142 +23,183 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">Nebula</span>
-        <span class="brand__meta">Modération · Minecraft</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
       </span>
     </a>
 
     <div class="nav__group">
-      <span class="nav__label">Le bot</span>
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
       <a class="nav__link" href="index.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
-        Vue d'ensemble
+        <span data-i18n="nav.overview">Overview</span>
       </a>
       <a class="nav__link" href="logs.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
-        Journaux
+        <span data-i18n="nav.logs">Logs</span>
       </a>
       <a class="nav__link" href="levels.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
-        Niveaux
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
       </a>
     </div>
 
     <div class="nav__group">
-      <span class="nav__label">Documents</span>
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
       <a class="nav__link" href="terms.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
-        Conditions
+        <span data-i18n="nav.terms">Terms</span>
       </a>
       <a class="nav__link" href="privacy.html" aria-current="page">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
-        Confidentialité
+        <span data-i18n="nav.privacy">Privacy</span>
       </a>
     </div>
 
-    <p class="nav__foot">
-      <strong>Contact</strong>
-      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
-      Dernière mise à jour : 3 décembre 2026
-    </p>
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
   </nav>
 
   <main class="main">
     <div class="wrap">
 
       <header class="page-head">
-        <p class="eyebrow">Document juridique · RGPD</p>
-        <h1>Politique de confidentialité</h1>
-        <p class="lede">
-          Ce que le bot Discord <strong>Nebula</strong> enregistre, pourquoi, pendant
-          combien de temps, et comment le faire supprimer. Chaque ligne du tableau
-          ci-dessous correspond à une table réellement créée par le bot.
+        <p class="eyebrow" data-i18n="privacy.eyebrow">Legal document · GDPR</p>
+        <h1 data-i18n="privacy.h1">Privacy policy</h1>
+        <p class="lede" data-i18n-html="privacy.lede">
+          What the <strong>Nebula</strong> Discord bot records, why, for how long, and how to
+          have it deleted. Every row in the tables below matches a table the bot really
+          creates.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Aucun historique de messages n'est constitué ni conservé.</li>
-        <li>Le contenu enregistré se limite aux raisons de modération, aux suggestions et aux liaisons Minecraft.</li>
-        <li>Les données restent sur un seul serveur db SQLite ; aucun sous-traitant analytique.</li>
-        <li>Le contenu des messages est lu uniquement pour compter l'XP, sans être stocké.</li>
+        <li data-i18n="privacy.brief1">No message history is built or kept.</li>
+        <li data-i18n="privacy.brief2">Stored content is limited to moderation reasons, suggestions and Minecraft links.</li>
+        <li data-i18n="privacy.brief3">Data stays on a single SQLite server; no analytics subcontractor.</li>
+        <li data-i18n="privacy.brief4">Message content is read only to count XP, and never stored.</li>
       </ul>
 
-      <h2>1. Responsable du traitement</h2>
-      <p>
-        Le responsable du traitement est l'exploitant du bot, joignable sous le pseudo
-        Discord <code>h.a.t.i.n.g</code> et par courriel à
-        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
-        Le bot relève du règlement général sur la protection des données (RGPD),
-        et le droit applicable est le droit français.
+      <h2 data-i18n="privacy.h2_1">1. Data controller</h2>
+      <p data-i18n-html="privacy.p_1">
+        The data controller is the bot’s operator, reachable under the Discord handle
+        <code>h.a.t.i.n.g</code> and by email at
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>. The bot falls under the
+        General Data Protection Regulation (GDPR), and the applicable law is French law.
       </p>
 
-      <h2>2. Données enregistrées</h2>
+      <h2 data-i18n="privacy.h2_2">2. Data recorded</h2>
 
-      <p>
-        Nebula utilise une base SQLite locale (<code>data/nebula.sqlite</code>) contenant
-        les tables suivantes. Les colonnes indiquées sont celles effectivement écrites,
-        pas un schéma théorique.
+      <p data-i18n-html="privacy.p_2">
+        Nebula uses a local SQLite database (<code>data/nebula.sqlite</code>) containing the
+        tables below. The listed columns are the ones actually written, not a theoretical
+        schema.
       </p>
 
       <div class="table-wrap">
         <table>
-          <caption>Tables SQLite du bot et données associées</caption>
+          <caption data-i18n="privacy.table1">Bot SQLite tables and the data they hold</caption>
           <thead>
             <tr>
-              <th scope="col">Table</th>
-              <th scope="col">Données</th>
-              <th scope="col">Finalité</th>
+              <th scope="col" data-i18n="privacy.thTable">Table</th>
+              <th scope="col" data-i18n="privacy.thData">Data</th>
+              <th scope="col" data-i18n="privacy.thPurpose">Purpose</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>warns</code></td>
-              <td>ID du membre sanctionné, ID du modérateur, <span class="tag tag--warn">raison en texte libre</span>, horodatage, salon d'origine</td>
-              <td>Suivi des avertissements et traçabilité des décisions</td>
+              <td data-i18n-html="privacy.tWarnsData">Sanctioned member ID, moderator ID, <span class="tag tag--warn">free-text reason</span>, timestamp, origin channel</td>
+              <td data-i18n="privacy.tWarnsUse">Warning tracking and decision traceability</td>
             </tr>
             <tr>
               <td><code>mod_actions</code></td>
-              <td>ID du modérateur, type d'action, ID de la cible, date</td>
-              <td>Statistiques de modération (<code>/stats-mod</code>)</td>
+              <td data-i18n="privacy.tModData">Moderator ID, action type, target ID, date</td>
+              <td data-i18n-html="privacy.tModUse">Moderation statistics (<code>/stats-mod</code>)</td>
             </tr>
             <tr>
               <td><code>tickets</code></td>
-              <td>ID d'ouverture, catégorie, statut, date de création</td>
-              <td>Suivi des tickets de support</td>
+              <td data-i18n="privacy.tTicketsData">Opening ID, category, status, creation date</td>
+              <td data-i18n="privacy.tTicketsUse">Support ticket tracking</td>
             </tr>
             <tr>
               <td><code>suggestions</code></td>
-              <td>ID de l'auteur, <span class="tag tag--warn">contenu de la suggestion</span>, statut</td>
-              <td>Recueil et vote des suggestions de la communauté</td>
+              <td data-i18n-html="privacy.tSuggestionsData">Author ID, <span class="tag tag--warn">suggestion content</span>, status</td>
+              <td data-i18n="privacy.tSuggestionsUse">Collecting and voting on community suggestions</td>
             </tr>
             <tr>
               <td><code>xp</code></td>
-              <td>ID du membre, ID du serveur, XP, niveau, date du dernier message comptabilisé</td>
-              <td>Progression affichée par <code>/rank</code> et <code>/leaderboard</code></td>
+              <td data-i18n="privacy.tXpData">Member ID, server ID, XP, level, date of the last counted message</td>
+              <td data-i18n-html="privacy.tXpUse">Progression shown by <code>/rank</code> and <code>/leaderboard</code></td>
             </tr>
             <tr>
               <td><code>links</code></td>
-              <td>Pseudo Minecraft, UUID, statut de vérification, date de liaison</td>
-              <td>Association d'un compte Minecraft à un membre Discord</td>
+              <td data-i18n="privacy.tLinksData">Minecraft username, UUID, verification status, link date</td>
+              <td data-i18n="privacy.tLinksUse">Linking a Minecraft account to a Discord member</td>
             </tr>
             <tr>
               <td><code>auto_roles</code></td>
-              <td>ID du serveur, ID du rôle, libellé du bouton</td>
-              <td>Panneau de rôles libre-service</td>
+              <td data-i18n="privacy.tRolesData">Server ID, role ID, button label</td>
+              <td data-i18n="privacy.tRolesUse">Self-service role panel</td>
             </tr>
             <tr>
               <td><code>guild_settings</code></td>
-              <td>ID du serveur, salons configurés, rôles staff</td>
-              <td>Configuration du bot par serveur</td>
+              <td data-i18n="privacy.tSettingsData">Server ID, configured channels, staff roles</td>
+              <td data-i18n="privacy.tSettingsUse">Per-server bot configuration</td>
             </tr>
             <tr>
               <td><code>guild_features</code></td>
-              <td>ID du serveur, nom de l'option, valeur</td>
-              <td>Activation ou désactivation des modules</td>
+              <td data-i18n="privacy.tFeaturesData">Server ID, option name, value</td>
+              <td data-i18n="privacy.tFeaturesUse">Turning modules on or off</td>
             </tr>
             <tr>
               <td><code>ticket_messages</code></td>
-              <td><span class="tag tag--ok">Vide</span></td>
-              <td>Déclarée par le schéma, jamais alimentée par le bot</td>
+              <td data-i18n-html="privacy.tTicketMsgData"><span class="tag tag--ok">Empty</span></td>
+              <td data-i18n="privacy.tTicketMsgUse">Declared by the schema, never written by the bot</td>
+            </tr>
+            <tr>
+              <td><code>web_users</code></td>
+              <td data-i18n-html="privacy.tWebUsersData">Username, <span class="tag tag--warn">scrypt password hash and salt</span>, creation date, last sign-in</td>
+              <td data-i18n-html="privacy.tWebUsersUse">Account on this site, tied to your Discord identity by <code>/site-link</code></td>
+            </tr>
+            <tr>
+              <td><code>web_sessions</code></td>
+              <td data-i18n="privacy.tWebSessionsData">Session token hash, account ID, last-seen and expiry dates</td>
+              <td data-i18n="privacy.tWebSessionsUse">Keeping you signed in without ever storing the cookie value itself</td>
+            </tr>
+            <tr>
+              <td><code>web_link_codes</code></td>
+              <td data-i18n="privacy.tWebLinkCodesData">Single-use code, account ID, expiry date</td>
+              <td data-i18n="privacy.tWebLinkCodesUse">Proving your Discord identity at signup; the code is consumed then deleted</td>
+            </tr>
+            <tr>
+              <td><code>consents</code></td>
+              <td data-i18n-html="privacy.tConsentsData">Account ID, server ID, document, <span class="tag tag--ok">version</span>, acceptance date</td>
+              <td data-i18n="privacy.tConsentsUse">Recording your acceptance of the terms and the privacy policy, server by server</td>
+            </tr>
+            <tr>
+              <td><code>guilds</code></td>
+              <td data-i18n="privacy.tGuildsData">Server ID, server name, last-seen date</td>
+              <td data-i18n="privacy.tGuildsUse">Listing the servers shared with the bot on the account page</td>
             </tr>
           </tbody>
         </table>
@@ -166,195 +207,233 @@
 
       <div class="note">
         <div class="note__body">
-          <span class="note__title">Ce qui n'est jamais enregistré</span>
-          <p>
-            Le contenu de tes messages Discord, tes pièces jointes, ta liste d'amis, tes
-            messages privés, ton adresse IP ou ton adresse électronique. Le bot ne
-            constitue pas d'historique de conversation : le texte des messages est lu en
-            mémoire pour attribuer l'XP, puis oublié.
+          <span class="note__title" data-i18n="privacy.noteTitle">What is never recorded</span>
+          <p data-i18n="privacy.noteBody">
+            The content of your Discord messages, your attachments, your friend list, your
+            private messages, your IP address or your email address. The bot keeps no
+            conversation history: message text is read in memory to award XP, then
+            forgotten.
           </p>
         </div>
       </div>
 
-      <h2>3. Base légale</h2>
+      <h2 data-i18n="privacy.h2_3">3. Legal basis</h2>
       <ul>
-        <li>
-          <strong>Exécution du service</strong> (article 6.1.b du RGPD) : progression XP,
-          rôles, tickets et suggestions, qui ne fonctionnent pas sans les identifiants
-          concernés.
-        </li>
-        <li>
-          <strong>Intérêt légitime</strong> (article 6.1.f) : tenue du registre des
-          sanctions, nécessaire à la sécurité et à la cohérence de la modération.
-        </li>
-        <li>
-          <strong>Consentement</strong> (article 6.1.a) : liaison d'un compte Minecraft ;
-          le membre choisit de la demander, et peut la retirer avec <code>/unlink</code>.
-        </li>
+        <li data-i18n-html="privacy.li_3a"><strong>Performance of the service</strong> (GDPR article 6.1.b): XP progression, roles, tickets and suggestions, which do not work without the identifiers involved.</li>
+        <li data-i18n-html="privacy.li_3b"><strong>Legitimate interest</strong> (article 6.1.f): keeping the sanctions register, needed for the safety and consistency of moderation.</li>
+        <li data-i18n-html="privacy.li_3c"><strong>Consent</strong> (article 6.1.a): linking a Minecraft account; the member chooses to request it and can withdraw with <code>/unlink</code>.</li>
       </ul>
 
-      <h2>4. Durées de conservation</h2>
+      <h2 data-i18n="privacy.h2_4">4. Retention periods</h2>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th scope="col">Donnée</th>
-              <th scope="col">Conservation</th>
+              <th scope="col" data-i18n="privacy.thItem">Data</th>
+              <th scope="col" data-i18n="privacy.thRetention">Retention</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Transcripts de tickets (HTML)</td>
-              <td>30 jours, puis suppression automatique au démarrage du bot</td>
+              <td data-i18n="privacy.rTranscripts">Ticket transcripts (HTML)</td>
+              <td data-i18n="privacy.rTranscriptsValue">30 days, then deleted automatically when the bot starts</td>
             </tr>
             <tr>
-              <td>Avertissements et actions de modération</td>
-              <td>Jusqu'à leur retrait par le staff (<code>/clearwarns</code>) ou la suppression du serveur</td>
+              <td data-i18n="privacy.rWarns">Warnings and moderation actions</td>
+              <td data-i18n-html="privacy.rWarnsValue">Until removed by the staff (<code>/clearwarns</code>) or the server is deleted</td>
             </tr>
             <tr>
-              <td>Progression XP</td>
-              <td>Jusqu'à la suppression du serveur ou la réinitialisation demandée</td>
+              <td data-i18n="privacy.rXp">XP progression</td>
+              <td data-i18n="privacy.rXpValue">Until the server is deleted or a reset is requested</td>
             </tr>
             <tr>
-              <td>Liaisons Minecraft</td>
-              <td>Jusqu'à <code>/unlink</code> ou au rejet d'une demande en attente</td>
+              <td data-i18n="privacy.rLinks">Minecraft links</td>
+              <td data-i18n-html="privacy.rLinksValue">Until <code>/unlink</code> or the rejection of a pending request</td>
             </tr>
             <tr>
-              <td>Suggestions</td>
-              <td>Tant que le message de suggestion existe sur le serveur</td>
+              <td data-i18n="privacy.rSuggestions">Suggestions</td>
+              <td data-i18n="privacy.rSuggestionsValue">As long as the suggestion message exists on the server</td>
+            </tr>
+            <tr>
+              <td data-i18n="privacy.rWebSessions">Site sessions</td>
+              <td data-i18n="privacy.rWebSessionsValue">180 days, then deleted; signing out deletes the session immediately</td>
+            </tr>
+            <tr>
+              <td data-i18n="privacy.rLinkCodes">Link codes</td>
+              <td data-i18n="privacy.rLinkCodesValue">A few minutes, and deleted as soon as the account is created</td>
+            </tr>
+            <tr>
+              <td data-i18n="privacy.rConsents">Consents</td>
+              <td data-i18n="privacy.rConsentsValue">As long as the account exists; a new document version asks again without erasing the past</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p>
-        La durée de conservation des transcripts est fixée par la valeur
-        <code>transcriptRetentionDays</code> du fichier de configuration, réglée à
-        <strong>30 jours</strong> par défaut. Les fichiers plus anciens sont purgés à
-        chaque démarrage.
+      <p data-i18n-html="privacy.p_4">
+        Transcript retention is set by the <code>transcriptRetentionDays</code> value in the
+        configuration file, set to <strong>30 days</strong> by default. Older files are
+        purged on every startup.
       </p>
 
-      <h2>5. Destinataires</h2>
-      <p>
-        Les données ne sont ni vendues, ni louées, ni transmises à des fins publicitaires.
-        Elles sont accessibles :
+      <h2 data-i18n="privacy.h2_5">5. Recipients</h2>
+      <p data-i18n="privacy.p_5">
+        Data is never sold, rented or transferred for advertising purposes. It is accessible
+        to:
       </p>
       <ul>
-        <li>au staff du serveur, dans la limite de ses permissions Discord ;</li>
-        <li>à l'exploitant du bot, pour la maintenance technique ;</li>
-        <li>à Discord Inc., en tant que plateforme d'hébergement du service.</li>
+        <li data-i18n="privacy.li_5a">the server staff, within the limits of their Discord permissions;</li>
+        <li data-i18n="privacy.li_5b">the bot’s operator, for technical maintenance;</li>
+        <li data-i18n="privacy.li_5c">Discord Inc., as the hosting platform of the service.</li>
       </ul>
 
-      <h2>6. Connexions sortantes</h2>
-      <p>
-        Le bot n'effectue que les appels réseau strictement nécessaires à son
-        fonctionnement. Aucun traceur, aucune régie publicitaire, aucun service
-        d'analyse d'audience n'est embarqué.
+      <h2 data-i18n="privacy.h2_6">6. Outbound connections</h2>
+      <p data-i18n="privacy.p_6">
+        The bot only makes the network calls strictly needed to work. No tracker, no ad
+        network and no audience analytics service is embedded.
       </p>
 
       <div class="table-wrap">
         <table>
-          <caption>Services tiers contactés par le bot</caption>
+          <caption data-i18n="privacy.table2">Third-party services contacted by the bot</caption>
           <thead>
             <tr>
-              <th scope="col">Service</th>
-              <th scope="col">Condition</th>
-              <th scope="col">Donnée transmise</th>
+              <th scope="col" data-i18n="privacy.thService">Service</th>
+              <th scope="col" data-i18n="privacy.thCondition">Condition</th>
+              <th scope="col" data-i18n="privacy.thSent">Data sent</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>API Discord</td>
-              <td>Toujours</td>
-              <td>Identifiants Discord nécessaires à l'exécution des commandes</td>
+              <td data-i18n="privacy.sDiscord">Discord API</td>
+              <td data-i18n="privacy.sDiscordCondition">Always</td>
+              <td data-i18n="privacy.sDiscordSent">Discord identifiers needed to run the commands</td>
             </tr>
             <tr>
-              <td>API Mojang</td>
-              <td>Uniquement si le serveur est en mode <code>premium</code></td>
-              <td>Pseudo Minecraft, pour résoudre l'UUID officiel</td>
+              <td data-i18n="privacy.sMojang">Mojang API</td>
+              <td data-i18n-html="privacy.sMojangCondition">Only when the server runs in <code>premium</code> mode</td>
+              <td data-i18n="privacy.sMojangSent">Minecraft username, to resolve the official UUID</td>
             </tr>
             <tr>
-              <td>Crafatar</td>
-              <td>Uniquement pour un compte dont l'identité est prouvée</td>
-              <td>UUID Minecraft, pour afficher la tête du personnage</td>
+              <td data-i18n="privacy.sCrafatar">Crafatar</td>
+              <td data-i18n="privacy.sCrafatarCondition">Only for an account with a proven identity</td>
+              <td data-i18n="privacy.sCrafatarSent">Minecraft UUID, to show the character head</td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <p>
-        En mode <code>cracked</code>, qui est le mode par défaut, l'API Mojang n'est
-        jamais appelée : l'UUID est calculé localement à partir du pseudo.
+      <p data-i18n-html="privacy.p_6b">
+        In <code>cracked</code> mode, which is the default, the Mojang API is never called:
+        the UUID is computed locally from the username.
       </p>
 
-      <h2>7. Hébergement et sécurité</h2>
-      <p>
-        Le bot et sa base de données sont hébergés sur un serveur unique. L'accès à la
-        base est restreint à l'exploitant. Les identifiants d'authentification du bot ne
-        sont jamais publiés ni versionnés. Les fichiers de données et les transcripts
-        sont exclus du dépôt Git.
+      <h2 data-i18n="privacy.h2_7">7. Hosting and security</h2>
+      <p data-i18n="privacy.p_7a">
+        The bot and its database are hosted on a single server. Access to the database is
+        restricted to the operator. The bot’s authentication credentials are never published
+        or checked into version control. Data files and transcripts are excluded from the Git
+        repository.
       </p>
-      <p>
-        Aucun système n'étant infaillible, ces mesures réduisent le risque sans
-        l'éliminer totalement. En cas d'incident affectant des données personnelles,
-        l'exploitant s'engage à en informer les personnes concernées dans les délais
-        prévus par le RGPD.
+      <p data-i18n="privacy.p_7b">
+        No system being infallible, these measures reduce the risk without eliminating it. In
+        the event of an incident affecting personal data, the operator undertakes to inform
+        the people concerned within the deadlines set by the GDPR.
       </p>
 
-      <h2>8. Tes droits</h2>
-      <p>
-        Conformément aux articles 15 à 22 du RGPD, tu disposes des droits suivants :
+      <h2 data-i18n="privacy.h2_8">8. Site account and cookies</h2>
+      <p data-i18n-html="privacy.cookieBody">
+        The site can be read without an account. If you create one with
+        <code>/site-link</code>, a single cookie named <code>nebula_session</code> is set:
       </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="privacy.thCookie">Cookie</th>
+              <th scope="col" data-i18n="privacy.thCookieValue">Value</th>
+              <th scope="col" data-i18n="privacy.thCookieLife">Lifetime</th>
+              <th scope="col" data-i18n="privacy.thCookieFlags">Flags</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>nebula_session</code></td>
+              <td data-i18n="privacy.sessCookieValue">Opaque session token plus its HMAC signature, never the password</td>
+              <td data-i18n="privacy.sessCookieLife">180 days, renewed on each visit</td>
+              <td data-i18n-html="privacy.sessCookieFlags"><code>HttpOnly</code>, <code>SameSite=Lax</code>, <code>Secure</code> over HTTPS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p data-i18n="privacy.cookieBody2">
+        This cookie keeps you signed in across visits. It carries no advertising identifier
+        and is never sent to a third party. Signing out deletes it and its session, and an
+        expired session is removed from the database at the next startup.
+      </p>
+      <p data-i18n-html="privacy.consentBody">
+        Consents are recorded per account <em>and</em> per server: accepting the terms on one
+        server does not accept them on another. Each record stores the document, its version
+        (currently <code>1.0</code>) and the date. Publishing a new version makes the
+        previous acceptance outdated without erasing it: the site asks again and keeps the
+        history.
+      </p>
+
+      <h2 data-i18n="privacy.h2_9">9. Your rights</h2>
+      <p data-i18n="privacy.p_8">Under articles 15 to 22 of the GDPR, you have the following rights:</p>
       <ul>
-        <li><strong>Accès</strong> : obtenir une copie des données te concernant.</li>
-        <li><strong>Rectification</strong> : corriger une donnée inexacte.</li>
-        <li><strong>Effacement</strong> : demander la suppression de tes données.</li>
-        <li><strong>Limitation</strong> : restreindre temporairement un traitement contesté.</li>
-        <li><strong>Opposition</strong> : t'opposer à un traitement fondé sur l'intérêt légitime.</li>
-        <li><strong>Portabilité</strong> : recevoir tes données dans un format lisible.</li>
+        <li data-i18n-html="privacy.li_8a"><strong>Access</strong>: obtain a copy of the data concerning you.</li>
+        <li data-i18n-html="privacy.li_8b"><strong>Rectification</strong>: correct inaccurate data.</li>
+        <li data-i18n-html="privacy.li_8c"><strong>Erasure</strong>: request the deletion of your data.</li>
+        <li data-i18n-html="privacy.li_8d"><strong>Restriction</strong>: temporarily restrict a contested processing.</li>
+        <li data-i18n-html="privacy.li_8e"><strong>Objection</strong>: object to processing based on legitimate interest.</li>
+        <li data-i18n-html="privacy.li_8f"><strong>Portability</strong>: receive your data in a readable format.</li>
       </ul>
-      <p>
-        Pour exercer ces droits, écris à
-        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a> en précisant ton
-        identifiant Discord. Une réponse est apportée dans un délai maximal d'un mois.
-        En cas de désaccord persistant, tu peux saisir la
+      <p data-i18n-html="privacy.p_8b">
+        To exercise these rights, write to
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a> with your Discord
+        identifier. A reply is given within one month at most. If the disagreement persists,
+        you can refer the matter to the
         <a href="https://www.cnil.fr" rel="noopener">CNIL</a>.
       </p>
 
-      <h2>9. Suppression de tes données</h2>
-      <p>Plusieurs commandes permettent d'agir directement, sans passer par l'exploitant :</p>
+      <h2 data-i18n="privacy.h2_10">10. Deleting your data</h2>
+      <p data-i18n="privacy.p_9">Several commands let you act directly, without going through the operator:</p>
       <ul>
-        <li><code>/unlink</code> — supprime la liaison entre ton compte Discord et ton pseudo Minecraft.</li>
-        <li><code>/clearwarns</code> — réservée au staff, efface les avertissements d'un membre.</li>
+        <li data-i18n-html="privacy.li_9a"><code>/unlink</code> — removes the link between your Discord account and your Minecraft username.</li>
+        <li data-i18n-html="privacy.li_9b"><code>/clearwarns</code> — staff only, clears a member’s warnings.</li>
       </ul>
-      <p>
-        Pour une suppression complète (XP, suggestions, avertissements restants), adresse
-        une demande par courriel. La suppression est effective sous 30 jours, sauf
-        obligation légale de conservation.
+      <p data-i18n="privacy.p_9b">
+        For a complete deletion (XP, suggestions, remaining warnings), send a request by
+        email. Deletion takes effect within 30 days, unless a legal obligation requires
+        retention.
       </p>
 
-      <h2>10. Mineurs</h2>
-      <p>
-        Discord exige un âge minimum de 13 ans, ou l'âge légal applicable dans ton pays.
-        Le bot ne collecte pas sciemment de données au-delà de ce que décrit cette page.
-        Si tu constates qu'un mineur a transmis des données personnelles inappropriées,
-        signale-le à l'adresse de contact.
+      <h2 data-i18n="privacy.h2_11">11. Minors</h2>
+      <p data-i18n="privacy.p_10">
+        Discord requires a minimum age of 13, or the legal age applicable in your country.
+        The bot does not knowingly collect data beyond what this page describes. If you find
+        that a minor has provided inappropriate personal data, report it to the contact
+        address.
       </p>
 
-      <h2>11. Modification de cette politique</h2>
-      <p>
-        Cette politique peut être mise à jour pour suivre une évolution du bot ou de la
-        réglementation. La date de dernière mise à jour figure en haut de page.
+      <h2 data-i18n="privacy.h2_12">12. Changes to this policy</h2>
+      <p data-i18n="privacy.p_11">
+        This policy may be updated to follow a change in the bot or in the regulations. The
+        last update date appears at the top of the page.
       </p>
 
-      <p class="footnote">
-        Dernière mise à jour : 3 décembre 2026. Responsable du traitement :
-        <code>h.a.t.i.n.g</code> — contact : <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>.
-        Droit applicable : français, RGPD.
+      <p class="footnote" data-i18n-html="legal.footnoteGdpr">
+        Last updated: 3 December 2026. Data controller: <code>h.a.t.i.n.g</code> — contact:
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>. Governing law: French,
+        GDPR.
       </p>
 
     </div>
   </main>
 </div>
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
 </body>
 </html>

@@ -20,6 +20,16 @@ module.exports = {
       logger.warn(`Nettoyage des transcripts impossible : ${err.message}`);
     }
 
+    // Le site liste les serveurs sans interroger Discord : on les enregistre
+    // au démarrage. Les sessions échues sont purgées au passage.
+    try {
+      for (const guild of client.guilds.cache.values()) upsertGuild(guild.id, guild.name);
+      const expired = pruneWebSessions();
+      if (expired) logger.info(`Site : ${expired} session(s) expirée(s) purgée(s).`);
+    } catch (err) {
+      logger.warn(`Enregistrement des serveurs impossible : ${err.message}`);
+    }
+
     const commands = [];
     for (const command of client.commands.values()) {
       commands.push(command.data.toJSON());

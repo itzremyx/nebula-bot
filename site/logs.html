@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en" data-i18n-title="logs.title">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Journaux — Nebula</title>
-<meta name="description" content="Dernières lignes du journal d'exécution du bot Discord Nebula, filtrables par niveau et par texte.">
+<title>Runtime logs — Nebula</title>
+<meta name="description" content="Latest lines produced by the Nebula bot, filterable by level.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="shell">
 
-  <nav class="nav" aria-label="Navigation principale">
+  <nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav.label">
     <a class="brand" href="index.html">
       <span class="brand__mark" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round">
@@ -23,70 +23,87 @@
       </span>
       <span class="brand__text">
         <span class="brand__name">Nebula</span>
-        <span class="brand__meta">Modération · Minecraft</span>
+        <span class="brand__meta" data-i18n="brand.meta">Moderation · Minecraft</span>
       </span>
     </a>
 
     <div class="nav__group">
-      <span class="nav__label">Le bot</span>
+      <span class="nav__label" data-i18n="nav.groupBot">The bot</span>
       <a class="nav__link" href="index.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 6.5 8 2.5l5.5 4"/><path d="M4 7v5.5h8V7"/></svg>
-        Vue d'ensemble
+        <span data-i18n="nav.overview">Overview</span>
       </a>
       <a class="nav__link" href="logs.html" aria-current="page">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h10v9H3z"/><path d="M5 6h6M5 8.5h6M5 11h3.5"/></svg>
-        Journaux
+        <span data-i18n="nav.logs">Logs</span>
       </a>
       <a class="nav__link" href="levels.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5h11"/><path d="M3.5 10V7M6.5 10V5M9.5 10V3.5M12.5 10V6"/></svg>
-        Niveaux
+        <span data-i18n="nav.levels">Levels</span>
+      </a>
+      <a class="nav__link" href="modules.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 3.5h4v4H3zM9 3.5h4v4H9zM3 9.5h4v3H3zM9 9.5h4v3H9z"/></svg>
+        <span data-i18n="nav.modules">Modules</span>
       </a>
     </div>
 
     <div class="nav__group">
-      <span class="nav__label">Documents</span>
+      <span class="nav__label" data-i18n="nav.groupDocs">Documents</span>
       <a class="nav__link" href="terms.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6l2.5 2.5v8.5H4z"/><path d="M6 7h4M6 9.5h4"/></svg>
-        Conditions
+        <span data-i18n="nav.terms">Terms</span>
       </a>
       <a class="nav__link" href="privacy.html">
         <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5 13 4v4.2c0 2.6-2.1 4.4-5 5.3-2.9-.9-5-2.7-5-5.3V4z"/></svg>
-        Confidentialité
+        <span data-i18n="nav.privacy">Privacy</span>
       </a>
     </div>
 
-    <p class="nav__foot">
-      <strong>Contact</strong>
-      <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a><br>
-      Dernière mise à jour : 3 décembre 2026
-    </p>
+    <div class="nav__group">
+      <span class="nav__label" data-i18n="nav.groupAccount">Account</span>
+      <a class="nav__link" href="account.html">
+        <svg class="nav__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="5.5" r="2.5"/><path d="M3.5 13c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5"/></svg>
+        <span data-i18n="nav.account">Account</span>
+      </a>
+    </div>
+
+    <div class="nav__foot">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label">
+        <button type="button" class="lang__btn" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="lang__btn" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+      <p class="nav__contact">
+        <strong data-i18n="nav.contact">Contact</strong>
+        <a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>
+      </p>
+    </div>
   </nav>
 
   <main class="main">
     <div class="wrap wrap--wide">
 
       <header class="page-head">
-        <p class="eyebrow">Exploitation</p>
-        <h1>Journaux d'exécution</h1>
-        <p class="lede">
-          Ce que le bot écrit dans <code>logs/bot.log</code> : chargement des commandes,
-          connexion à la passerelle Discord, erreurs d'exécution. Rien d'autre n'est journalisé.
+        <p class="eyebrow" data-i18n="logs.eyebrow">Diagnostics</p>
+        <h1 data-i18n="logs.h1">Runtime logs</h1>
+        <p class="lede" data-i18n-html="logs.lede">
+          What the bot writes into <code>logs/bot.log</code>: command loading, gateway connection and
+          execution errors. Nothing else is logged.
         </p>
       </header>
 
       <ul class="brief">
-        <li>Lecture directe de <code>logs/bot.log</code> par le bot, rafraîchie toutes les 20 secondes.</li>
-        <li>Aucune donnée personnelle : ni identifiant Discord, ni contenu de message.</li>
-        <li>Le filtrage et la recherche s'exécutent dans ton navigateur.</li>
+        <li data-i18n-html="logs.brief1">The bot reads <code>logs/bot.log</code> directly, refreshed every 20 seconds.</li>
+        <li data-i18n="logs.brief2">No personal data: no Discord identifier, no message content.</li>
+        <li data-i18n="logs.brief3">Filtering and search run in your browser.</li>
       </ul>
 
       <div class="note">
         <div class="note__body">
-          <span class="note__title">Deux modes de lecture</span>
-          <p>
-            Servie par le bot, cette page interroge <code>/api/logs</code> et suit le fichier en
-            continu. Ouverte depuis le disque, elle retombe sur l'export figé produit par
-            <code>node site/build-logs.js</code> : même format, données arrêtées à la génération.
+          <span class="note__title" data-i18n="logs.noteTitle">Two ways to read</span>
+          <p data-i18n-html="logs.noteBody">
+            Served by the bot, this page queries <code>/api/logs</code> and follows the file live.
+            Opened from disk, it falls back to the frozen export produced by
+            <code>node site/build-logs.js</code>: same format, data stopped at generation time.
           </p>
         </div>
       </div>
@@ -94,54 +111,76 @@
       <div class="grid grid--3" id="summary" aria-live="polite">
         <div class="card">
           <p class="stat__value tnum" id="stat-total">—</p>
-          <p class="stat__label">lignes dans l'export</p>
+          <p class="stat__label" data-i18n="logs.statTotal">lines</p>
         </div>
         <div class="card">
           <p class="stat__value tnum" id="stat-errors">—</p>
-          <p class="stat__label">erreurs</p>
+          <p class="stat__label" data-i18n="logs.statErrors">errors</p>
         </div>
         <div class="card">
           <p class="stat__value tnum" id="stat-span">—</p>
-          <p class="stat__label">période couverte</p>
+          <p class="stat__label" data-i18n="logs.statSpan">time span</p>
         </div>
       </div>
 
-      <h2>Entrées</h2>
+      <h2 data-i18n="logs.h2">Entries</h2>
 
       <div class="logs-bar">
         <label class="logs-bar__search">
-          <span class="sr-only">Rechercher dans les journaux</span>
-          <input type="search" id="search" placeholder="Filtrer par texte, commande ou horodatage…" autocomplete="off">
+          <span class="sr-only" data-i18n="logs.searchLabel">Search the logs</span>
+          <input type="search" id="search" placeholder="Filter by text, command or timestamp…"
+                 autocomplete="off" data-i18n-placeholder="logs.search">
         </label>
 
-        <div class="seg" role="group" aria-label="Filtrer par niveau">
-          <button type="button" data-level="ALL" aria-pressed="true">Tout</button>
-          <button type="button" data-level="INFO" aria-pressed="false">Info</button>
-          <button type="button" data-level="WARN" aria-pressed="false">Avertissement</button>
-          <button type="button" data-level="ERROR" aria-pressed="false">Erreur</button>
+        <div class="seg" role="group" data-i18n-attr="aria-label:logs.filterAria">
+          <button type="button" data-level="ALL" aria-pressed="true" data-i18n="logs.all">All</button>
+          <button type="button" data-level="INFO" aria-pressed="false" data-i18n="logs.info">Info</button>
+          <button type="button" data-level="WARN" aria-pressed="false" data-i18n="logs.warn">Warning</button>
+          <button type="button" data-level="ERROR" aria-pressed="false" data-i18n="logs.error">Error</button>
         </div>
 
-        <button type="button" class="btn btn--quiet" id="refresh" hidden>Actualiser</button>
-        <button type="button" class="btn btn--quiet" id="copy">Copier</button>
+        <button type="button" class="btn btn--quiet" id="refresh" hidden data-i18n="logs.refresh">Refresh</button>
+        <button type="button" class="btn btn--quiet" id="copy" data-i18n="logs.copyButton">Copy</button>
         <span class="logs-bar__count" id="count">—</span>
       </div>
 
       <div class="logs" id="logs" role="log" aria-live="off">
-        <p class="logs-empty">Chargement de l'export…</p>
+        <p class="logs-empty" data-i18n="logs.loading">Loading the export…</p>
       </div>
 
-      <p class="footnote">
-        <span id="generated">—</span> — Source : <code>logs/bot.log</code>.
-        Le fichier n'est pas versionné ; il reste sur la machine qui héberge le bot.
+      <p class="footnote" data-i18n-html="logs.footnote">
+        <span id="generated">—</span> — Source: <code>logs/bot.log</code>.
+        The file is not versioned; it stays on the machine hosting the bot.
       </p>
 
     </div>
   </main>
 </div>
 
+<script src="lang/en.js"></script>
+<script src="lang/fr.js"></script>
+<script src="i18n.js"></script>
 <script src="logs-data.js"></script>
 <script>
 (function () {
+  'use strict';
+
+  // --- Traduction ----------------------------------------------------------
+  function t(key, fallback) {
+    const api = window.NebulaI18n;
+    if (!api || typeof api.t !== 'function') return fallback;
+    const value = api.t(key);
+    return typeof value === 'string' && value && value !== key ? value : fallback;
+  }
+
+  function tf(key, vars, fallback) {
+    const text = t(key, fallback);
+    return Object.keys(vars).reduce(
+      (acc, name) => acc.split('{' + name + '}').join(String(vars[name])),
+      text
+    );
+  }
+
   const list = document.getElementById('logs');
   const countEl = document.getElementById('count');
   const searchEl = document.getElementById('search');
@@ -158,7 +197,7 @@
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
 
   if (!window.NEBULA_LOGS && !live) {
-    list.innerHTML = '<p class="logs-empty">Export introuvable. Lance <code>node site/build-logs.js</code>.</p>';
+    list.innerHTML = '<p class="logs-empty">' + t('logs.exportMissing', 'Export not found. Run <code>node site/build-logs.js</code>.') + '</p>';
     return;
   }
 
@@ -216,7 +255,11 @@
     document.getElementById('stat-total').textContent = String(data.totalLines);
     document.getElementById('stat-errors').textContent = String((data.counts && data.counts.ERROR) || 0);
     document.getElementById('stat-span').textContent = formatSpan(data.first, data.last);
-    generatedEl.textContent = (live ? 'Lecture du ' : 'Export du ') + formatTime(data.generatedAt);
+
+    const stamp = formatTime(data.generatedAt);
+    generatedEl.textContent = live
+      ? tf('logs.liveStamp', { time: stamp }, 'Read at {time}')
+      : tf('logs.exportStamp', { time: stamp }, 'Export of {time}');
 
     apply();
   }
@@ -230,7 +273,7 @@
       row.hidden = !show;
       if (show) visible++;
     }
-    countEl.textContent = visible + ' / ' + rows.length + ' lignes';
+    countEl.textContent = tf('logs.countFmt', { shown: visible, total: rows.length }, '{shown} / {total} lines');
   }
 
   searchEl.addEventListener('input', () => {
@@ -258,11 +301,11 @@
     try {
       await navigator.clipboard.writeText(text);
       const label = btn.textContent;
-      btn.textContent = 'Copié';
+      btn.textContent = t('logs.copied', 'Copied');
       setTimeout(() => { btn.textContent = label; }, 1400);
     } catch {
-      btn.textContent = 'Échec';
-      setTimeout(() => { btn.textContent = 'Copier'; }, 1400);
+      btn.textContent = t('logs.failed', 'Failed');
+      setTimeout(() => { btn.textContent = t('logs.copyButton', 'Copy'); }, 1400);
     }
   });
 
@@ -274,7 +317,7 @@
       if (refreshBtn) refreshBtn.hidden = false;
     } catch (error) {
       if (!quiet) {
-        generatedEl.textContent = 'Journal momentanément indisponible';
+        generatedEl.textContent = t('logs.unavailable', 'Logs temporarily unavailable');
       }
     }
   }

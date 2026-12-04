@@ -35,14 +35,15 @@ const config = bootstrapConfig({
 });
 
 const database = require('../src/utils/database');
+const auth = require('../src/web/auth');
 const { createHandler, envPort } = require('../src/web/server');
 const { getLevelSettings } = require('../src/utils/levelSettings');
 
 const GUILD = config.guildId;
 
 /** Démarre le serveur sur un port libre et renvoie sa base d'URL. */
-async function startServer() {
-  const server = http.createServer(createHandler());
+async function startServer(client = null) {
+  const server = http.createServer(createHandler(client));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
 
@@ -52,8 +53,8 @@ async function startServer() {
   };
 }
 
-async function withServer(run) {
-  const server = await startServer();
+async function withServer(run, client = null) {
+  const server = await startServer(client);
   try {
     await run(server);
   } finally {
@@ -68,10 +69,11 @@ test('pages du site servies depuis site/', async () => {
     assert.match(home.headers.get('content-type'), /text\/html/);
     assert.match(await home.text(), /<html/i);
 
-    // Alias sans extension, comme les liens du menu.
+    // Alias sans extension, comme les liens du menu. Le repli est en anglais,
+    // `i18n.js` ne s'exécute pas dans un simple fetch.
     const terms = await fetch(`${base}/terms`);
     assert.equal(terms.status, 200);
-    assert.match(await terms.text(), /Conditions/i);
+    assert.match(await terms.text(), /Terms of service/i);
 
     const css = await fetch(`${base}/style.css`);
     assert.equal(css.status, 200);
@@ -137,7 +139,23 @@ test('GET /api/levels expose les réglages effectifs', async () => {
     const payload = await (await fetch(`${base}/api/levels`)).json();
     assert.equal(payload.cooldownMs, 60000);
     assert.deepEqual(payload.roles, [{ level: 5, roleId: '111111111111111111' }]);
-    assert.equal(payload.canWrite, true);
+    assert.equal(payload.guildId, GUILD);
+  });
+});
+
+test('GET /api/levels : lecture seule sans jeton ni session', async () => {
+  await withServer(async ({ base }) => {
+    // Le jeton configuré n'est pas dans la page : une visite anonyme ne peut
+    // pas écrire, et la page doit le savoir pour désactiver son bouton.
+    const anonymous = await (await fetch(`${base}/api/levels`)).json();
+    assert.equal(anonymous.canWrite, false);
+    assert.equal(anonymous.user, null);
+
+    // Un script qui présente le jeton, lui, peut écrire.
+    const scripted = await (await fetch(`${base}/api/levels`, {
+      headers: { Authorization: 'Bearer jeton-de-test' }
+    })).json();
+    assert.equal(scripted.canWrite, true);
   });
 });
 
@@ -222,6 +240,135 @@ test('POST /api/levels enregistre et persiste', async () => {
 
     database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
   });
+});
+
+/**
+ * Faux client Discord : un serveur connu, avec un seul membre dont on choisit
+ * les permissions. C'est exactement ce que `server.js` interroge pour décider
+ * si un compte connecté peut écrire.
+ */
+function fakeDiscord({ guildId = GUILD, member = null, ownerId = '999' } = {}) {
+  return {
+    guilds: {
+      cache: {
+        get(id) {
+          if (id !== guildId) return undefined;
+          return {
+            id,
+            ownerId,
+            members: {
+              async fetch(userId) {
+                if (!member || member.id !== userId) {
+                  const error = new Error('Unknown Member');
+                  error.code = 10007;
+                  throw error;
+                }
+                return member;
+              }
+            }
+          };
+        }
+      }
+    }
+  };
+}
+
+/** Membre avec les permissions demandées (`has` prend des chaînes ici). */
+function memberWith(needed, id = '424242424242424242') {
+  return {
+    id,
+    permissions: { has: (name) => needed.includes(name) },
+    roles: { cache: { has: () => false } }
+  };
+}
+
+/** Compte de test + cookie de session, sans passer par Discord. */
+async function cookieFor(username, userId) {
+  const { hash, salt } = await auth.hashPassword('mot-de-passe-de-test');
+  database.createWebUser({ userId, username, passwordHash: hash, passwordSalt: salt });
+  const result = await auth.login({ username, password: 'mot-de-passe-de-test' });
+  assert.equal(result.ok, true);
+  // `sessionCookie` renvoie « nom=valeur; attributs » : on ne garde que la paire.
+  return result.cookie.split(';')[0];
+}
+
+test('POST /api/levels : session staff autorisée sans jeton', async () => {
+  const client = fakeDiscord({ member: memberWith(['ManageChannels']) });
+
+  await withServer(async ({ base }) => {
+    const cookie = await cookieFor('swann', '424242424242424242');
+
+    const before = await (await fetch(`${base}/api/levels`, { headers: { cookie } })).json();
+    assert.equal(before.canWrite, true);
+    assert.equal(before.user, 'swann');
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ cooldownMs: 180000, roles: [{ level: 7, roleId: '333333333333333333' }] })
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(getLevelSettings(GUILD).cooldownMs, 180000);
+
+    database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
+  }, client);
+});
+
+test('POST /api/levels : session sans permission reste en lecture seule', async () => {
+  // Membre du serveur, mais sans permission de gestion : un joueur qui crée
+  // un compte pour consulter la courbe ne doit pas pouvoir écrire.
+  const client = fakeDiscord({ member: memberWith([]) });
+
+  await withServer(async ({ base }) => {
+    const cookie = await cookieFor('simple-joueur', '515151515151515151');
+
+    const state = await (await fetch(`${base}/api/levels`, { headers: { cookie } })).json();
+    assert.equal(state.canWrite, false);
+    assert.equal(state.user, 'simple-joueur');
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ cooldownMs: 180000, roles: [] })
+    });
+
+    assert.equal(response.status, 401);
+    assert.equal(getLevelSettings(GUILD).cooldownMs, 60000);
+  }, client);
+});
+
+test('POST /api/levels : session d’un non-membre refusée', async () => {
+  const client = fakeDiscord({ member: null });
+
+  await withServer(async ({ base }) => {
+    const cookie = await cookieFor('inconnu', '616161616161616161');
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ cooldownMs: 180000, roles: [] })
+    });
+
+    assert.equal(response.status, 401);
+  }, client);
+});
+
+test('POST /api/levels : le propriétaire du serveur passe', async () => {
+  const client = fakeDiscord({ member: memberWith([]), ownerId: '717171717171717171' });
+
+  await withServer(async ({ base }) => {
+    const cookie = await cookieFor('patron', '717171717171717171');
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ cooldownMs: 90000, roles: [] })
+    });
+
+    assert.equal(response.status, 200);
+    database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
+  }, client);
 });
 
 test('port : variables d\'environnement prioritaires', () => {
