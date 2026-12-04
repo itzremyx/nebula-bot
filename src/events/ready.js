@@ -2,6 +2,7 @@ const { Routes, REST, ActivityType } = require('discord.js');
 const config = require('../config');
 const logger = require('../utils/logger');
 const { pruneTranscripts } = require('../utils/transcript');
+const { upsertGuild, pruneWebSessions } = require('../utils/database');
 
 module.exports = {
   name: 'ready',
