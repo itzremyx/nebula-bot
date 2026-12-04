@@ -1,7 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { baseEmbed, THEME } = require('../../utils/embeds');
 const { getXP } = require('../../utils/database');
-const { MAX_LEVEL, xpForLevel, progressFor } = require('../../utils/levels');
+const { MAX_LEVEL, xpForLevel, progressFor, formatXP } = require('../../utils/levels');
 
 const TITLES = [
   { min: 1, name: 'Poussière d\'étoile' },
@@ -50,8 +50,8 @@ module.exports = {
         ].join('\n'),
         fields: [
           { name: `Niveau`, value: `\`${data.level}\``, inline: true },
-          { name: `XP`, value: `\`${data.xp}\` / \`${nextLevelXP}\``, inline: true },
-          { name: `Restant`, value: data.level >= MAX_LEVEL ? '`Niveau maximum`' : `\`${remaining}\` XP`, inline: true }
+          { name: `XP`, value: `\`${formatXP(data.xp)}\` / \`${formatXP(nextLevelXP)}\``, inline: true },
+          { name: `Restant`, value: data.level >= MAX_LEVEL ? '`Niveau maximum`' : `\`${formatXP(remaining)}\` XP`, inline: true }
         ],
         thumbnail: target.displayAvatarURL({ dynamic: true, size: 512 }),
         footerText: 'Niveaux'

@@ -25,9 +25,36 @@ const MIN_SESSION_MS = 60 * 1000;
 // reçoit régulièrement de l'XP au lieu d'un unique gain à la sortie.
 const TICK_MS = 60 * 1000;
 
+// Nombre minimum de membres humains dans le salon pour que la présence compte.
+// Seul dans un salon, on n'échange rien : le temps ne rapporte pas.
+const MIN_CHANNEL_MEMBERS = 2;
+
 // --- État en mémoire : un suivi par (serveur, membre) ------------------------
-// Clé : `${guildId}-${userId}` -> { guildId, userId, channelId, since, lastAwarded, streaming, camera }
+// Clé : `${guildId}-${userId}` -> { guildId, userId, channelId, since, lastAwarded, streaming, camera, deaf, client }
 const sessions = new Map();
+
+/**
+ * Nombre de membres humains présents dans un salon vocal, d'après le cache du
+ * serveur. Retourne `null` quand l'état vocal n'est pas disponible (cache
+ * absent, cas des tests) : on ne pénalise alors pas le membre.
+ */
+function humanMemberCount(guild, channelId) {
+  const states = guild?.voiceStates?.cache;
+  if (!channelId || !states || typeof states.filter !== 'function') return null;
+  return states.filter(state => state.channelId === channelId && !state.member?.user?.bot).size;
+}
+
+/**
+ * Vrai quand la présence ne doit rien rapporter : sourdine, ou membre seul.
+ * Vérifié à chaque versement, car le salon peut se vider sans qu'aucun
+ * `voiceStateUpdate` ne soit émis pour ceux qui restent.
+ */
+function isSuppressed(session) {
+  if (session.deaf) return true;
+  const guild = session.client?.guilds?.cache?.get(session.guildId) ?? null;
+  const count = humanMemberCount(guild, session.channelId);
+  return count !== null && count < MIN_CHANNEL_MEMBERS;
+}
 
 /**
  * Multiplicateur appliqué au gain de base selon l'état du membre.
@@ -58,9 +85,15 @@ function flushSession(session, now = Date.now()) {
   const elapsed = now - session.lastAwarded;
   if (elapsed < TICK_MS) return null;
 
-  const xp = voiceXpFor(elapsed, session);
   // On ne récompense que les tranches complètes : le reste est reporté.
-  session.lastAwarded += Math.floor(elapsed / TICK_MS) * TICK_MS;
+  const ticks = Math.floor(elapsed / TICK_MS);
+  session.lastAwarded += ticks * TICK_MS;
+
+  // Le temps s'écoule quand même : sortir de sourdine ne rend pas rattrapable
+  // la période où la présence ne comptait pas.
+  if (isSuppressed(session)) return null;
+
+  const xp = voiceXpFor(ticks * TICK_MS, session);
   if (xp <= 0) return null;
 
   return { result: addXP(session.userId, session.guildId, xp), guildId: session.guildId, userId: session.userId };
@@ -119,8 +152,11 @@ module.exports = {
   flushSession,
   endSession,
   ensureTicker,
+  isSuppressed,
+  humanMemberCount,
   VOICE_XP_PER_MINUTE,
   MIN_SESSION_MS,
+  MIN_CHANNEL_MEMBERS,
   TICK_MS,
   resetTicker() {
     if (ticker) clearInterval(ticker);
@@ -144,14 +180,22 @@ module.exports = {
       return;
     }
 
-    // Déconnexion (ou passage en AFK : channelId devient null)
+    // Déconnexion : plus de salon vocal.
     if (!channelId) {
+      endSession(guild.client, key);
+      return;
+    }
+
+    // Salon AFK : on solde le temps passé ailleurs, puis on ne suit plus rien.
+    // Les membres y restent parfois des heures sans être devant leur écran.
+    if (guild.afkChannelId && channelId === guild.afkChannelId) {
       endSession(guild.client, key);
       return;
     }
 
     const streaming = Boolean(newState.streaming);
     const camera = Boolean(newState.selfVideo);
+    const deaf = Boolean(newState.selfDeaf || newState.deaf);
 
     // Arrivée, changement de salon, ou flux modifié : on verse d'abord ce que
     // la configuration précédente a produit (le bonus ne vaut pas rétroactivement).
@@ -161,6 +205,8 @@ module.exports = {
       session.channelId = channelId;
       session.streaming = streaming;
       session.camera = camera;
+      session.deaf = deaf;
+      session.client = guild.client;
       return;
     }
 
@@ -171,7 +217,9 @@ module.exports = {
       since: Date.now(),
       lastAwarded: Date.now(),
       streaming,
-      camera
+      camera,
+      deaf,
+      client: guild.client
     });
   }
 };

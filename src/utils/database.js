@@ -71,6 +71,26 @@ db.exec(`CREATE TABLE IF NOT EXISTS suggestions (
   created_at TEXT NOT NULL
 )`);
 
+// Un vote par membre et par suggestion. `vote` vaut 'up' ou 'down' ; la ligne
+// disparaît quand le membre retire son vote.
+db.exec(`CREATE TABLE IF NOT EXISTS suggestion_votes (
+  message_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  vote TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (message_id, user_id)
+)`);
+
+// Cooldown anti-spam des messages, en base : un redémarrage ne doit pas
+// permettre de récolter deux fois l'XP d'une même fenêtre. Table distincte
+// de `xp.last_message`, que l'XP vocal écrit aussi.
+db.exec(`CREATE TABLE IF NOT EXISTS xp_message_cooldowns (
+  user_id TEXT NOT NULL,
+  guild_id TEXT NOT NULL,
+  last_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, guild_id)
+)`);
+
 db.exec(`CREATE TABLE IF NOT EXISTS auto_roles (
   guild_id TEXT NOT NULL,
   role_id TEXT NOT NULL,
@@ -125,6 +145,7 @@ db.exec(`CREATE INDEX IF NOT EXISTS idx_mod_actions_guild ON mod_actions (guild_
 db.exec(`CREATE INDEX IF NOT EXISTS idx_warns_user ON warns (guild_id, user_id)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_xp_guild ON xp (guild_id, xp DESC)`);
 db.exec(`CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets (guild_id, user_id, status)`);
+db.exec(`CREATE INDEX IF NOT EXISTS idx_suggestion_votes_message ON suggestion_votes (message_id)`);
 
 const now = () => new Date().toISOString();
 
@@ -167,6 +188,108 @@ function setGuildSetting(guildId, key, value) {
   db.prepare(
     `INSERT OR REPLACE INTO guild_settings (guild_id, key, value) VALUES (?, ?, ?)`
   ).run(guildId, key, value);
+}
+
+/**
+ * Décompte des votes d'une suggestion, et vote du membre demandé.
+ * Forme : { up, down, mine: 'up' | 'down' | null }
+ */
+function getSuggestionVotes(messageId, userId = null) {
+  const rows = db.prepare(
+    `SELECT user_id, vote FROM suggestion_votes WHERE message_id = ?`
+  ).all(messageId);
+
+  return {
+    up: rows.filter(row => row.vote === 'up').length,
+    down: rows.filter(row => row.vote === 'down').length,
+    mine: userId ? (rows.find(row => row.user_id === userId)?.vote ?? null) : null
+  };
+}
+
+/**
+ * Enregistre le vote d'un membre sur une suggestion.
+ * Un même vote répété l'annule ; un vote opposé le remplace.
+ * Retourne le nouveau décompte, avec le vote du membre dans `mine`.
+ */
+function setSuggestionVote(messageId, userId, vote) {
+  if (vote !== 'up' && vote !== 'down') throw new Error(`Vote inconnu : ${vote}`);
+
+  const existing = db.prepare(
+    `SELECT vote FROM suggestion_votes WHERE message_id = ? AND user_id = ?`
+  ).get(messageId, userId);
+
+  if (existing?.vote === vote) {
+    db.prepare(`DELETE FROM suggestion_votes WHERE message_id = ? AND user_id = ?`).run(messageId, userId);
+  } else {
+    db.prepare(
+      `INSERT OR REPLACE INTO suggestion_votes (message_id, user_id, vote, created_at) VALUES (?, ?, ?, ?)`
+    ).run(messageId, userId, vote, now());
+  }
+
+  return getSuggestionVotes(messageId, userId);
+}
+
+/**
+ * XP et niveau d'un membre. Un membre sans ligne est au niveau 1 sans XP.
+ */
+function getXP(userId, guildId) {
+  const row = db.prepare(`SELECT xp, level FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
+  return row ? { xp: row.xp, level: row.level } : { xp: 0, level: 1 };
+}
+
+/**
+ * Date du dernier message crédité d'XP (ISO), ou null si inconnue.
+ * Sert à faire survivre le cooldown anti-spam à un redémarrage.
+ */
+function getLastXPAt(userId, guildId) {
+  const row = db.prepare(`SELECT last_message FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
+  return row ? row.last_message : null;
+}
+
+/**
+ * Fixe l'XP d'un membre à une valeur absolue ; le niveau est recalculé et une
+ * valeur négative est ramenée à 0. Retourne l'état avant et après.
+ * `last_message` est laissé tel quel : la modification est manuelle.
+ */
+function setXP(userId, guildId, xpAmount) {
+  const before = getXP(userId, guildId);
+  const xp = Math.max(0, Math.floor(Number(xpAmount) || 0));
+  const level = levelFromXp(xp);
+
+  // `last_message` n'est pas touché : la modification est manuelle, elle ne
+  // doit pas réarmer le cooldown anti-spam des messages.
+  db.prepare(
+    `INSERT INTO xp (user_id, guild_id, xp, level, last_message) VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT(user_id, guild_id) DO UPDATE SET xp = excluded.xp, level = excluded.level`
+  ).run(userId, guildId, xp, level, now());
+
+  return { before, after: { xp, level } };
+}
+
+/**
+ * Date (ms) du dernier message qui a rapporté de l'XP, ou null.
+ */
+function getMessageCooldown(userId, guildId) {
+  const row = db.prepare(
+    `SELECT last_at FROM xp_message_cooldowns WHERE user_id = ? AND guild_id = ?`
+  ).get(userId, guildId);
+  return row ? Number(row.last_at) : null;
+}
+
+/**
+ * Enregistre le message qui vient de rapporter de l'XP.
+ */
+function setMessageCooldown(userId, guildId, at = Date.now()) {
+  db.prepare(
+    `INSERT OR REPLACE INTO xp_message_cooldowns (user_id, guild_id, last_at) VALUES (?, ?, ?)`
+  ).run(userId, guildId, at);
+}
+
+/**
+ * Remet un membre à zéro. Retourne l'état avant modification.
+ */
+function resetXP(userId, guildId) {
+  return setXP(userId, guildId, 0).before;
 }
 
 module.exports = {
@@ -360,6 +483,16 @@ module.exports = {
   },
 
   /**
+   * Vote d'un membre sur une suggestion (voir setSuggestionVote).
+   */
+  setSuggestionVote,
+
+  /**
+   * Décompte des votes d'une suggestion.
+   */
+  getSuggestionVotes,
+
+  /**
    * Ajoute ou retire un auto-role. Retourne true si ajouté, false si retiré.
    */
   toggleAutoRole(guildId, roleId) {
@@ -381,10 +514,11 @@ module.exports = {
 
   /**
    * Ajoute de l'XP à un utilisateur et retourne le nouveau niveau.
+   * Un montant négatif (retrait manuel) ne descend jamais sous zéro.
    */
   addXP(userId, guildId, xpAmount) {
     const row = db.prepare(`SELECT xp, level FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
-    const currentXP = (row ? row.xp : 0) + xpAmount;
+    const currentXP = Math.max(0, (row ? row.xp : 0) + xpAmount);
     const currentLevel = row ? row.level : 1;
     const newLevel = levelFromXp(currentXP);
 
@@ -402,10 +536,33 @@ module.exports = {
   /**
    * Récupère l'XP et le niveau d'un utilisateur.
    */
-  getXP(userId, guildId) {
-    const row = db.prepare(`SELECT xp, level FROM xp WHERE user_id = ? AND guild_id = ?`).get(userId, guildId);
-    return row ? { xp: row.xp, level: row.level } : { xp: 0, level: 1 };
-  },
+  getXP,
+
+  /**
+   * Date du dernier message crédité d'XP (ISO), ou null si inconnue.
+   * Sert à faire survivre le cooldown anti-spam à un redémarrage.
+   */
+  getLastXPAt,
+
+  /**
+   * Fixe l'XP d'un membre à une valeur absolue (voir setXP).
+   */
+  setXP,
+
+  /**
+   * Remet un membre à zéro. Retourne l'état avant modification.
+   */
+  resetXP,
+
+  /**
+   * Cooldown XP des messages, persisté en base (survit au redémarrage).
+   */
+  getMessageCooldown,
+
+  /**
+   * Enregistre le dernier message crédité d'XP.
+   */
+  setMessageCooldown,
 
   /**
    * Retourne le classement XP d'un serveur.

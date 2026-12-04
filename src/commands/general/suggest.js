@@ -1,6 +1,7 @@
 const { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const { baseEmbed, THEME } = require('../../utils/embeds');
 const { createSuggestion, getGuildFeature } = require('../../utils/database');
+const { voteRow } = require('../../utils/suggestions');
 const config = require('../../config');
 
 module.exports = {
@@ -55,7 +56,8 @@ module.exports = {
 
       const msg = await channel.send({ embeds: [embed] });
 
-      // Les customId portent l'ID du message, connu seulement après l'envoi
+      // Les customId portent l'ID du message, connu seulement après l'envoi.
+      // Accepter / Refuser reste réservé au staff ; les votes sont ouverts à tous.
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId(`suggest_approve_${msg.id}`)
@@ -68,7 +70,7 @@ module.exports = {
           .setEmoji('❌')
           .setStyle(ButtonStyle.Danger)
       );
-      await msg.edit({ components: [row] });
+      await msg.edit({ components: [row, voteRow(msg.id)] });
 
       createSuggestion(interaction.guildId, channelId, msg.id, interaction.user.id, suggestion);
 
@@ -93,3 +95,4 @@ module.exports = {
     }
   }
 };
+

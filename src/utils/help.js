@@ -67,6 +67,9 @@ const COMMAND_CATEGORY = {
   // Progression
   rank: 'progression',
   leaderboard: 'progression',
+  'xp-give': 'progression',
+  'xp-reset': 'progression',
+  'xp-set': 'progression',
   // Minecraft
   link: 'minecraft',
   unlink: 'minecraft',

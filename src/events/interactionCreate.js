@@ -15,11 +15,13 @@ const {
   getGuildFeature,
   toggleAutoRole,
   getAutoRoles,
-  updateSuggestionStatus
+  updateSuggestionStatus,
+  setSuggestionVote,
+  getSuggestionVotes
 } = require('../utils/database');
 const { createPanel, createTicketChannel } = require('../utils/ticket');
 const { publishRolesPanel, resolveAutoRoles, handleRolesInteraction } = require('../utils/roles');
-const { handleHelpInteraction, CUSTOM_ID: HELP_CUSTOM_ID } = require('../utils/help');
+const { voteRow } = require('../utils/suggestions');const { handleHelpInteraction, CUSTOM_ID: HELP_CUSTOM_ID } = require('../utils/help');
 const config = require('../config');
 
 function noPermission(interaction) {
@@ -371,6 +373,41 @@ module.exports = {
         await createTicketChannel(interaction.guild, interaction.user, category, interaction);
       }
 
+      // Vote d'un membre : traité avant la branche staff, qui capte tout
+      // `suggest_` et exigerait ManageMessages.
+      if (interaction.customId.startsWith('suggest_vote_')) {
+        const match = interaction.customId.match(/^suggest_vote_(up|down)_(\d+)$/);
+        if (!match) return;
+
+        const [, vote, messageId] = match;
+        const votes = setSuggestionVote(messageId, interaction.user.id, vote);
+        try {
+          const msg = await interaction.channel.messages.fetch(messageId);
+          const staffRow = msg.components[0];
+          await msg.edit({
+            components: staffRow ? [staffRow, voteRow(messageId, votes)] : [voteRow(messageId, votes)]
+          });
+        } catch (err) {
+          console.error('[suggest] Vote non rafraîchi :', err.message);
+        }
+
+        const { mine } = votes;
+        return interaction.reply({
+          embeds: [baseEmbed({
+            color: mine ? config.successColor : config.accentColor,
+            title: mine ? `✅ Vote enregistré` : 'Vote retiré',
+            description: [
+              mine
+                ? `Ton vote **${mine === 'up' ? 'pour' : 'contre'}** est comptabilisé.`
+                : `Ton vote a été retiré. Clique à nouveau pour revoter.`,
+              '',
+              `Pour \`${votes.up}\` · Contre \`${votes.down}\``
+            ].join('\n')
+          })],
+          ephemeral: true
+        });
+      }
+
       if (interaction.customId.startsWith('suggest_')) {
         if (!interaction.memberPermissions?.has('ManageMessages')) {
           return interaction.reply({
@@ -402,7 +439,10 @@ module.exports = {
             { name: `Statut`, value: `\`${status.label}\` · par ${interaction.user}`, inline: true }
           );
 
-          await msg.edit({ embeds: [embed], components: [] });
+          // La décision fige la suggestion : les boutons staff disparaissent,
+          // les votes restent lisibles mais ne bougent plus.
+          const finalVotes = getSuggestionVotes(messageId);
+          await msg.edit({ embeds: [embed], components: [voteRow(messageId, finalVotes, { disabled: true })] });
           updateSuggestionStatus(messageId, action === 'approve' ? 'approved' : 'rejected');
 
           await interaction.reply({

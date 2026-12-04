@@ -130,6 +130,131 @@ test('la progression coupée interrompt le suivi vocal', async () => {
   assert.strictEqual(voice.sessions.size, 0, 'aucune session sans progression activée');
 });
 
+/** Faux serveur avec un cache d'états vocaux : `members` = { userId: channelId }. */
+function fakeGuildWithVoice(client, members) {
+  const voiceStates = {
+    cache: new Collection(
+      Object.entries(members).map(([userId, channelId]) => [
+        userId,
+        { channelId, member: { id: userId, user: { bot: false } } }
+      ])
+    )
+  };
+  const guild = { id: GUILD, client, voiceStates };
+  client.guilds.cache.set(GUILD, guild);
+  return guild;
+}
+
+test('un membre seul dans le salon ne gagne rien', () => {
+  setGuildFeature(GUILD, 'xp_enabled', 'true');
+  voice.sessions.clear();
+
+  const client = fakeClient();
+  const guild = fakeGuildWithVoice(client, { 'u-solo': 'chan-solo' });
+  const session = {
+    guildId: GUILD,
+    userId: 'u-solo',
+    channelId: 'chan-solo',
+    since: Date.now(),
+    lastAwarded: 0,
+    streaming: false,
+    camera: false,
+    client
+  };
+  voice.sessions.set(`${GUILD}-u-solo`, session);
+
+  assert.strictEqual(voice.flushSession(session, 5 * MINUTE), null);
+  assert.strictEqual(getXP('u-solo', GUILD).xp, 0);
+  assert.strictEqual(session.lastAwarded, 5 * MINUTE, 'le temps passe même sans XP');
+
+  // Un second membre arrive : le temps suivant compte de nouveau.
+  guild.voiceStates.cache.set('u-other', { channelId: 'chan-solo', member: { id: 'u-other', user: { bot: false } } });
+  const flushed = voice.flushSession(session, 6 * MINUTE);
+  assert.strictEqual(flushed.result.xp, 2, 'une minute à deux vaut 2 XP');
+
+  voice.sessions.clear();
+});
+
+test('un membre en sourdine ne gagne rien', () => {
+  setGuildFeature(GUILD, 'xp_enabled', 'true');
+  voice.sessions.clear();
+
+  const client = fakeClient();
+  const guild = fakeGuildWithVoice(client, { 'u-deaf': 'chan-2', 'u-pal': 'chan-2' });
+  const session = {
+    guildId: GUILD,
+    userId: 'u-deaf',
+    channelId: 'chan-2',
+    since: Date.now(),
+    lastAwarded: 0,
+    streaming: false,
+    camera: false,
+    deaf: true,
+    client
+  };
+
+  assert.strictEqual(voice.flushSession(session, 4 * MINUTE), null);
+  assert.strictEqual(getXP('u-deaf', GUILD).xp, 0);
+
+  // Fin de la sourdine : elle est répercutée par l'événement vocal.
+  session.deaf = false;
+  assert.strictEqual(voice.flushSession(session, 5 * MINUTE).result.xp, 2);
+
+  assert.strictEqual(guild.voiceStates.cache.size, 2);
+  voice.sessions.clear();
+});
+
+test('le passage en AFK ferme la session et verse ce qui est dû', async () => {
+  setGuildFeature(GUILD, 'xp_enabled', 'true');
+  voice.sessions.clear();
+
+  const client = fakeClient();
+  const guild = fakeGuildWithVoice(client, { 'u-afk': 'chan-3', 'u-pal': 'chan-3' });
+  guild.afkChannelId = 'chan-afk';
+  const member = { id: 'u-afk', user: { bot: false } };
+
+  await voice.execute(
+    { guild, member, channelId: null },
+    { guild, member, channelId: 'chan-3', streaming: false, selfVideo: false, selfDeaf: false }
+  );
+  assert.ok(voice.sessions.has(`${GUILD}-u-afk`));
+
+  // Session mûre : on antidate le début pour dépasser le minimum.
+  const session = voice.sessions.get(`${GUILD}-u-afk`);
+  session.since = Date.now() - 5 * MINUTE;
+  session.lastAwarded = Date.now() - 3 * MINUTE;
+
+  await voice.execute(
+    { guild, member, channelId: 'chan-3', streaming: false, selfVideo: false },
+    { guild, member, channelId: 'chan-afk', streaming: false, selfVideo: false, selfDeaf: false }
+  );
+
+  assert.strictEqual(voice.sessions.has(`${GUILD}-u-afk`), false, 'le suivi est abandonné en AFK');
+  assert.strictEqual(getXP('u-afk', GUILD).xp, 6, 'les trois minutes hors AFK sont versées');
+
+  voice.sessions.clear();
+  voice.resetTicker();
+});
+
+test('une arrivée en sourdine ouvre une session sans crédit', async () => {
+  setGuildFeature(GUILD, 'xp_enabled', 'true');
+  voice.sessions.clear();
+
+  const client = fakeClient();
+  const guild = fakeGuildWithVoice(client, { 'u-mute': 'chan-4' });
+  const member = { id: 'u-mute', user: { bot: false } };
+
+  await voice.execute(
+    { guild, member, channelId: null },
+    { guild, member, channelId: 'chan-4', streaming: false, selfVideo: false, selfDeaf: true }
+  );
+
+  assert.strictEqual(voice.sessions.get(`${GUILD}-u-mute`).deaf, true);
+
+  voice.sessions.clear();
+  voice.resetTicker();
+});
+
 test('un bot ne gagne jamais d\'XP vocal', async () => {
   setGuildFeature(GUILD, 'xp_enabled', 'true');
   voice.sessions.clear();

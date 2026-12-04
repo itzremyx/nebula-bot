@@ -40,4 +40,14 @@ function progressFor(xp, level) {
   return Math.min(100, Math.max(0, Math.floor(((xp - currentLevelXP) / span) * 100)));
 }
 
-module.exports = { MAX_LEVEL, XP_COEFFICIENT, xpForLevel, levelFromXp, progressFor };
+/**
+ * Formate un nombre d'XP avec un séparateur de milliers : 1 250, 12 500.
+ * Les espaces insécables produits par `fr-FR` sont ramenés à une espace
+ * simple : le rendu Discord et les tests restent prévisibles.
+ */
+function formatXP(amount) {
+  const value = Math.max(0, Math.floor(Number(amount) || 0));
+  return value.toLocaleString('fr-FR').replace(/[\u00a0\u202f]/g, ' ');
+}
+
+module.exports = { MAX_LEVEL, XP_COEFFICIENT, xpForLevel, levelFromXp, progressFor, formatXP };

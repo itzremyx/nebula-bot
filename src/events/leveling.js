@@ -1,8 +1,10 @@
-const { addXP, getGuildFeature } = require('../utils/database');
+const { addXP, getGuildFeature, getMessageCooldown, setMessageCooldown } = require('../utils/database');
 const { baseEmbed, THEME } = require('../utils/embeds');
 const config = require('../config');
 
-// Anti-spam : un seul gain d'XP par utilisateur et par serveur sur la fenêtre de cooldown
+// Anti-spam : un seul gain d'XP par utilisateur et par serveur sur la fenêtre
+// de cooldown. La Map évite de lire la base à chaque message ; la base fait
+// foi pour que le cooldown survive à un redémarrage.
 const levelingCooldowns = new Map();
 
 // Gain par message, tiré au hasard : la moyenne (20) sert aussi d'estimation
@@ -25,12 +27,18 @@ setInterval(() => {
  * Enregistre le passage d'un membre et indique s'il peut gagner de l'XP.
  * Exporté pour les tests.
  */
-function takeCooldown(userKey, now = Date.now()) {
+function takeCooldown(userId, guildId, now = Date.now()) {
   const cooldown = config.levelingCooldownMs ?? 60000;
-  const last = levelingCooldowns.get(userKey);
+  const key = `${userId}-${guildId}`;
+
+  const last = Math.max(
+    levelingCooldowns.get(key) ?? 0,
+    getMessageCooldown(userId, guildId) ?? 0
+  );
   if (last && now - last < cooldown) return false;
 
-  levelingCooldowns.set(userKey, now);
+  levelingCooldowns.set(key, now);
+  setMessageCooldown(userId, guildId, now);
   return true;
 }
 
@@ -126,9 +134,8 @@ module.exports = {
     if (xpEnabled !== 'true') return;
 
     const now = Date.now();
-    const userKey = `${message.author.id}-${message.guild.id}`;
 
-    if (!takeCooldown(userKey, now)) return;
+    if (!takeCooldown(message.author.id, message.guild.id, now)) return;
 
     const span = MESSAGE_XP_MAX - MESSAGE_XP_MIN + 1;
     const xpGain = MESSAGE_XP_MIN + Math.floor(Math.random() * span);

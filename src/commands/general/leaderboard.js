@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { baseEmbed, THEME } = require('../../utils/embeds');
 const { getTopXP, getXPRank, getXP } = require('../../utils/database');
+const { formatXP } = require('../../utils/levels');
 const config = require('../../config');
 
 /**
@@ -10,7 +11,7 @@ function entryLine(position, user, data, isAuthor) {
   const rank = `\`${String(position).padStart(2, '0')}\``;
   const name = user ? user.username : 'Utilisateur inconnu';
   const marker = isAuthor ? ' · toi' : '';
-  return `${rank} ${name}${marker} — niveau \`${data.level}\`, \`${data.xp}\` XP`;
+  return `${rank} ${name}${marker} — niveau \`${data.level}\`, \`${formatXP(data.xp)}\` XP`;
 }
 
 module.exports = {
@@ -53,7 +54,7 @@ module.exports = {
 
     const inTop = top.some(e => e.userId === interaction.user.id);
     const myLine = myRank && !inTop
-      ? `\nTa position : \`#${myRank}\`, niveau \`${myXP.level}\`, \`${myXP.xp}\` XP`
+      ? `\nTa position : \`#${myRank}\`, niveau \`${myXP.level}\`, \`${formatXP(myXP.xp)}\` XP`
       : '';
 
     await interaction.reply({

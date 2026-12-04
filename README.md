@@ -29,6 +29,7 @@ Bot Discord de modération pour un **serveur communautaire Minecraft** (un seul 
 ## Suggestions
 - `/setup` → **Salon de suggestions** : définit le salon pour `/suggest`
 - `/suggest <suggestion>` — poste une suggestion avec boutons Accepter / Refuser / En attente (staff uniquement)
+- Chaque suggestion porte aussi des boutons de vote **Pour / Contre** ouverts à tous les membres : le décompte est incrusté dans le libellé, recliquer sur son propre vote le retire, voter à l'opposé le remplace
 
 ## Auto-rôles
 - `/setup` → **Auto-rôles** : ajoute ou retire un rôle de la liste auto-attribuable
@@ -40,10 +41,20 @@ Bot Discord de modération pour un **serveur communautaire Minecraft** (un seul 
 - `/rank [@membre]` — affiche le niveau et la progression XP d'un membre
 - `/leaderboard [limite]` — classement XP du serveur
 - Les membres gagnent de l'XP en discutant : entre 15 et 25 XP par message, une fois par minute
+- Le cooldown des messages est stocké en base : un redémarrage du bot ne permet pas de récolter deux fois l'XP d'une même minute
 - Le vocal rapporte aussi de l'XP : 2 XP par minute, avec des bonus cumulables
 - Courbe `25 × (niveau − 1)²`, plafonnée au niveau 100 (`src/utils/levels.js`)
 - Montée de niveau annoncée automatiquement dans le salon
 - Des rôles de récompense peuvent être attribués par palier (voir `src/config.js`)
+
+### Gestion staff de l'XP
+| Commande | Effet |
+|----------|-------|
+| `/xp-give @membre <montant>` | ajoute (ou retire, si le montant est négatif) de l'XP ; le total ne descend pas sous `0` |
+| `/xp-set @membre <valeur>` | fixe l'XP exact et recalcule le niveau |
+| `/xp-reset @membre` | remet le membre à `0` et rappelle son ancienne valeur |
+
+Réservées à `Gérer le serveur`, tracées dans le journal de modération et le salon de logs.
 
 ### XP vocal
 Le membre doit rester connecté au moins une minute : entrer et sortir ne rapporte
@@ -59,6 +70,12 @@ soirée reçoit son gain régulièrement sans avoir à quitter le salon.
 Le bonus ne s'applique qu'à partir du moment où le flux est activé : allumer sa
 caméra ne rend pas l'heure précédente plus rentable. Les constantes sont dans
 `src/events/voiceLeveling.js`.
+
+La présence ne compte pas dans trois cas :
+
+- **Salon AFK** (`afkChannelId`) : la session est soldée puis abandonnée
+- **Membre seul** dans le salon : il faut au moins `2` membres humains, vérifié à chaque versement
+- **Sourdine** (personnelle ou imposée par un modérateur) : le temps passe mais n'est pas rattrapable
 
 ## Minecraft
 - `/link <pseudo> [@membre]` — relie un compte Minecraft à un compte Discord (option `membre` réservée au staff)
@@ -160,8 +177,9 @@ npm test
 ```
 
 La suite couvre le chargement des commandes, les permissions par défaut, la liaison
-Minecraft, les auto-rôles, les niveaux et les handlers d'arrêt. Chaque fichier de test
-utilise une base SQLite temporaire : `data/nebula.sqlite` n'est jamais touchée.
+Minecraft, les auto-rôles, les niveaux, les votes de suggestions, l'XP vocal et les
+handlers d'arrêt. Chaque fichier de test utilise une base SQLite temporaire :
+`data/nebula.sqlite` n'est jamais touchée.
 
 > **Node.js 22.5 ou plus est requis** : la base SQLite utilise le module natif `node:sqlite`.
 
@@ -196,7 +214,7 @@ src/
     leveling.js         # Système XP (messageCreate)
     voiceLeveling.js    # XP vocal (voiceStateUpdate) : durée, stream, caméra
   commands/
-    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, link-approve, link-reject, link-review
+    moderation/         # warn, timeout, untimeout, ban, unban, kick, purge, slowmode, addrole, removerole, warns, clearwarns, xp-give, xp-set, xp-reset, link-approve, link-reject, link-review
     general/            # help, ping, info, setup, userinfo, serverinfo, astronomy, nebula-fact, suggest, stats-mod, avatar, banner, rank, leaderboard, link, unlink, whois, ticket-close
   utils/
     database.js         # Base SQLite (node:sqlite) : warns, tickets, suggestions, auto-roles, XP, liens MC, paramètres
@@ -207,7 +225,8 @@ src/
     transcript.js       # Transcriptions HTML des tickets + purge
     roles.js            # Panel de rôles auto-attribuables + auto-rôles à l'arrivée
     permissions.js      # Détection du staff (permissions + staffRoleIds)
-    levels.js           # Courbe d'XP et plafond de niveau
+    levels.js           # Courbe d'XP, plafond de niveau, formatage des milliers
+    suggestions.js      # Boutons de vote Pour / Contre des suggestions
     process.js          # Arrêt propre et handlers d'erreurs non gérées
     minecraft.js        # Pseudo, UUID hors-ligne, profil Mojang
     help.js             # Menu déroulant de /help (catégories de commandes)

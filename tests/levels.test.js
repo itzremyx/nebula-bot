@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { MAX_LEVEL, xpForLevel, levelFromXp, progressFor } = require('../src/utils/levels');
+const { MAX_LEVEL, xpForLevel, levelFromXp, progressFor, formatXP } = require('../src/utils/levels');
 
 test('le niveau 1 correspond à 0 XP', () => {
   assert.strictEqual(levelFromXp(0), 1);
@@ -40,4 +40,22 @@ test('la progression reste entre 0 et 100', () => {
 
 test('un XP négatif ne casse pas la formule', () => {
   assert.strictEqual(levelFromXp(-100), 1);
+});
+
+test('formatXP sépare les milliers', () => {
+  assert.strictEqual(formatXP(0), '0');
+  assert.strictEqual(formatXP(999), '999');
+  assert.strictEqual(formatXP(1000), '1 000');
+  assert.strictEqual(formatXP(12500), '12 500');
+  assert.strictEqual(formatXP(1234567), '1 234 567');
+  // Le séparateur est une espace simple : pas d'insécable dans les embeds.
+  assert.strictEqual(formatXP(1000), '1' + ' ' + '000');
+});
+
+test('formatXP tolère les entrées sales', () => {
+  assert.strictEqual(formatXP(-42), '0');
+  assert.strictEqual(formatXP(null), '0');
+  assert.strictEqual(formatXP(undefined), '0');
+  assert.strictEqual(formatXP('abc'), '0');
+  assert.strictEqual(formatXP(1250.9), '1 250');
 });
