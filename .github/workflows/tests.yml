@@ -27,6 +27,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Syntaxe
+        run: npm run lint
+
       - name: Tests du bot
         run: npm test
 

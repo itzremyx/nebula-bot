@@ -1,0 +1,19 @@
+root = true
+
+# Le dépôt est écrit en LF ; `core.autocrlf=true` sur Windows ne doit pas
+# transformer les fins de ligne au commit (tests/site-pages.test.js lit les
+# pages telles quelles et compare du texte).
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Deux espaces en fin de ligne = saut de ligne Markdown.
+trim_trailing_whitespace = false
+
+[*.{json,yml,yaml}]
+indent_size = 2

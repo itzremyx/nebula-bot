@@ -46,6 +46,31 @@ function targetFor(base) {
   return candidate;
 }
 
+/**
+ * Vérifie qu'une copie est réellement exploitable.
+ *
+ * Une taille plausible ne prouve rien : une base tronquée ou corrompue passe
+ * `statSync`. `PRAGMA integrity_check` lit les pages et l'arbre B, ce qui
+ * attrape une copie partielle. Le contrôle se fait sur le fichier produit,
+ * pas sur l'original, et avant la rotation — une sauvegarde douteuse ne doit
+ * surtout pas chasser la précédente, qui est peut-être la dernière bonne.
+ */
+function verify(target) {
+  const copy = new DatabaseSync(target);
+  try {
+    const rows = copy.prepare('PRAGMA integrity_check').all();
+    const verdict = rows.map(row => Object.values(row)[0]).join('; ');
+    if (verdict !== 'ok') throw new Error(`copie incohérente : ${verdict}`);
+
+    const tables = copy.prepare(
+      "SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    ).get();
+    if (!tables || Number(tables.n) === 0) throw new Error('copie sans aucune table');
+  } finally {
+    copy.close();
+  }
+}
+
 function backup() {
   if (!fs.existsSync(dbPath)) {
     throw new Error(`base introuvable : ${path.relative(ROOT, dbPath)}`);
@@ -63,6 +88,15 @@ function backup() {
   }
 
   const bytes = fs.statSync(target).size;
+
+  try {
+    verify(target);
+  } catch (error) {
+    // Le fichier douteux ne doit pas rester dans le dossier : il passerait
+    // pour une sauvegarde valable au prochain démarrage.
+    fs.rmSync(target, { force: true });
+    throw new Error(`${path.relative(ROOT, target)} rejetée (${error.message})`);
+  }
 
   // Rotation : on ne garde que les dernières sauvegardes.
   const files = existing();
@@ -85,4 +119,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { backup, existing, backupDir, dbPath };
+module.exports = { backup, verify, existing, backupDir, dbPath };

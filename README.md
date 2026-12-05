@@ -160,24 +160,72 @@ rendre un compte reconnaissable, et la même personne se suit d'une ligne à l'a
    };
    ```
 
-   Les clés utiles sont documentées et commentées dans `src/config.js` :
-   - `token` : token du bot
-   - `clientId` : ID de l'application (client ID)
-   - `guildId` : ID de ton serveur Minecraft
-   - `modLogsChannelId` : ID du salon de logs par défaut (optionnel si utilisé via `/setup`)
-   - `minecraftMode` : `'cracked'` (serveur sans auth Mojang) ou `'premium'`
-   - `linkReviewChannelId` : ID du salon où arrivent les demandes de liaison à valider (optionnel)
-   - `staffRoleIds` : IDs des rôles considérés comme staff, en plus des permissions Discord (optionnel)
-   - `webOwnerIds` : IDs des **comptes** Discord qui administrent le site et distribuent les accès (optionnel)
-   - `maxPurgeCount` : nombre maximum de messages supprimables par `/purge` (100 par défaut)
-   - `transcriptRetentionDays` : durée de conservation des transcriptions de tickets (30 par défaut)
-   - `dbPath` / `logDir` : emplacements de la base SQLite et des journaux
+   Toutes les clés sont commentées dans `src/config.js`, qui fait foi. Seules
+   `token`, `clientId` et `guildId` sont nécessaires au premier démarrage ; le
+   reste a une valeur par défaut raisonnable et se règle souvent depuis Discord
+   (`/setup`) ou depuis le site.
+
+   | Clé | Défaut | Rôle |
+   | --- | --- | --- |
+   | `token` | vide | Token du bot. Sans lui, seul le site tourne (lecture seule) |
+   | `clientId` | vide | ID de l'application, pour enregistrer les commandes slash |
+   | `guildId` | vide | ID du serveur où les commandes sont enregistrées |
+   | `modLogsChannelId` | vide | Salon de logs par défaut, sinon réglé par `/setup` |
+   | `embedColor` | `0x2b3038` | Ardoise, couleur par défaut des embeds |
+   | `accentColor` | `0x1f3a5f` | Bleu foncé : action, sélection |
+   | `errorColor` | `0xa8403f` | Rouge éteint : refus, échec |
+   | `successColor` | `0x3f7d5c` | Vert éteint : réussite |
+   | `warningColor` | `0xa8823c` | Ambre éteint : avertissement |
+   | `logDir` | `logs` | Journaux (`bot.log`, `moderation.log`), relatifs à la racine |
+   | `dbPath` | `data/nebula.sqlite` | Base SQLite |
+   | `backupDir` | `data/backups` | Copies écrites par `npm run backup` |
+   | `levelingCooldownMs` | `60000` | Anti-spam XP : un gain par minute et par membre |
+   | `dashboardEnabled` | `true` | Sert le dossier `site/` en HTTP |
+   | `dashboardPort` | `25718` | Port d'écoute (`SERVER_PORT`, puis `PORT`, sinon celui-ci) |
+   | `dashboardHost` | `0.0.0.0` | Interface d'écoute |
+   | `dashboardToken` | vide | Jeton d'écriture pour l'API et secret de signature ; vide = site en lecture seule |
+   | `dashboardUrl` | vide | Adresse publique donnée par `/site-link` et cible du 308 depuis HTTP en clair |
+   | `sessionSecret` | vide | Secret des cookies de session ; vide = `dashboardToken`. Changer déconnecte tout le monde |
+   | `dashboardSecureCookies` | `false` | Force `Secure` sur le cookie même derrière un proxy qui ne transmet pas `X-Forwarded-Proto` |
+   | `trustProxy` | `false` | Lit `CF-Connecting-IP` / `X-Forwarded-For` pour les budgets par IP. À `true` derrière Cloudflare, à `false` en écoute directe |
+   | `linkCodeTtlMinutes` | `10` | Durée de vie d'un code `/site-link` |
+   | `minecraftMode` | `'cracked'` | Serveur sans auth Mojang (`cracked`), ou pseudo vérifié auprès de Mojang (`premium`) |
+   | `requireLinkApproval` | `true` | En mode cracké, un pseudo déjà réclamé attend la validation du staff |
+   | `linkReviewChannelId` | vide | Salon des demandes de liaison ; sans ID, on les traite par `/link-review` |
+   | `levelRoles` | `[]` | Rôles de récompense par palier, `{ level, roleId }` |
+   | `staffRoleIds` | `[]` | IDs de **rôles** comptés comme staff en plus des permissions Discord |
+   | `webOwnerIds` | `[]` | IDs de **comptes** qui administrent le site et distribuent les accès |
+   | `maxPurgeCount` | `100` | Plafond de messages pour `/purge` |
+   | `transcriptRetentionDays` | `30` | Conservation des transcriptions de tickets, purgées au démarrage |
 4. Installe les dépendances : `npm install`
 5. Lance le bot : `npm start`
+
+### Déploiement
+
+Le bot peut tourner en simple `node src/index.js`, mais pour la production il est recommandé de le gérer avec un gestionnaire de processus — **PM2** ou **systemd** sont les choix courants :
+
+```bash
+# PM2
+pm2 start src/index.js --name nebula --max-memory-restart 1G
+
+# systemd (fichier /etc/systemd/system/nebula.service)
+[Service]
+WorkingDirectory=/opt/nebula
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+Environment=NODE_ENV=production
+```
+
+**Derrière un proxy (Cloudflare, reverse-proxy HTTP(S)).** Pour que les budgets anonymes (`/api/register`, `/api/login`) comptent l'adresse du visiteur et non celle du proxy, passe `trustProxy: true` dans `src/config.local.js` et configure ton proxy pour transmettre `CF-Connecting-IP` ou `X-Forwarded-For`. Sans cela, tous les visiteurs partagent une seule adresse IP et huit inscriptions suffisent à bloquer le site.
+
+**HTTPS.** Le port du site (`dashboardPort`, par défaut `25718`) reste en HTTP clair sur le serveur ; un reverse-proxy ou Cloudflare doit servir le HTTPS et transférer vers ce port. Quand le site n'est joignable qu'en HTTPS, l'en-tête `Strict-Transport-Security` est ajouté aux réponses, les cookies de session passent en `Secure`, et toute requête entrant en HTTP sur le port brut obtient un **308** permanent vers `config.dashboardUrl`. Renseigne cette URL dans `src/config.local.js` pour activer ce mécanisme.
+
+**Hébergement Enzonic.** Les scripts `.scout/deploy-index.js` gèrent le déploiement automatique : tarball GitHub, base SQLite sauvegardée dans `data/backups/`, réécriture de `/index.js`, signature SHA écrite dans `.deploy-sha`. Un redémarrage se fait par la console du panel ou `power_action restart`.
 
 ### Tests
 
 ```bash
+npm run lint          # contrôle syntaxique de tous les fichiers .js
 npm test
 ```
 
@@ -286,7 +334,7 @@ staff.
 
 | Route | Méthode | Rôle |
 | --- | --- | --- |
-| `/healthz` | GET | État du serveur, `{"ok":true,"sha":"33f42ad"}` |
+| `/healthz` | GET | État du service : `{"ok":true,"bot":true,"ready":true,"database":true,"uptime":42,"sha":"33f42ad"}` |
 | `/api/logs?limit=<n>` | GET | Dernières entrées du journal (1 à 500, 200 par défaut), identifiants tronqués |
 | `/api/logs/clear` | POST | Vide `logs/bot.log` (propriétaire du site ou jeton seulement) |
 | `/logs-data.js` | GET | Le même contenu sous forme de script `window.NEBULA_LOGS` |

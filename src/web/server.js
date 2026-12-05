@@ -405,6 +405,35 @@ function deployedSha() {
   }
 }
 
+/**
+ * Charge utile de `/healthz`. Public, donc sans détail sensible : juste de quoi
+ * savoir si le bot vit et si sa base répond. `bot` dit si le client Discord est
+ * connecté (pas seulement si un jeton est configuré).
+ */
+function healthPayload(discord = null) {
+  let database = false;
+  try {
+    database = Boolean(db.db.prepare('SELECT 1 AS ok').get()?.ok);
+  } catch {
+    database = false;
+  }
+
+  const ready = Boolean(discord?.isReady?.());
+  const payload = {
+    ok: true,
+    bot: ready || Boolean(config.token),
+    ready,
+    database,
+    uptime: Math.round(process.uptime()),
+    sha: deployedSha()
+  };
+
+  // Une base muette est un incident : le code HTTP le dit aux sondes, sans
+  // empêcher la lecture du détail.
+  if (!database) payload.ok = false;
+  return payload;
+}
+
 function logFile() {
   // Même résolution que src/utils/logger.js : relatif à la racine du projet,
   // absolu accepté tel quel.
@@ -908,7 +937,7 @@ function createHandler(client = null) {
   // un faux client.
   const discord = client ?? defaultClient;
 
-  return async function handler(req, res) {
+  async function dispatch(req, res) {
     let url;
     try {
       url = new URL(req.url, 'http://localhost');
@@ -941,7 +970,8 @@ function createHandler(client = null) {
     }
 
     if (pathname === '/healthz') {
-      return sendJson(res, 200, { ok: true, bot: Boolean(config.token), sha: deployedSha() });
+      const health = healthPayload(discord);
+      return sendJson(res, health.ok ? 200 : 503, health);
     }
 
     if (pathname === '/api/logs') {
@@ -1006,6 +1036,30 @@ function createHandler(client = null) {
     if (pathname.startsWith('/api/')) return sendJson(res, 404, { error: 'Route inconnue.' });
 
     return serveStatic(req, res, pathname, url.search);
+  }
+
+  /**
+   * Filet du routeur : une exception dans une route ne doit jamais remonter au
+   * processus. `src/utils/process.js` traite un `uncaughtException` comme fatal
+   * et arrête le bot — donc une base momentanément verrouillée pendant une
+   * requête couperait aussi Discord. On répond 500 et on garde la trace.
+   *
+   * Les en-têtes peuvent déjà être partis (réponse en cours d'écriture) : dans
+   * ce cas on ne peut plus rien annoncer au client, on coupe la connexion.
+   */
+  return async function handler(req, res) {
+    try {
+      return await dispatch(req, res);
+    } catch (error) {
+      logger.error(`[site] ${req.method} ${req.url} : ${error?.stack || error?.message || error}`);
+
+      if (res.headersSent) {
+        res.destroy();
+        return undefined;
+      }
+
+      return sendJson(res, 500, { error: 'Erreur interne.' }, NO_STORE);
+    }
   };
 }
 
@@ -1065,6 +1119,7 @@ module.exports = {
   createHandler,
   clientIp,
   guildAccess,
+  healthPayload,
   resetLoginAttempts,
   startDashboard,
   envPort

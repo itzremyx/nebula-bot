@@ -88,6 +88,8 @@ function fakeInteraction({
       getString: n => options[n] ?? null,
       getBoolean: n => options[n] ?? null,
       getInteger: n => options[n] ?? null,
+      getRole: n => options[n] ?? null,
+      getChannel: n => options[n] ?? null,
       getSubcommand: () => options.subcommand ?? null,
       getSubcommandGroup: () => null
     },
