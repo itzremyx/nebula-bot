@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Runtime logs — Nebula</title>
 <meta name="description" content="Latest lines produced by the Nebula bot, filterable by level.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -140,8 +141,10 @@
         </div>
 
         <button type="button" class="btn btn--quiet" id="refresh" hidden data-i18n="logs.refresh">Refresh</button>
+        <button type="button" class="btn btn--quiet" id="clear" hidden data-i18n="logs.clearButton">Clear</button>
         <button type="button" class="btn btn--quiet" id="copy" data-i18n="logs.copyButton">Copy</button>
         <span class="logs-bar__count" id="count">—</span>
+        <span class="logs-bar__count" id="clear-status" role="status"></span>
       </div>
 
       <div class="logs" id="logs" role="log" aria-live="off">
@@ -187,6 +190,8 @@
   const generatedEl = document.getElementById('generated');
   const buttons = Array.from(document.querySelectorAll('.seg button[data-level]'));
   const refreshBtn = document.getElementById('refresh');
+  const clearBtn = document.getElementById('clear');
+  const clearStatus = document.getElementById('clear-status');
 
   let activeLevel = 'ALL';
   let query = '';
@@ -268,6 +273,14 @@
       ? tf('logs.liveStamp', { time: stamp }, 'Read at {time}')
       : tf('logs.exportStamp', { time: stamp }, 'Export of {time}');
 
+    // Le serveur dit si la session peut vider le journal (propriétaire ou
+    // jeton). L'export figé n'a pas ce champ : bouton caché depuis le disque.
+    if (clearBtn) {
+      clearBtn.hidden = data.canClear !== true;
+      clearBtn.disabled = false;
+      if (clearStatus) clearStatus.textContent = '';
+    }
+
     apply();
   }
 
@@ -318,7 +331,10 @@
 
   async function loadLive(quiet) {
     try {
-      const response = await fetch('/api/logs', { headers: { Accept: 'application/json' } });
+      const response = await fetch('/api/logs', {
+        headers: { Accept: 'application/json' },
+        credentials: 'same-origin'
+      });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       render(await response.json());
       if (refreshBtn) refreshBtn.hidden = false;
@@ -331,6 +347,29 @@
 
   if (refreshBtn) {
     refreshBtn.addEventListener('click', () => loadLive(false));
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', async () => {
+      const question = t('logs.clearConfirm', 'Delete every line of logs/bot.log? This cannot be undone.');
+      if (typeof window.confirm === 'function' && !window.confirm(question)) return;
+
+      clearBtn.disabled = true;
+      try {
+        const response = await fetch('/api/logs/clear', {
+          method: 'POST',
+          credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        // Le rechargement réaffiche le journal (et vide le statut) : le message
+        // de confirmation se pose donc après.
+        await loadLive(false);
+        if (clearStatus) clearStatus.textContent = t('logs.clearDone', 'Logs cleared');
+      } catch {
+        if (clearStatus) clearStatus.textContent = t('logs.clearFail', 'Clear failed');
+        clearBtn.disabled = false;
+      }
+    });
   }
 
   if (live) {

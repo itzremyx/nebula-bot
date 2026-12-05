@@ -397,6 +397,143 @@ test('POST /api/levels : le propriétaire du serveur passe', async () => {
   }, client);
 });
 
+test('les pages et les fichiers statiques portent les en-têtes de sécurité', async () => {
+  await withServer(async ({ base }) => {
+    // Le proxy public renvoie ces fichiers tels quels : sans `nosniff`, un
+    // navigateur peut interpréter un fichier comme un autre type, et sans
+    // `Referrer-Policy` l'URL d'une page de compte part chez les sites tiers.
+    for (const target of ['/', '/levels', '/style.css', '/favicon.svg']) {
+      const response = await fetch(base + target);
+      assert.equal(response.status, 200, target);
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff', target);
+      assert.equal(response.headers.get('referrer-policy'), 'no-referrer', target);
+    }
+  });
+});
+
+test('le favicon est servi et référencé par toutes les pages', async () => {
+  await withServer(async ({ base }) => {
+    const icon = await fetch(`${base}/favicon.svg`);
+    assert.equal(icon.status, 200);
+    assert.match(icon.headers.get('content-type'), /image\/svg\+xml/);
+
+    for (const page of ['/', '/terms', '/privacy', '/logs', '/levels', '/modules', '/account']) {
+      const html = await (await fetch(base + page)).text();
+      assert.match(html, /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/, page);
+    }
+  });
+});
+
+test('/healthz annonce la révision déployée', async () => {
+  await withServer(async ({ base }) => {
+    const payload = await (await fetch(`${base}/healthz`)).json();
+    assert.equal(payload.ok, true);
+    // Lancé depuis un clone local, `.deploy-sha` n'existe pas : le champ vaut
+    // `null`, et la clé est toujours présente pour que le script de
+    // déploiement puisse la lire sans test de forme.
+    assert.ok('sha' in payload);
+    assert.ok(payload.sha === null || /^[0-9a-f]{7}$/.test(payload.sha), String(payload.sha));
+  });
+});
+
+test('GET /api/logs caviarde les identifiants Discord', async () => {
+  const file = path.join(LOG_DIR, 'bot.log');
+  const original = fs.readFileSync(file, 'utf8');
+  fs.writeFileSync(
+    file,
+    [
+      '[2026-12-01T10:00:00.000Z] [INFO] Connecté en tant que nebula (1578129366968303777)',
+      '[2026-12-01T10:00:01.000Z] [INFO] Réglages enregistrés par 1575213853204152524',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+
+  try {
+    await withServer(async ({ base }) => {
+      const text = await (await fetch(`${base}/api/logs`)).text();
+      // L'identifiant complet ne doit apparaître ni dans le JSON ni dans un
+      // champ annexe : la page publique est ouverte à tous.
+      assert.ok(!text.includes('1578129366968303777'), text);
+      assert.ok(!text.includes('1575213853204152524'), text);
+
+      const payload = JSON.parse(text);
+      assert.match(payload.entries[0].message, /1578…3777/);
+      assert.match(payload.entries[1].message, /1575…2524/);
+    });
+  } finally {
+    fs.writeFileSync(file, original, 'utf8');
+  }
+});
+
+test('POST /api/logs/clear exige un droit de propriétaire', async () => {
+  const file = path.join(LOG_DIR, 'bot.log');
+  const original = fs.readFileSync(file, 'utf8');
+
+  try {
+    await withServer(async ({ base }) => {
+      // Anonyme : 401. Le jeton du tableau de bord, lui, vaut écriture.
+      const anonymous = await fetch(`${base}/api/logs/clear`, { method: 'POST' });
+      assert.equal(anonymous.status, 401);
+      assert.equal(fs.readFileSync(file, 'utf8'), original);
+
+      const cleared = await fetch(`${base}/api/logs/clear`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer jeton-de-test' }
+      });
+      assert.equal(cleared.status, 200);
+      assert.equal((await cleared.json()).cleared, true);
+
+      // La purge laisse une seule ligne : celle qui la raconte.
+      const after = fs.readFileSync(file, 'utf8');
+      assert.match(after, /Journaux vidés par/);
+      assert.ok(!after.includes('Bot connecté'), after);
+
+      // Rien à vider : la route reste idempotente.
+      const again = await fetch(`${base}/api/logs/clear`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer jeton-de-test' }
+      });
+      assert.equal(again.status, 200);
+    });
+  } finally {
+    fs.writeFileSync(file, original, 'utf8');
+  }
+});
+
+test('POST /api/logs/clear refuse une méthode inattendue', async () => {
+  await withServer(async ({ base }) => {
+    const response = await fetch(`${base}/api/logs/clear`);
+    assert.equal(response.status, 405);
+  });
+});
+
+test('GET /api/logs annonce si la session peut purger', async () => {
+  await withServer(async ({ base }) => {
+    const anonymous = await (await fetch(`${base}/api/logs`)).json();
+    assert.equal(anonymous.canClear, false);
+
+    const scripted = await (await fetch(`${base}/api/logs`, {
+      headers: { Authorization: 'Bearer jeton-de-test' }
+    })).json();
+    assert.equal(scripted.canClear, true);
+  });
+});
+
+test('caviardage : un identifiant n\'est masqué qu\'à sa juste place', () => {
+  const { redactIds } = require('../src/utils/logparse');
+
+  assert.equal(redactIds('1575213853204152524'), '1575…2524');
+  // Un nombre plus court reste lisible : un niveau d'XP ou une durée n'est
+  // pas un identifiant.
+  assert.equal(redactIds('60000 ms'), '60000 ms');
+  assert.equal(redactIds('niveau 100'), 'niveau 100');
+  // Noyé dans une suite de chiffres plus longue, ce n'est pas un flocon.
+  assert.equal(redactIds('1231575213853204152524'), '1231575213853204152524');
+  // Deux identifiants dans la même phrase.
+  assert.equal(redactIds('a 111111111111111111 b 222222222222222222'), 'a 1111…1111 b 2222…2222');
+});
+
 test('port : variables d\'environnement prioritaires', () => {
   const previous = { SERVER_PORT: process.env.SERVER_PORT, PORT: process.env.PORT };
   try {

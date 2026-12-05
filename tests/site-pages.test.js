@@ -5,6 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..');
+const PAGES = ['index', 'terms', 'privacy', 'logs', 'levels', 'modules', 'account'];
 
 // --- DOM factice minimal ---------------------------------------------------
 function makeNode(tag = 'div') {
@@ -151,6 +152,75 @@ function testIndex() {
   // Le filet devant les titres de section : même couleur de structure, posé
   // par la feuille et pas par le balisage.
   check('filet devant les titres de section', /h2:not\(\[class\]\)::before\s*\{[^}]*background:\s*var\(--lantern\)/.test(css));
+
+  // Le favicon et l'étiquette du menu valent pour les sept pages : c'est un
+  // oubli par page, pas une décision de mise en page.
+  for (const page of PAGES) {
+    const pageHtml = fs.readFileSync(path.join(ROOT, 'site', `${page}.html`), 'utf8');
+    check(`${page} : favicon référencé`,
+      /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/.test(pageHtml));
+    check(`${page} : menu étiqueté et traduit`,
+      /<nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav\.label">/.test(pageHtml));
+  }
+
+  check('favicon dessiné', fs.existsSync(path.join(ROOT, 'site', 'favicon.svg')));
+}
+
+// --- 0 bis. Dictionnaires --------------------------------------------------
+// Les pages ne chargent jamais `lang/*.js` dans ce harnais : une virgule de
+// trop dans un dictionnaire laissait tout le site en anglais sans que rien ne
+// bronche. On exécute donc les deux fichiers pour ce qu'ils sont — du code.
+function testI18n() {
+  console.log('\ni18n');
+
+  const dicts = {};
+  for (const lang of ['en', 'fr']) {
+    const file = path.join(ROOT, 'site', 'lang', `${lang}.js`);
+    const ctx = { window: {} };
+    ctx.self = ctx.window;
+    vm.createContext(ctx);
+    try {
+      vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, { filename: `lang/${lang}.js` });
+    } catch (error) {
+      check(`${lang}.js se charge`, false, error.message);
+      continue;
+    }
+    check(`${lang}.js se charge`, true);
+    dicts[lang] = ctx.window.NEBULA_MESSAGES?.[lang] || {};
+  }
+
+  const en = Object.keys(dicts.en || {});
+  const fr = Object.keys(dicts.fr || {});
+  check('dictionnaire anglais non vide', en.length > 400, String(en.length));
+  check('autant de clés des deux côtés', en.length === fr.length, `${en.length} vs ${fr.length}`);
+  check('aucune clé anglaise absente du français',
+    en.filter((k) => !fr.includes(k)).join(', ') === '');
+  check('aucune clé française en trop',
+    fr.filter((k) => !en.includes(k)).join(', ') === '');
+
+  // Toute clé citée par une page doit exister : un attribut `data-i18n` orphelin
+  // afficherait la clé brute au visiteur.
+  const used = new Set();
+  for (const page of PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, 'site', `${page}.html`), 'utf8');
+    for (const m of html.matchAll(/data-i18n(?:-html|-title)?="([^"]+)"/g)) used.add(m[1]);
+    for (const m of html.matchAll(/data-i18n-attr="([^"]+)"/g)) {
+      for (const pair of m[1].split(';')) {
+        const key = pair.split(':')[1];
+        if (key) used.add(key.trim());
+      }
+    }
+    for (const m of html.matchAll(/\bt\('([A-Za-z][\w.]*)'/g)) {
+      // Une clé terminée par un point est assemblée à l'exécution
+      // (`'account.doc.' + key`) : le préfixe seul n'existe pas.
+      if (!m[1].endsWith('.')) used.add(m[1]);
+    }
+  }
+
+  const missing = [...used].filter((key) => !(key in (dicts.en || {}))).sort();
+  check('chaque clé utilisée existe en anglais', missing.length === 0, missing.slice(0, 8).join(', '));
+  const missingFr = [...used].filter((key) => !(key in (dicts.fr || {}))).sort();
+  check('chaque clé utilisée existe en français', missingFr.length === 0, missingFr.slice(0, 8).join(', '));
 }
 
 // --- 1. Page niveaux -------------------------------------------------------
@@ -417,6 +487,69 @@ function testLogs() {
   const matched = list.children.filter((r) => !r.hidden).length;
   check('recherche « commande chargée » renvoie des lignes', matched > 0, String(matched));
   check('recherche restreint le résultat', matched < payload.totalLines, `${matched}/${payload.totalLines}`);
+
+  return testLogsLive(payload);
+}
+
+// Servie par le bot : la purge n'apparaît que si le serveur l'autorise.
+async function testLogsLive(payload) {
+  const html = fs.readFileSync(path.join(ROOT, 'site', 'logs.html'), 'utf8');
+  const code = extractInlineScript(html);
+
+  const calls = [];
+  function fetchStub(url, options) {
+    calls.push({ url, options: options || {} });
+    if (url === '/api/logs/clear') {
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ ok: true, cleared: true }) });
+    }
+    return Promise.resolve({ ok: true, status: 200, json: async () => ({ ...payload, canClear: true }) });
+  }
+
+  const doc = makeDocument([
+    'logs', 'count', 'search', 'generated', 'stat-total', 'stat-errors', 'stat-span',
+    'copy', 'refresh', 'clear', 'clear-status'
+  ]);
+  doc.querySelectorAll = () => [];
+
+  const ctx = {
+    window: { location: { protocol: 'https:' } },
+    document: doc,
+    console: { assert: () => {}, log: () => {}, error: () => {} },
+    fetch: fetchStub,
+    navigator: { clipboard: { writeText: async () => {} } },
+    setTimeout: () => 0,
+    setInterval: () => 0,
+    Date,
+    Intl,
+    Number,
+    Math,
+    String,
+    Array,
+    Object,
+    Set,
+    JSON
+  };
+  ctx.window.fetch = fetchStub;
+  ctx.window.document = doc;
+
+  vm.createContext(ctx);
+  vm.runInContext(code, ctx, { filename: 'logs.html#live' });
+  for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setImmediate(resolve));
+
+  const clearBtn = doc.getElementById('clear');
+  check('journal lu en direct', calls[0]?.url === '/api/logs', calls[0]?.url);
+  check('bouton de purge visible pour un propriétaire', clearBtn.hidden === false);
+
+  await clearBtn.listeners.click[0]();
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+
+  const purge = calls.find((c) => c.url === '/api/logs/clear');
+  check('purge : POST /api/logs/clear', purge?.options.method === 'POST', String(purge?.url));
+  check('purge : session envoyée', purge?.options.credentials === 'same-origin', String(purge?.options.credentials));
+  check('purge : relu après coup', calls.filter((c) => c.url === '/api/logs').length === 2,
+    String(calls.filter((c) => c.url === '/api/logs').length));
+  check('purge confirmée', doc.getElementById('clear-status').textContent === 'Logs cleared',
+    doc.getElementById('clear-status').textContent);
 }
 
 // --- 3. Page modules -------------------------------------------------------
@@ -756,8 +889,9 @@ async function testAccountOwner(html, code) {
 
 (async () => {
   testIndex();
+  testI18n();
   await testLevels();
-  testLogs();
+  await testLogs();
   await testModules();
   await testAccount();
 

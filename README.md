@@ -132,7 +132,10 @@ et la base SQLite. Une erreur non gérée est journalisée avec la trace complè
 
 Le serveur HTTP du bot expose ces journaux en lecture : `GET /api/logs?limit=<n>` renvoie
 les dernières entrées déjà analysées (horodatage, niveau, message), et `GET /logs-data.js`
-sert le même contenu sous la forme attendue par la page « Journaux » du site.
+sert le même contenu sous la forme attendue par la page « Journaux » du site. Les deux
+passent par `buildLogPayload`, qui tronque les identifiants Discord à quatre chiffres de
+chaque côté (`1575213853204152524` devient `1575…2524`) : le journal reste public sans
+rendre un compte reconnaissable, et la même personne se suit d'une ligne à l'autre.
 
 ## Installation
 
@@ -179,9 +182,11 @@ npm test
 ```
 
 La suite couvre le chargement des commandes, les permissions par défaut, la liaison
-Minecraft, les auto-rôles, les niveaux, les votes de suggestions, l'XP vocal et les
-handlers d'arrêt. Chaque fichier de test utilise une base SQLite temporaire :
-`data/nebula.sqlite` n'est jamais touchée.
+Minecraft, les auto-rôles, les niveaux, les votes de suggestions, l'XP vocal, les
+handlers d'arrêt et le serveur HTTP du site (en-têtes de sécurité, caviardage et
+purge des journaux). `npm run test:site` charge en plus les dictionnaires et
+exécute le script de chaque page. Chaque fichier de test utilise une base SQLite
+temporaire : `data/nebula.sqlite` n'est jamais touchée.
 
 > **Node.js 22.5 ou plus est requis** : la base SQLite utilise le module natif `node:sqlite`.
 
@@ -263,6 +268,7 @@ site/
   lang/fr.js            # Dictionnaire français
   build-logs.js         # Génère logs-data.js depuis logs/bot.log
   style.css, fonts.css  # Feuille unique + polices IBM Plex locales
+  favicon.svg           # Icône unique (lanterne), référencée par les 7 pages
 ```
 
 ## Site public
@@ -280,8 +286,9 @@ staff.
 
 | Route | Méthode | Rôle |
 | --- | --- | --- |
-| `/healthz` | GET | État du serveur, `{"ok":true}` |
-| `/api/logs?limit=<n>` | GET | Dernières entrées du journal (1 à 500, 200 par défaut) |
+| `/healthz` | GET | État du serveur, `{"ok":true,"sha":"33f42ad"}` |
+| `/api/logs?limit=<n>` | GET | Dernières entrées du journal (1 à 500, 200 par défaut), identifiants tronqués |
+| `/api/logs/clear` | POST | Vide `logs/bot.log` (propriétaire du site ou jeton seulement) |
 | `/logs-data.js` | GET | Le même contenu sous forme de script `window.NEBULA_LOGS` |
 | `/api/levels` | GET | Fenêtre XP et paliers actuels, `canWrite` selon la session |
 | `/api/levels` | POST | Enregistre la fenêtre et les paliers en base |
@@ -295,7 +302,16 @@ staff.
 | `/api/access` | POST | Accorde (`read` / `write`) ou retire (`level: null`) un accès |
 
 Seules les pages connues sont servies (`PAGES` dans `server.js`) : tout autre
-chemin répond 404, et les remontées `..` sont refusées.
+chemin répond 404, et les remontées `..` sont refusées. Toutes les réponses
+portent `X-Content-Type-Options: nosniff` et `Referrer-Policy: no-referrer` ;
+le site sert son icône depuis `site/favicon.svg`, référencée par les sept pages.
+
+**Purge des journaux.** La page « Journaux » propose un bouton qui vide
+`logs/bot.log` (`POST /api/logs/clear`), affiché seulement si `GET /api/logs`
+l'annonce dans `canClear` : l'action est globale et définitive. Y ont droit le
+propriétaire du site (`webOwnerIds`) et le `dashboardToken` ; un accès `write`
+nominatif ne suffit pas. La purge réécrit une ligne qui nomme l'auteur, pour que
+le fichier vidé garde la trace de qui l'a vidé.
 
 **Écriture.** Les réglages (niveaux, modules) s'enregistrent par la **session du
 compte connecté** : le serveur vérifie que ce compte est lié à un membre du staff
@@ -345,7 +361,7 @@ le temps de renseigner la valeur dans `src/config.js`.
 
 ```bash
 npm run site:logs     # régénère site/logs-data.js depuis logs/bot.log
-npm run test:site     # vérifie le calcul des pages (courbe XP, filtres de logs)
+npm run test:site     # pages : dictionnaires, courbe XP, filtres et purge des journaux
 ```
 
 Ouvrir `site/index.html` depuis le disque reste possible : la page « Journaux »

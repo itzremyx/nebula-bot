@@ -87,12 +87,19 @@ function envPort() {
   return Number.isInteger(configured) && configured > 0 && configured < 65536 ? configured : DEFAULT_PORT;
 }
 
+// En-têtes posés sur toute réponse, statiques comprises : sans eux un
+// navigateur devine le type d'un fichier et transmet l'URL de la page aux
+// sites tiers.
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer'
+};
+
 function send(res, status, body, type = 'text/plain; charset=utf-8', extra = {}) {
   res.writeHead(status, {
     'Content-Type': type,
     'Content-Length': Buffer.byteLength(body),
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    ...SECURITY_HEADERS,
     ...extra
   });
   res.end(body);
@@ -291,10 +298,25 @@ function serveStatic(req, res, pathname, search) {
       ? Buffer.from(versionAssets(content.toString('utf8')), 'utf8')
       : content;
 
-    const headers = { 'Cache-Control': 'no-cache' };
+    const headers = { 'Cache-Control': 'no-cache', ...SECURITY_HEADERS };
     res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': body.length, ...headers });
     res.end(req.method === 'HEAD' ? undefined : body);
   });
+}
+
+/**
+ * Révision déployée, écrite par l'amorceur de déploiement (`.scout/deploy-index.js`)
+ * dans `.deploy-sha` à la racine. Absent (site lancé depuis un clone local) :
+ * `null`. Seuls les 7 premiers caractères sont exposés — assez pour comparer
+ * avec `git rev-parse --short HEAD`, sans publier d'empreinte complète.
+ */
+function deployedSha() {
+  try {
+    const sha = fs.readFileSync(path.join(ROOT, '.deploy-sha'), 'utf8').trim();
+    return /^[0-9a-f]{7,40}$/i.test(sha) ? sha.slice(0, 7) : null;
+  } catch {
+    return null;
+  }
 }
 
 function logFile() {
@@ -303,13 +325,59 @@ function logFile() {
   return path.resolve(ROOT, config.logDir || 'logs', 'bot.log');
 }
 
-function handleLogsApi(res, url) {
+/**
+ * Vrai si la requête peut vider le journal : propriétaire du site (session
+ * ouverte) ou jeton de tableau de bord, qui vaut déjà écriture partout.
+ * Un accès `write` nominatif ne suffit pas : la suppression efface l'historique
+ * de tout le monde, pas seulement les réglages d'un serveur.
+ */
+function canClearLogs(req) {
+  if (hasDashboardToken(req)) return true;
+  const user = auth.currentUser(req);
+  return Boolean(user && access.isWebOwner(user.userId));
+}
+
+/**
+ * POST /api/logs/clear : vide le journal d'exécution.
+ *
+ * Le fichier est tronqué sur place plutôt que supprimé : `src/utils/logger.js`
+ * l'ouvre en ajout à chaque écriture, un fichier recréé aussitôt ne poserait
+ * pas de problème, mais la troncature évite de perdre les droits du fichier.
+ */
+function handleClearLogs(req, res) {
+  if (!canClearLogs(req)) {
+    const user = auth.currentUser(req);
+    return sendJson(res, user ? 403 : 401, { error: user ? 'forbidden' : 'auth' }, NO_STORE);
+  }
+
+  const file = logFile();
+  let cleared = false;
+
+  try {
+    if (fs.existsSync(file) && fs.statSync(file).size > 0) {
+      fs.truncateSync(file, 0);
+      cleared = true;
+    }
+  } catch (error) {
+    logger.error(`[site] Purge du journal impossible : ${error.message}`);
+    return sendJson(res, 500, { error: 'Journal illisible.' }, NO_STORE);
+  }
+
+  // La purge elle-même est tracée : le journal repart d'une ligne qui dit qui
+  // l'a vidé, et à quel moment.
+  const who = auth.currentUser(req)?.username || 'jeton de tableau de bord';
+  logger.info(`[site] Journaux vidés par ${who}`);
+
+  return sendJson(res, 200, { ok: true, cleared }, NO_STORE);
+}
+
+function handleLogsApi(req, res, url) {
   const requested = Number(url.searchParams.get('limit'));
   const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, 5000) : 0;
 
   try {
     const payload = readLogPayload(logFile(), { limit, source: 'logs/bot.log' });
-    sendJson(res, 200, payload);
+    sendJson(res, 200, { ...payload, canClear: canClearLogs(req) });
   } catch (error) {
     logger.error(`[site] Journaux illisibles : ${error.message}`);
     sendJson(res, 500, { error: 'Journal illisible.' });
@@ -693,12 +761,17 @@ function createHandler(client = null) {
     const pathname = url.pathname;
 
     if (pathname === '/healthz') {
-      return sendJson(res, 200, { ok: true, bot: Boolean(config.token) });
+      return sendJson(res, 200, { ok: true, bot: Boolean(config.token), sha: deployedSha() });
     }
 
     if (pathname === '/api/logs') {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Méthode non autorisée.');
-      return handleLogsApi(res, url);
+      return handleLogsApi(req, res, url);
+    }
+
+    if (pathname === '/api/logs/clear') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'Méthode non autorisée.' });
+      return handleClearLogs(req, res);
     }
 
     if (pathname === '/logs-data.js') {

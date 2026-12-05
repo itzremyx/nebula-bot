@@ -44,3 +44,7 @@ site/logs-data.js
 # Configuration locale (vraies valeurs : token, IDs). Le modèle versionné est
 # src/config.js ; ce fichier-ci n'est jamais commité.
 src/config.local.js
+
+# Révision déployée : écrite sur le serveur par l'amorceur de déploiement, lue
+# par /healthz. Elle ne décrit qu'une instance, jamais le dépôt.
+.deploy-sha

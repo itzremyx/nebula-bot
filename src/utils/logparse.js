@@ -15,6 +15,20 @@ const LINE = /^\[([^\]]+)\]\s+\[([A-Z]+)\]\s([\s\S]*)$/;
 // lit que la fin du fichier, largement assez pour la page publique.
 const MAX_TAIL_BYTES = 2 * 1024 * 1024;
 
+// Identifiant Discord (flocon) : 17 à 20 chiffres, jamais collé à un autre
+// chiffre. Le journal est public, donc un compte ne doit pas y être
+// reconnaissable ; quatre chiffres de chaque côté suffisent à suivre une
+// même personne d'une ligne à l'autre.
+const DISCORD_ID = /(?<!\d)\d{17,20}(?!\d)/g;
+
+/**
+ * Tronque les identifiants Discord d'un texte : `1575213853204152524`
+ * devient `1575…2524`. Le reste de la ligne est laissé intact.
+ */
+function redactIds(text) {
+  return String(text).replace(DISCORD_ID, (id) => `${id.slice(0, 4)}…${id.slice(-4)}`);
+}
+
 /**
  * Découpe le texte du journal en entrées { time, level, message }.
  * Les lignes qui ne suivent pas le format (traces de pile, messages
@@ -41,7 +55,10 @@ function parseLogText(text) {
  * `limit` > 0 ne garde que les dernières entrées.
  */
 function buildLogPayload(text, { limit = 0, source = 'logs/bot.log', generatedAt } = {}) {
-  let entries = parseLogText(text);
+  // Le caviardage précède la découpe : compter les entrées puis masquer
+  // reviendrait au même, mais l'ordre évite qu'un futur filtre s'appuie sur
+  // un identifiant en clair.
+  let entries = parseLogText(text).map((entry) => ({ ...entry, message: redactIds(entry.message) }));
   if (limit > 0) entries = entries.slice(-limit);
 
   const counts = entries.reduce((acc, entry) => {
@@ -112,6 +129,7 @@ function renderLogScript(payload) {
 
 module.exports = {
   MAX_TAIL_BYTES,
+  redactIds,
   parseLogText,
   buildLogPayload,
   readLogTail,
