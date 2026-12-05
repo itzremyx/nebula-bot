@@ -773,8 +773,11 @@ input[type='search']::placeholder {
 }
 
 .btn:hover {
-  background: #93c1f4;
-  border-color: #93c1f4;
+  /* Repli pour les navigateurs sans color-mix() : même teinte, calculée ici. */
+  background: #92b5e2;
+  border-color: #92b5e2;
+  background: color-mix(in srgb, var(--lantern), white 15%);
+  border-color: color-mix(in srgb, var(--lantern), white 15%);
 }
 
 .btn:disabled {
@@ -998,10 +1001,6 @@ input[type='search']::placeholder {
   width: 100%;
 }
 
-.card__title--flush {
-  margin: 0;
-}
-
 .tiers__actions {
   display: flex;
   gap: 8px;
@@ -1029,29 +1028,29 @@ input[type='search']::placeholder {
    bloc, le titre reste lisible sans elle. */
 .module-group {
   --accent: var(--lantern);
-  --accent-soft: rgba(124, 189, 242, 0.09);
+  /* Le fond teinté dérive de l'accent du groupe : une seule valeur à changer
+     par teinte, et le fond ne peut plus diverger du filet. Le repli garde le
+     bloc lisible si color-mix() n'est pas reconnu. */
+  --accent-soft: rgba(127, 168, 221, 0.09);
+  --accent-soft: color-mix(in srgb, var(--accent), transparent 91%);
   border-left: 3px solid var(--accent);
   background: linear-gradient(90deg, var(--accent-soft), transparent 240px), var(--surface);
 }
 
 .module-group[data-group='progression'] {
   --accent: var(--accent-sky);
-  --accent-soft: rgba(124, 189, 242, 0.09);
 }
 
 .module-group[data-group='vocal'] {
   --accent: var(--accent-mint);
-  --accent-soft: rgba(108, 207, 165, 0.09);
 }
 
 .module-group[data-group='suggestions'] {
   --accent: var(--accent-amber);
-  --accent-soft: rgba(224, 178, 95, 0.09);
 }
 
 .module-group[data-group='accueil'] {
   --accent: var(--accent-lilac);
-  --accent-soft: rgba(168, 145, 236, 0.09);
 }
 
 .module-group .card__title {
@@ -1078,10 +1077,6 @@ input[type='search']::placeholder {
    un repère, jamais la seule information. */
 .module-group .module-field__control input[type='checkbox'] {
   accent-color: var(--accent);
-}
-
-.card__title--flush {
-  margin: 0;
 }
 
 .module-field {

@@ -111,7 +111,7 @@
 
       <div class="card">
         <div class="card__head">
-          <h2 class="card__title card__title--flush" data-i18n="modules.guild">Server</h2>
+          <h2 class="card__title" data-i18n="modules.guild">Server</h2>
           <span class="card__meta" id="mode">—</span>
         </div>
 
@@ -311,7 +311,7 @@
       head.className = 'card__head';
 
       const title = document.createElement('h3');
-      title.className = 'card__title card__title--flush';
+      title.className = 'card__title';
       title.textContent = t('modules.group.' + group.id, group.label);
 
       const meta = document.createElement('span');

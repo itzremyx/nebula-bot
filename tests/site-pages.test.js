@@ -120,6 +120,15 @@ function check(label, condition, detail) {
   }
 }
 
+// Classes d'un élément repéré par son id, dans l'ordre où elles sont écrites.
+// Un test sur la chaîne d'attribut complète casserait au moindre réordonnancement.
+function classOfId(html, id) {
+  const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`));
+  if (!tag) return null;
+  const cls = tag[0].match(/class="([^"]*)"/);
+  return cls ? cls[1].trim().split(/\s+/).filter(Boolean) : [];
+}
+
 // --- 0. Page accueil -------------------------------------------------------
 // Les trois chiffres du dossier portent la lanterne : la couleur donne du
 // relief à des valeurs qui n'ont pas d'état. Elle ne remplace rien : le
@@ -129,13 +138,19 @@ function testIndex() {
   const html = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8');
 
-  const stats = html.match(/class="stat__value stat__value--accent tnum"/g) || [];
+  const stats = [...html.matchAll(/class="([^"]*)"/g)]
+    .map((m) => m[1].split(/\s+/))
+    .filter((c) => c.includes('stat__value') && c.includes('stat__value--accent'));
   check('les trois chiffres portent leur classe', stats.length === 3, String(stats.length));
   check('la classe a une règle dans la feuille', /\.stat__value--accent\s*\{/.test(css));
 
   // Le nom du dossier reste visible sans couleur : la teinte ne remplace
   // jamais le texte.
   check('chaque chiffre garde son libellé', (html.match(/class="stat__label"/g) || []).length === 3);
+
+  // Le filet devant les titres de section : même couleur de structure, posé
+  // par la feuille et pas par le balisage.
+  check('filet devant les titres de section', /h2:not\(\[class\]\)::before\s*\{[^}]*background:\s*var\(--lantern\)/.test(css));
 }
 
 // --- 1. Page niveaux -------------------------------------------------------
@@ -371,6 +386,14 @@ function testLogs() {
   // libellés anglais par défaut.
   check('compteur initial = tout', doc.getElementById('count').textContent === `${payload.totalLines} / ${payload.totalLines} lines`, doc.getElementById('count').textContent);
   check('stat erreurs = counts.ERROR', doc.getElementById('stat-errors').textContent === String(payload.counts.ERROR || 0), doc.getElementById('stat-errors').textContent);
+
+  // Le total et l'étendue portent la lanterne dans le balisage : la couleur ne
+  // dépend pas du script, la page reste correcte sans lui.
+  for (const id of ['stat-total', 'stat-span']) {
+    check(`${id} en lanterne`, (classOfId(html, id) || []).includes('stat__value--accent'),
+      String(classOfId(html, id)));
+  }
+
   // La couleur du compte suit le niveau : rouge s'il y a des erreurs, vert sinon.
   check('couleur du compte d’erreurs',
     doc.getElementById('stat-errors').className.includes(payload.counts.ERROR > 0 ? 'stat__value--err' : 'stat__value--ok'),
