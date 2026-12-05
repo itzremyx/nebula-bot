@@ -385,3 +385,86 @@ test('le code de liaison expire et n\'est plus utilisable', async () => {
     assert.strictEqual(response.status, 401);
   });
 });
+
+test('/api/register est limité par adresse IP', async () => {
+  const { REGISTER_MAX_PER_IP } = require('../src/web/server');
+
+  await withServer(async base => {
+    // Code inventé : la tentative échoue, mais elle compte quand même — c'est
+    // le seul moyen de faire travailler le serveur sans y être invité.
+    for (let i = 0; i < REGISTER_MAX_PER_IP; i++) {
+      const response = await post(base, '/api/register', {
+        username: `inconnu-${i}`,
+        password: 'mot-de-passe-solide',
+        code: 'CODE-BIDON'
+      });
+      assert.strictEqual(response.status, 401, `tentative ${i}`);
+    }
+
+    const blocked = await post(base, '/api/register', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide',
+      code: auth.issueLinkCode(USER).code
+    });
+    assert.strictEqual(blocked.status, 429);
+    assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+
+    // Le compte n'a pas été créé : le blocage intervient avant la vérification.
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 401);
+
+    // Budget remis à zéro (fenêtre écoulée) : l'inscription repasse.
+    resetLoginAttempts();
+    assert.strictEqual((await post(base, '/api/register', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide',
+      code: auth.issueLinkCode(USER).code
+    })).status, 200);
+  });
+});
+
+test('/api/register n\'entame pas le budget des connexions', async () => {
+  await withServer(async base => {
+    await registered(base);
+
+    // Quelques inscriptions ratées ne doivent pas empêcher de se connecter :
+    // les deux budgets sont séparés.
+    for (let i = 0; i < 3; i++) {
+      await post(base, '/api/register', {
+        username: `inconnu-${i}`,
+        password: 'mot-de-passe-solide',
+        code: 'CODE-BIDON'
+      });
+    }
+
+    assert.strictEqual((await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    })).status, 200);
+  });
+});
+
+test('le cookie de session est `Secure` quand la requête arrive en HTTPS', async () => {
+  await withServer(async base => {
+    const { code } = auth.issueLinkCode(USER);
+    // Le proxy annonce le protocole : le cookie ne doit jamais repartir en clair.
+    const response = await fetch(`${base}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Forwarded-Proto': 'https' },
+      body: JSON.stringify({ username: 'explorateur', password: 'mot-de-passe-solide', code })
+    });
+
+    assert.strictEqual(response.status, 200);
+    assert.match(response.headers.get('set-cookie'), /; Secure/);
+
+    // Sans l'en-tête, le serveur de test est en clair : pas de `Secure`, sinon
+    // le navigateur local jetterait le cookie.
+    const plain = await post(base, '/api/login', {
+      username: 'explorateur',
+      password: 'mot-de-passe-solide'
+    });
+    assert.ok(!/; Secure/.test(plain.headers.get('set-cookie')), plain.headers.get('set-cookie'));
+  });
+});

@@ -1,0 +1,34 @@
+name: tests
+
+# Intégration continue : chaque poussée sur `main` lance la suite du bot et
+# celle du site. Les deux sont rapides (moins de 30 s) et ne demandent aucun
+# secret : la configuration locale est neutralisée par les helpers de test.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # `node:sqlite` demande Node >= 22.5 : on teste sur la version de
+          # production, pas sur une version plus permissive.
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tests du bot
+        run: npm test
+
+      - name: Tests du site
+        run: npm run test:site

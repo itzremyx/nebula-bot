@@ -1079,6 +1079,23 @@ module.exports = {
     return Number(result.changes);
   },
 
+  /**
+   * Purge les cooldowns périmés des deux tables. Elles ne servent qu'à
+   * comparer un horodatage : garder des lignes plus vieilles que la plus large
+   * fenêtre du bot ne sert à rien et les laisse grossir sans fin.
+   * Retourne { commands, messages }.
+   */
+  pruneCooldowns(olderThanMs = 7 * 24 * 60 * 60 * 1000, at = Date.now()) {
+    const cutoff = at - olderThanMs;
+    const commands = Number(
+      db.prepare(`DELETE FROM command_cooldowns WHERE last_at < ?`).run(cutoff).changes
+    );
+    const messages = Number(
+      db.prepare(`DELETE FROM xp_message_cooldowns WHERE last_at < ?`).run(cutoff).changes
+    );
+    return { commands, messages };
+  },
+
   /*
    * Codes de liaison : émis dans Discord par /site-link, consommés une fois
    * par le site pour prouver l'identité Discord du compte créé.

@@ -11,11 +11,33 @@ if (!fs.existsSync(LOG_DIR)) {
 const BOT_LOG = path.join(LOG_DIR, 'bot.log');
 const MOD_LOG = path.join(LOG_DIR, 'moderation.log');
 
+// Rotation : au-delà de cette taille, le fichier courant devient `.1` (un seul
+// archivé conservé) et un fichier neuf est ouvert. Sans plafond, `bot.log`
+// grossissait sans fin sur le disque du serveur. La rotation ne coûte qu'un
+// `statSync` par ligne écrite.
+const MAX_LOG_BYTES = 5 * 1024 * 1024;
+
 function now() {
   return new Date().toISOString();
 }
 
+/**
+ * Renomme `file` en `file.1` s'il dépasse le plafond. L'archivé précédent est
+ * remplacé : deux fichiers par journal au maximum, sinon le disque se remplit
+ * par les archives au lieu du journal.
+ */
+function rotateIfNeeded(file) {
+  try {
+    const { size } = fs.statSync(file);
+    if (size < MAX_LOG_BYTES) return;
+    fs.renameSync(file, `${file}.1`);
+  } catch {
+    // Fichier absent (première écriture) : rien à faire.
+  }
+}
+
 function append(file, level, message) {
+  rotateIfNeeded(file);
   fs.appendFileSync(file, `[${now()}] [${level}] ${message}\n`, 'utf8');
 }
 

@@ -62,3 +62,27 @@ test('un message en cooldown ne rapporte rien', async () => {
   const xp = getXP('u-blocked', GUILD).xp;
   assert.strictEqual(xp, 0);
 });
+
+test('pruneCooldowns supprime les traces anciennes et garde les récentes', () => {
+  const { takeCommandCooldown, pruneCooldowns, db } = require('../src/utils/database');
+  db.prepare('DELETE FROM command_cooldowns').run();
+  db.prepare('DELETE FROM xp_message_cooldowns').run();
+
+  const day = 24 * 60 * 60 * 1000;
+  const now = 100 * day;
+
+  // Une trace vieille de 30 jours, une de la veille : seule la première part.
+  setMessageCooldown('u-vieux', GUILD, now - 30 * day);
+  setMessageCooldown('u-recent', GUILD, now - day);
+  takeCommandCooldown('u-vieux', GUILD, 'rank', 1000, now - 30 * day);
+  takeCommandCooldown('u-recent', GUILD, 'rank', 1000, now - day);
+
+  const pruned = pruneCooldowns(7 * day, now);
+  assert.deepStrictEqual(pruned, { commands: 1, messages: 1 });
+
+  assert.strictEqual(getMessageCooldown('u-vieux', GUILD), null);
+  assert.strictEqual(getMessageCooldown('u-recent', GUILD), now - day);
+
+  // Une seconde passe ne trouve plus rien : la fonction est idempotente.
+  assert.deepStrictEqual(pruneCooldowns(7 * day, now), { commands: 0, messages: 0 });
+});

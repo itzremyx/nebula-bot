@@ -95,6 +95,90 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer'
 };
 
+/*
+ * Politique de sécurité du contenu.
+ *
+ * Les pages n'embarquent qu'un script inline (le script de la page) et
+ * quelques fichiers du site : tout le reste est refusé. `frame-ancestors 'none'`
+ * empêche une page tierce d'afficher le tableau de bord dans une iframe pour y
+ * faire cliquer un staff connecté.
+ *
+ * Le hash du script inline est calculé sur le HTML réellement servi (après
+ * `versionAssets`) : il change donc tout seul quand une page change, sans liste
+ * à tenir à jour.
+ */
+const CSP_DIRECTIVES = [
+  "default-src 'self'",
+  "img-src 'self' data:",
+  "style-src 'self'",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "object-src 'none'"
+];
+const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+
+function contentSecurityPolicy(html = '') {
+  const hashes = [];
+  for (const match of html.matchAll(INLINE_SCRIPT)) {
+    if (!match[1].trim()) continue;
+    const digest = crypto.createHash('sha256').update(match[1], 'utf8').digest('base64');
+    hashes.push(`'sha256-${digest}'`);
+  }
+
+  const scriptSrc = ["script-src 'self'", ...hashes].join(' ');
+  return [...CSP_DIRECTIVES, scriptSrc].join('; ');
+}
+
+const DEFAULT_CSP = contentSecurityPolicy();
+
+/**
+ * Vrai si l'origine de la requête vient du site lui-même. Une origine absente
+ * (curl, jeton de tableau de bord, requête serveur à serveur) est acceptée : le
+ * cookie de session est `SameSite=Lax`, il ne part pas avec une requête
+ * inter-site.
+ */
+function originAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+
+  const allowed = new Set();
+  try {
+    const configured = String(config.dashboardUrl || '').trim();
+    if (configured) allowed.add(new URL(configured).origin);
+  } catch {
+    // `dashboardUrl` mal formée : on s'appuie sur l'en-tête `Host`.
+  }
+
+  const host = req.headers.host;
+  if (host) {
+    allowed.add(`http://${host}`);
+    allowed.add(`https://${host}`);
+  }
+
+  return allowed.has(String(origin));
+}
+
+/**
+ * Origine publique du site, si elle est en HTTPS. Sert à renvoyer en clair
+ * l'accès direct au port du bot vers le proxy.
+ */
+function canonicalOrigin() {
+  try {
+    const url = new URL(String(config.dashboardUrl || '').trim());
+    return url.protocol === 'https:' ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function redirect(res, location) {
+  res.writeHead(308, { Location: location, 'Content-Length': 0, ...SECURITY_HEADERS });
+  res.end();
+}
+
 function send(res, status, body, type = 'text/plain; charset=utf-8', extra = {}) {
   res.writeHead(status, {
     'Content-Type': type,
@@ -294,11 +378,13 @@ function serveStatic(req, res, pathname, search) {
       return send(res, 500, 'Erreur interne.');
     }
 
-    const body = found.type.startsWith('text/html')
-      ? Buffer.from(versionAssets(content.toString('utf8')), 'utf8')
-      : content;
+    const html = found.type.startsWith('text/html') ? versionAssets(content.toString('utf8')) : null;
+    const body = html === null ? content : Buffer.from(html, 'utf8');
 
     const headers = { 'Cache-Control': 'no-cache', ...SECURITY_HEADERS };
+    // Une page embarque son script inline : la politique doit autoriser son
+    // hash, celui du HTML effectivement envoyé.
+    if (html !== null) headers['Content-Security-Policy'] = contentSecurityPolicy(html);
     res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': body.length, ...headers });
     res.end(req.method === 'HEAD' ? undefined : body);
   });
@@ -506,6 +592,12 @@ const LOGIN_MAX_IP_FAILURES = 20;
 const LOGIN_MAX_KEYS = 5000;
 const LOGIN_ATTEMPTS = new Map();
 
+// Création de compte : un code de liaison vaut un scrypt, et c'est le seul
+// chemin anonyme qui en déclenche un. Le budget est large (un foyer derrière un
+// NAT peut créer plusieurs comptes) mais borné, sur une heure.
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const REGISTER_MAX_PER_IP = 8;
+
 /**
  * Clé de comptage d'une tentative : une par IP, une par pseudo. Le pseudo est
  * normalisé (minuscules, espaces retirés) pour que « Bob » et « bob » ne
@@ -518,7 +610,19 @@ function loginKeys(req, username) {
 }
 
 function loginLimit(key) {
+  if (key.startsWith('register:')) return REGISTER_MAX_PER_IP;
   return key.startsWith('ip:') ? LOGIN_MAX_IP_FAILURES : LOGIN_MAX_FAILURES;
+}
+
+/** Fenêtre de comptage associée à une clé. */
+function attemptWindow(key) {
+  return key.startsWith('register:') ? REGISTER_WINDOW_MS : LOGIN_WINDOW_MS;
+}
+
+/** Clé du budget de création de compte : une par adresse IP. */
+function registerKeys(req) {
+  const ip = req.socket?.remoteAddress || req.connection?.remoteAddress || 'inconnue';
+  return [`register:${ip}`];
 }
 
 /**
@@ -528,10 +632,11 @@ function loginLimit(key) {
 function loginBlocked(keys, at = Date.now()) {
   let worst = 0;
   for (const key of keys) {
-    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < LOGIN_WINDOW_MS);
+    const window = attemptWindow(key);
+    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < window);
     if (stamps.length < loginLimit(key)) continue;
     // La plus ancienne des tentatives retenues libère la place.
-    const wait = LOGIN_WINDOW_MS - (at - Math.min(...stamps));
+    const wait = window - (at - Math.min(...stamps));
     if (wait > worst) worst = wait;
   }
   return worst;
@@ -540,12 +645,12 @@ function loginBlocked(keys, at = Date.now()) {
 function recordLoginFailure(keys, at = Date.now()) {
   if (LOGIN_ATTEMPTS.size >= LOGIN_MAX_KEYS) {
     for (const [key, stamps] of LOGIN_ATTEMPTS) {
-      if (!stamps.some(t => at - t < LOGIN_WINDOW_MS)) LOGIN_ATTEMPTS.delete(key);
+      if (!stamps.some(t => at - t < attemptWindow(key))) LOGIN_ATTEMPTS.delete(key);
     }
   }
 
   for (const key of keys) {
-    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < LOGIN_WINDOW_MS);
+    const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < attemptWindow(key));
     stamps.push(at);
     LOGIN_ATTEMPTS.set(key, stamps);
   }
@@ -564,11 +669,26 @@ function resetLoginAttempts() {
 
 function handleRegister(req, res) {
   return withJson(req, res, async body => {
+    const keys = registerKeys(req);
+
+    const retryInMs = loginBlocked(keys);
+    if (retryInMs > 0) {
+      return sendJson(res, 429, { error: 'too_many_attempts' }, {
+        ...NO_STORE,
+        'Retry-After': String(Math.ceil(retryInMs / 1000))
+      });
+    }
+
     const result = await auth.register({
       username: body.username,
       password: body.password,
-      code: body.code
+      code: body.code,
+      secure: auth.isSecureRequest(req)
     });
+
+    // Route anonyme : chaque tentative ratée compte, y compris un code inventé.
+    // Un compte créé, lui, ne consomme rien.
+    if (!result.ok) recordLoginFailure(keys);
 
     if (!result.ok) return sendJson(res, statusForAuthError(result.error), { error: result.error }, NO_STORE);
 
@@ -593,7 +713,11 @@ function handleLogin(req, res) {
       });
     }
 
-    const result = await auth.login({ username: body.username, password: body.password });
+    const result = await auth.login({
+      username: body.username,
+      password: body.password,
+      secure: auth.isSecureRequest(req)
+    });
 
     // Même réponse pour un compte inconnu et un mot de passe faux : rien ne
     // doit dire au visiteur si le pseudo existe.
@@ -760,6 +884,28 @@ function createHandler(client = null) {
 
     const pathname = url.pathname;
 
+    // En-têtes valables pour toutes les réponses. Les pages remplacent la
+    // politique du contenu par une version qui autorise leur script inline.
+    res.setHeader('Content-Security-Policy', DEFAULT_CSP);
+    if (auth.isSecureTransport(req)) {
+      res.setHeader('Strict-Transport-Security', 'max-age=15552000');
+    }
+
+    // Accès direct en clair au port du bot : dès qu'une URL publique HTTPS est
+    // configurée, on y renvoie. `/healthz` reste joignable en HTTP pour que le
+    // script de déploiement puisse lire la révision servie.
+    if (req.method !== 'CONNECT' && pathname !== '/healthz' && !auth.isSecureTransport(req)) {
+      const canonical = canonicalOrigin();
+      if (canonical) return redirect(res, canonical + pathname + url.search);
+    }
+
+    // Une écriture venue d'une origine tierce est refusée : le navigateur n'en
+    // enverrait pas sans une page hostile, et le cookie de session ne doit pas
+    // servir de laissez-passer à un formulaire distant.
+    if (req.method === 'POST' && !originAllowed(req)) {
+      return sendJson(res, 403, { error: 'origin' }, NO_STORE);
+    }
+
     if (pathname === '/healthz') {
       return sendJson(res, 200, { ok: true, bot: Boolean(config.token), sha: deployedSha() });
     }
@@ -879,6 +1025,9 @@ module.exports = {
   LOGIN_MAX_FAILURES,
   LOGIN_MAX_IP_FAILURES,
   LOGIN_WINDOW_MS,
+  REGISTER_MAX_PER_IP,
+  REGISTER_WINDOW_MS,
+  contentSecurityPolicy,
   createHandler,
   guildAccess,
   resetLoginAttempts,

@@ -8,6 +8,7 @@
     "dev": "node src/index.js",
     "test": "node --test \"tests/**/*.test.js\"",
     "site:logs": "node site/build-logs.js",
+    "backup": "node scripts/backup.js",
     "test:site": "node --test tests/site-pages.test.js"
   },
   "keywords": [

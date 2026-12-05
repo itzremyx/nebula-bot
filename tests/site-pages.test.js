@@ -164,6 +164,187 @@ function testIndex() {
   }
 
   check('favicon dessiné', fs.existsSync(path.join(ROOT, 'site', 'favicon.svg')));
+
+  testColorFallbacks(css);
+}
+
+// --- 0 ter. Couleur : repli avant color-mix() -----------------------------
+// Toute teinte calculée est précédée de la même valeur écrite à la main : un
+// navigateur qui ignore color-mix() garde alors une couleur, au lieu de perdre
+// la déclaration entière et de retomber sur le fond de la page.
+function testColorFallbacks(css) {
+  console.log('\ncouleur');
+
+  // Les commentaires citent la fonction : ils ne comptent pas comme des
+  // déclarations, sinon le test se piège lui-même.
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+  const mixes = [];
+  const missing = [];
+  // Les règles d'un seul niveau suffisent : aucun color-mix() n'est imbriqué
+  // dans un @media de la feuille.
+  for (const rule of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const seen = new Set();
+    for (const raw of rule[2].split(';')) {
+      const decl = raw.trim().replace(/\s+/g, ' ');
+      if (!decl) continue;
+      const prop = decl.split(':')[0].trim();
+      if (decl.includes('color-mix(')) {
+        mixes.push(decl);
+        if (!seen.has(prop)) missing.push(`${rule[1].trim()} → ${decl}`);
+      }
+      seen.add(prop);
+    }
+  }
+
+  check('des teintes calculées sont posées', mixes.length >= 8, String(mixes.length));
+  check('chaque color-mix() a son repli écrit avant', missing.length === 0,
+    missing.slice(0, 3).join(' | '));
+
+  check('les replis portent une couleur opaque', missing.length === 0,
+    missing.slice(0, 3).join(' | '));
+
+  testTintContrast(bare);
+}
+
+// Chaque règle qui pose une teinte derrière du texte est déclarée ici avec la
+// couleur de ce texte et la surface de départ. Une teinte ajoutée dans la
+// feuille sans entrée dans cette table ferait échouer la couverture : c'est le
+// rappel de vérifier le contraste du nouveau couple.
+const TINTED_RULES = [
+  { selector: '.nav', text: '--text-3', surface: '--bg' },
+  { selector: '.nav__link:hover', text: '--text', surface: '--bg' },
+  { selector: '.page-head', text: '--text-3', surface: '--bg' },
+  { selector: '.grid--3 .card', text: '--text-3', surface: '--surface' },
+  { selector: 'th', text: '--text-3', surface: '--surface-2' },
+  { selector: 'tbody tr:hover td', text: '--text-2', surface: '--surface' },
+  { selector: '.tag--ok', text: '--ok', surface: '--surface' },
+  { selector: '.tag--warn', text: '--warn', surface: '--surface' },
+  { selector: '.tag--err', text: '--err', surface: '--surface' },
+  { selector: '.note', text: '--text-2', surface: '--surface' },
+  { selector: '.link-row:hover', text: '--text', surface: '--surface' },
+  { selector: ".log-row[data-level='WARN']", text: '--text-2', surface: '--surface' },
+  { selector: ".log-row[data-level='ERROR']", text: '--text-2', surface: '--surface' },
+  { selector: ".log-row[data-level='WARN']:hover", text: '--text-2', surface: '--surface' },
+  { selector: ".log-row[data-level='ERROR']:hover", text: '--text-2', surface: '--surface' },
+  // --accent n'existe que dans un .module-group : la teinte se résout en quatre
+  // valeurs et on retient la plus faible une fois composée.
+  { selector: '.module-group', text: '--text-3', surface: '--surface', tint: '--accent' }
+];
+
+// Teintes purement décoratives : filets et lueurs sans texte posé dessus.
+const DECORATIVE_RULES = ['.page-head::before'];
+
+function testTintContrast(css) {
+  const palette = {};
+  const root = css.match(/:root\s*\{([\s\S]*?)\}/);
+  for (const decl of (root?.[1] || '').split(';')) {
+    const m = decl.match(/(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\s*$/);
+    if (m) palette[m[1]] = m[2];
+  }
+  check('palette lue dans :root', Object.keys(palette).length >= 12, String(Object.keys(palette).length));
+
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (c) => {
+    const [r, g, b] = c.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => {
+    const [x, y] = [lum(a), lum(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  const over = (fg, alpha, bg) => fg.map((c, i) => c * alpha + bg[i] * (1 - alpha));
+
+  // Un même sélecteur revient dans les @media (`.nav` passe en colonne sur
+  // mobile) : on garde toutes ses déclarations, sinon la dernière rencontrée
+  // masque la règle de base et la teinte disparaît de la lecture.
+  const rules = new Map();
+  for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = rule[1].trim().replace(/\s+/g, ' ');
+    rules.set(selector, `${rules.get(selector) || ''}${rule[2]}`);
+  }
+
+  // Toute règle qui éclaircit un fond doit être déclarée : ni oubli, ni doublon.
+  const declares = new Set([...TINTED_RULES.map((r) => r.selector), ...DECORATIVE_RULES]);
+  const tinted = [...rules]
+    .filter(([, body]) => /background/.test(body) && /color-mix\([^)]*transparent \d+%/.test(body))
+    .map(([selector]) => selector);
+  const undeclared = tinted.filter((selector) => !declares.has(selector));
+  check('chaque teinte de fond est vérifiée', undeclared.length === 0, undeclared.join(' | '));
+
+  const tooLow = [];
+  let checked = 0;
+  for (const entry of TINTED_RULES) {
+    const body = rules.get(entry.selector);
+    if (!body) {
+      tooLow.push(`${entry.selector} introuvable`);
+      continue;
+    }
+    const text = palette[entry.text];
+    const surface = palette[entry.surface];
+    if (!text || !surface) {
+      tooLow.push(`${entry.selector} : ${entry.text}/${entry.surface} absent de :root`);
+      continue;
+    }
+
+    // Une teinte peut être écrite dans le fond ou rangée dans une propriété
+    // intermédiaire que le fond rappelle (`--accent-soft`).
+    const local = new Map();
+    const mixesIn = (text_) => [...text_.matchAll(/color-mix\(\s*in srgb,\s*var\((--[\w-]+)\),\s*transparent (\d+)%/g)]
+      .map((m) => ({ name: m[1], alpha: 1 - Number(m[2]) / 100 }));
+    for (const decl of body.split(';')) {
+      const m = decl.match(/^\s*(--[\w-]+)\s*:(.*)$/s);
+      if (m && mixesIn(m[2]).length) local.set(m[1], mixesIn(m[2]));
+    }
+
+    // Seules les déclarations de fond comptent : un filet de bordure ne porte
+    // pas de texte, il n'a pas à passer 4,5:1.
+    const tints = [];
+    for (const decl of body.split(';')) {
+      const m = decl.match(/^\s*background(?:-image)?\s*:(.*)$/s);
+      if (!m) continue;
+      tints.push(...mixesIn(m[1]));
+      for (const ref of m[1].matchAll(/var\((--[\w-]+)\)/g)) {
+        if (local.has(ref[1])) tints.push(...local.get(ref[1]));
+      }
+    }
+    if (tints.length === 0) {
+      tooLow.push(`${entry.selector} : aucun fond teinté`);
+      continue;
+    }
+
+    // --accent est posé quatre fois : on teste la pire des quatre teintes.
+    const accents = [...css.matchAll(/--accent:\s*var\((--[\w-]+)\)/g)].map((m) => palette[m[1]]).filter(Boolean);
+
+    for (const tint of tints) {
+      const backgrounds = tint.name === '--accent' && accents.length ? accents : [palette[tint.name]];
+      if (!backgrounds[0]) {
+        tooLow.push(`${tint.name} non résolu`);
+        continue;
+      }
+      let worst = Infinity;
+      for (const hex of backgrounds) {
+        checked += 1;
+        worst = Math.min(worst, ratio(rgb(text), over(rgb(hex), tint.alpha, rgb(surface))));
+      }
+      if (worst < 4.5) tooLow.push(`${entry.selector} : ${entry.text} sur ${tint.name} = ${worst.toFixed(2)}`);
+    }
+  }
+  check('chaque teinte laisse son texte à 4,5:1', tooLow.length === 0, tooLow.join(' | '));
+  check('assez de couples vérifiés', checked >= TINTED_RULES.length, String(checked));
+
+  // Le bouton s'éclaircit au survol : son texte sombre doit rester lisible.
+  const btn = rules.get('.btn:hover') || '';
+  const lift = btn.match(/color-mix\(\s*in srgb,\s*var\((--[\w-]+)\),\s*white (\d+)%/);
+  check('le survol du bouton est calculé', Boolean(lift), btn.slice(0, 60));
+  if (lift) {
+    const lit = over(rgb(palette[lift[1]]), Number(lift[2]) / 100, [255, 255, 255]);
+    const r = ratio(rgb(palette['--bg']), lit);
+    check('texte du bouton au survol', r >= 4.5, r.toFixed(2));
+  }
 }
 
 // --- 0 bis. Dictionnaires --------------------------------------------------

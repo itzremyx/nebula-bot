@@ -48,3 +48,6 @@ src/config.local.js
 # Révision déployée : écrite sur le serveur par l'amorceur de déploiement, lue
 # par /healthz. Elle ne décrit qu'une instance, jamais le dépôt.
 .deploy-sha
+
+# Sauvegardes de la base (écrites par `npm run backup`)
+data/backups/

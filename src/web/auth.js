@@ -95,7 +95,7 @@ function readCookie(req, name) {
   return null;
 }
 
-function sessionCookie(token, maxAgeSeconds = SESSION_MAX_AGE_MS / 1000) {
+function sessionCookie(token, maxAgeSeconds = SESSION_MAX_AGE_MS / 1000, secure = config.dashboardSecureCookies) {
   const parts = [
     `${SESSION_COOKIE}=${token}`,
     'Path=/',
@@ -103,14 +103,36 @@ function sessionCookie(token, maxAgeSeconds = SESSION_MAX_AGE_MS / 1000) {
     'SameSite=Lax',
     `Max-Age=${Math.floor(maxAgeSeconds)}`
   ];
-  // `Secure` uniquement en production : en HTTP local, le navigateur
-  // refuserait d'enregistrer le cookie.
-  if (config.dashboardSecureCookies) parts.push('Secure');
+  // `Secure` dès que la requête arrive en HTTPS (ou si `dashboardSecureCookies`
+  // force la main) : en HTTP local, le navigateur refuserait d'enregistrer le
+  // cookie, mais une session ne doit jamais voyager en clair.
+  if (secure) parts.push('Secure');
   return parts.join('; ');
 }
 
-function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+/**
+ * Vrai si la requête est réellement arrivée en HTTPS : socket chiffré par TLS,
+ * ou proxy qui l'annonce. Un client peut mentir sur `X-Forwarded-Proto` ; le
+ * pire qu'il y gagne est un cookie qu'il ne pourra pas renvoyer.
+ */
+function isSecureTransport(req) {
+  if (req?.socket?.encrypted) return true;
+  const proto = String(req?.headers?.['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase();
+  return proto === 'https';
+}
+
+/**
+ * Attribut `Secure` à poser sur les cookies : transport HTTPS, ou forçage par
+ * `config.dashboardSecureCookies`.
+ */
+function isSecureRequest(req) {
+  return config.dashboardSecureCookies || isSecureTransport(req);
+}
+
+function clearSessionCookie(secure = config.dashboardSecureCookies) {
+  const parts = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
+  if (secure) parts.push('Secure');
+  return parts.join('; ');
 }
 
 /**
@@ -172,9 +194,9 @@ function accountsAvailable() {
 /**
  * Cookie complet (jeton + signature) pour une session qu'on vient d'ouvrir.
  */
-function sessionCookieFor(userId) {
+function sessionCookieFor(userId, secure = config.dashboardSecureCookies) {
   const { token, expiresAt } = openSession(userId);
-  return { cookie: sessionCookie(`${token}.${signToken(token)}`), expiresAt };
+  return { cookie: sessionCookie(`${token}.${signToken(token)}`, undefined, secure), expiresAt };
 }
 
 /**
@@ -186,14 +208,14 @@ function closeSession(req) {
     const [token] = raw.split('.');
     if (token) db.deleteWebSession(hashToken(token));
   }
-  return clearSessionCookie();
+  return clearSessionCookie(isSecureRequest(req));
 }
 
 /**
  * Inscription. Le code de liaison est obligatoire et consommé une seule fois.
  * Forme de retour : { ok: true, cookie } ou { ok: false, error }.
  */
-async function register({ username, password, code }) {
+async function register({ username, password, code, secure }) {
   const name = String(username ?? '').trim();
   if (!USERNAME_RE.test(name)) return { ok: false, error: 'username' };
   if (String(password ?? '').length < MIN_PASSWORD) return { ok: false, error: 'password_short' };
@@ -211,14 +233,14 @@ async function register({ username, password, code }) {
 
   db.deleteLinkCode(link.code);
   db.touchWebUserLogin(link.userId);
-  return { ok: true, ...sessionCookieFor(link.userId), userId: link.userId };
+  return { ok: true, ...sessionCookieFor(link.userId, secure), userId: link.userId };
 }
 
 /**
  * Connexion par pseudo et mot de passe.
  * Forme de retour : { ok: true, cookie } ou { ok: false, error }.
  */
-async function login({ username, password }) {
+async function login({ username, password, secure }) {
   const user = db.getWebUser(String(username ?? '').trim());
   // Même réponse pour un compte inconnu et un mot de passe faux : le site ne
   // doit pas servir à énumérer les comptes.
@@ -226,7 +248,7 @@ async function login({ username, password }) {
   if (!valid) return { ok: false, error: 'credentials' };
 
   db.touchWebUserLogin(user.userId);
-  return { ok: true, ...sessionCookieFor(user.userId), userId: user.userId };
+  return { ok: true, ...sessionCookieFor(user.userId, secure), userId: user.userId };
 }
 
 module.exports = {
@@ -242,9 +264,11 @@ module.exports = {
   readCookie,
   sessionCookie,
   clearSessionCookie,
+  isSecureRequest,
   openSession,
   currentUser,
   closeSession,
+  isSecureTransport,
   register,
   login
 };

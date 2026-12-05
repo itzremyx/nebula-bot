@@ -125,6 +125,10 @@ kbd {
   padding: 24px 16px;
   border-right: 1px solid var(--hairline);
   background: var(--bg);
+  /* Une lueur bleue tombe du haut du menu : la colonne se lit comme la source
+     de la couleur de la page. Repli rgba d'abord, color-mix ensuite. */
+  background-image: linear-gradient(180deg, rgba(124, 189, 242, 0.07), transparent 320px);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-sky), transparent 93%), transparent 320px);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -193,7 +197,8 @@ kbd {
 }
 
 .nav__link:hover {
-  background: var(--surface);
+  background: rgba(127, 168, 221, 0.08);
+  background: color-mix(in srgb, var(--lantern), transparent 92%);
   color: var(--text);
   text-decoration: none;
 }
@@ -307,9 +312,30 @@ kbd {
 }
 
 .page-head {
+  position: relative;
   margin-bottom: 32px;
-  padding-bottom: 24px;
+  padding: 20px 0 24px;
   border-bottom: 1px solid var(--hairline);
+  /* Voile bleu vers le bas : l'en-tête se détache du fond sans image. */
+  background-image: linear-gradient(180deg, rgba(124, 189, 242, 0.07), transparent 70%);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-sky), transparent 93%), transparent 70%);
+}
+
+/* La règle d'ouverture : le bleu de la lanterne glisse vers le lilas puis
+   s'efface. Elle décore, elle n'informe pas : la page reste lisible sans elle. */
+.page-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(124, 189, 242, 0.6), rgba(168, 145, 236, 0.6) 55%, transparent);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--accent-sky), transparent 40%),
+    color-mix(in srgb, var(--accent-lilac), transparent 40%) 55%,
+    transparent);
 }
 
 .eyebrow {
@@ -440,6 +466,13 @@ li::marker {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* Les cartes de chiffres reçoivent le bleu du haut : un bloc coloré isole les
+   valeurs du reste du texte, qui reste sur la surface neutre. */
+.grid--3 .card {
+  background-image: linear-gradient(180deg, rgba(127, 168, 221, 0.08), transparent 120px);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--lantern), transparent 92%), transparent 120px);
+}
+
 .card {
   padding: 20px;
   background: var(--surface);
@@ -529,7 +562,12 @@ th {
   color: var(--text-3);
   padding: 10px 16px;
   background: var(--surface-2);
-  border-bottom: 1px solid var(--hairline);
+  /* Filet de lanterne sous les en-têtes : la grille du tableau se repère d'un
+     coup d'œil. La teinte du fond reste faible pour garder 4,5:1 sur --text-3. */
+  background-image: linear-gradient(180deg, rgba(127, 168, 221, 0.05), transparent);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--lantern), transparent 95%), transparent);
+  border-bottom: 1px solid rgba(127, 168, 221, 0.28);
+  border-bottom: 1px solid color-mix(in srgb, var(--lantern), transparent 72%);
   white-space: nowrap;
 }
 
@@ -545,7 +583,8 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: var(--surface-2);
+  background: rgba(127, 168, 221, 0.06);
+  background: color-mix(in srgb, var(--lantern), transparent 94%);
 }
 
 td code {
@@ -577,19 +616,27 @@ td code {
   white-space: nowrap;
 }
 
+/* Chaque étiquette teinte son propre fond : le contour seul se perdait dans
+   les cellules. Le mot écrit reste la seule information ; la couleur la double. */
 .tag--ok {
   color: var(--ok);
-  border-color: rgba(111, 174, 139, 0.3);
+  border-color: rgba(111, 174, 139, 0.32);
+  background: rgba(111, 174, 139, 0.12);
+  background: color-mix(in srgb, var(--ok), transparent 88%);
 }
 
 .tag--warn {
   color: var(--warn);
-  border-color: rgba(208, 163, 94, 0.3);
+  border-color: rgba(208, 163, 94, 0.32);
+  background: rgba(208, 163, 94, 0.12);
+  background: color-mix(in srgb, var(--warn), transparent 88%);
 }
 
 .tag--err {
   color: var(--err);
-  border-color: rgba(217, 118, 115, 0.3);
+  border-color: rgba(217, 118, 115, 0.32);
+  background: rgba(217, 118, 115, 0.12);
+  background: color-mix(in srgb, var(--err), transparent 88%);
 }
 
 .dot {
@@ -610,6 +657,9 @@ td code {
   border-left: 2px solid var(--warn);
   border-radius: var(--r-card);
   background: var(--surface);
+  /* Le filet ambre se prolonge en lavis qui s'éteint vers la droite. */
+  background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.10), transparent 280px);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 90%), transparent 280px);
   margin: 16px 0 24px;
 }
 
@@ -922,6 +972,30 @@ input[type='search']::placeholder {
 
 .log-row[data-level='ERROR'] .log-row__level {
   color: var(--err);
+}
+
+/* Un lavis sur toute la ligne : l'erreur se repère en parcourant la liste.
+   Le mot ERROR dans la colonne de niveau reste la marque de référence. */
+.log-row[data-level='WARN'] {
+  background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.07), transparent 240px);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 93%), transparent 240px);
+}
+
+.log-row[data-level='ERROR'] {
+  background-image: linear-gradient(90deg, rgba(217, 118, 115, 0.09), transparent 240px);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--err), transparent 91%), transparent 240px);
+}
+
+/* Le survol monte d'un cran sans franchir la limite : au-delà de 10 % d'ambre
+   (12 % de rouge), --text-3 tombe sous 4,5:1 sur le lavis. */
+.log-row[data-level='WARN']:hover {
+  background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.10), transparent 240px);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 90%), transparent 240px);
+}
+
+.log-row[data-level='ERROR']:hover {
+  background-image: linear-gradient(90deg, rgba(217, 118, 115, 0.12), transparent 240px);
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--err), transparent 88%), transparent 240px);
 }
 
 .logs-empty {
@@ -1269,7 +1343,8 @@ input[type='search']::placeholder {
 }
 
 .link-row:hover {
-  background: var(--surface-2);
+  background: rgba(127, 168, 221, 0.08);
+  background: color-mix(in srgb, var(--lantern), transparent 92%);
   text-decoration: none;
 }
 

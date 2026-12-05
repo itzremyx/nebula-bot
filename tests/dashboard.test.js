@@ -411,6 +411,98 @@ test('les pages et les fichiers statiques portent les en-têtes de sécurité', 
   });
 });
 
+test('chaque page reçoit une CSP qui autorise son script inline', async () => {
+  const crypto = require('node:crypto');
+
+  await withServer(async ({ base }) => {
+    for (const page of ['/', '/terms', '/privacy', '/logs', '/levels', '/modules', '/account']) {
+      const response = await fetch(base + page);
+      assert.equal(response.status, 200, page);
+
+      const policy = response.headers.get('content-security-policy');
+      assert.ok(policy, `pas de CSP sur ${page}`);
+      assert.match(policy, /default-src 'self'/, page);
+      assert.match(policy, /frame-ancestors 'none'/, page);
+      assert.match(policy, /object-src 'none'/, page);
+      assert.match(policy, /base-uri 'none'/, page);
+      // Aucune origine distante : le site ne charge que ses propres fichiers.
+      assert.ok(!/https?:\/\//.test(policy), `${page} autorise une origine distante`);
+
+      // Le hash annoncé doit correspondre au script réellement servi, sinon le
+      // navigateur bloquerait le script de la page. Certaines pages (index,
+      // terms, privacy) n'en ont aucun.
+      const html = await response.text();
+      const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+        .filter(match => match[1].trim());
+      assert.ok(inline.length <= 1, `${page} n'a droit qu'à un script inline`);
+
+      if (!inline.length) {
+        assert.ok(!policy.includes('sha256-'), `${page} annonce un hash sans script`);
+        continue;
+      }
+
+      const digest = crypto.createHash('sha256').update(inline[0][1], 'utf8').digest('base64');
+      assert.ok(policy.includes(`'sha256-${digest}'`), `hash absent de la CSP de ${page}`);
+    }
+  });
+});
+
+test('une CSP sans script inline n\'ajoute pas de hash', () => {
+  const { contentSecurityPolicy } = require('../src/web/server');
+  const policy = contentSecurityPolicy('<p>rien</p>');
+  assert.ok(!policy.includes('sha256-'), policy);
+  assert.match(policy, /script-src 'self'$/);
+});
+
+test('un POST venu d\'une origine tierce est refusé', async () => {
+  await withServer(async ({ base }) => {
+    // Le navigateur joint l'origine à toute requête inter-site : si elle ne
+    // correspond pas au site servi, le cookie de session ne doit pas servir.
+    const hostile = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://exemple.test' },
+      body: JSON.stringify({ cooldownMs: 90000, roles: [] })
+    });
+    assert.equal(hostile.status, 403);
+    assert.equal((await hostile.json()).error, 'origin');
+
+    // Même origine : la requête passe le contrôle et aboutit avec le jeton.
+    const same = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: base,
+        'X-Dashboard-Token': 'jeton-de-test'
+      },
+      body: JSON.stringify({ cooldownMs: 60000, roles: [{ level: 5, roleId: '111111111111111111' }] })
+    });
+    assert.equal(same.status, 200);
+    database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
+  });
+});
+
+test('un accès direct en clair est renvoyé vers l\'URL publique HTTPS', async () => {
+  const previous = config.dashboardUrl;
+  // `dashboardUrl` renseignée : le port du bot derrière le proxy ne doit plus
+  // servir de point d'entrée en HTTP.
+  config.dashboardUrl = 'https://exemple.test';
+
+  try {
+    await withServer(async ({ base }) => {
+      const response = await fetch(`${base}/levels`, { redirect: 'manual' });
+      assert.equal(response.status, 308);
+      assert.equal(response.headers.get('location'), 'https://exemple.test/levels');
+
+      // `/healthz` reste joignable en clair : le déploiement y lit la révision.
+      const health = await fetch(`${base}/healthz`, { redirect: 'manual' });
+      assert.equal(health.status, 200);
+      assert.equal((await health.json()).ok, true);
+    });
+  } finally {
+    config.dashboardUrl = previous;
+  }
+});
+
 test('le favicon est servi et référencé par toutes les pages', async () => {
   await withServer(async ({ base }) => {
     const icon = await fetch(`${base}/favicon.svg`);

@@ -24,6 +24,8 @@ const defaults = {
   // Chemins (relatifs à la racine du projet)
   logDir: 'logs',
   dbPath: 'data/nebula.sqlite',
+  // Dossier des sauvegardes de la base, écrites par `npm run backup`.
+  backupDir: 'data/backups',
 
   // Cooldowns (en ms)
   levelingCooldownMs: 60000, // 1 XP par minute max par utilisateur
@@ -47,8 +49,9 @@ const defaults = {
   // office de secret. Changer ce secret déconnecte toutes les sessions.
   sessionSecret: '',
 
-  // `Secure` sur les cookies de session : false en HTTP local, true dès que le
-  // site est servi en HTTPS.
+  // `Secure` sur les cookies de session : posé automatiquement dès que la
+  // requête arrive en HTTPS. Passer à true force l'attribut même en HTTP local
+  // (utile derrière un proxy qui ne transmet pas `X-Forwarded-Proto`).
   dashboardSecureCookies: false,
 
   // Durée de validité d'un code `/site-link` (minutes).
