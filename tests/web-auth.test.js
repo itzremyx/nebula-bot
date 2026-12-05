@@ -24,7 +24,7 @@ const config = bootstrapConfig({
 });
 
 const db = require('../src/utils/database');
-const { createHandler, resetLoginAttempts, LOGIN_MAX_FAILURES, LOGIN_MAX_IP_FAILURES } = require('../src/web/server');
+const { createHandler, clientIp, resetLoginAttempts, LOGIN_MAX_FAILURES, LOGIN_MAX_IP_FAILURES } = require('../src/web/server');
 const auth = require('../src/web/auth');
 
 const GUILD = 'g-auth';
@@ -467,4 +467,102 @@ test('le cookie de session est `Secure` quand la requête arrive en HTTPS', asyn
     });
     assert.ok(!/; Secure/.test(plain.headers.get('set-cookie')), plain.headers.get('set-cookie'));
   });
+});
+
+// --- Adresse client derrière un proxy ---------------------------------------
+// Le bot écoute en HTTP derrière Cloudflare puis le proxy de l'hébergeur :
+// `socket.remoteAddress` y est celle du proxy, la même pour tout le monde.
+// Sans lecture des en-têtes d'acheminement, un seul budget d'inscription
+// couvrirait tout le site et huit essais ratés bloqueraient toute la planète.
+
+test('clientIp ignore les en-têtes quand trustProxy est faux', () => {
+  // En écoute directe, un en-tête est du texte fourni par le client : le
+  // croire reviendrait à le laisser choisir une clé de budget neuve à chaque
+  // essai, donc à supprimer la limite.
+  config.trustProxy = false;
+  const req = {
+    socket: { remoteAddress: '10.0.0.1' },
+    headers: { 'x-forwarded-for': '203.0.113.7', 'cf-connecting-ip': '203.0.113.9' }
+  };
+  assert.strictEqual(clientIp(req), '10.0.0.1');
+});
+
+test('clientIp préfère CF-Connecting-IP derrière un proxy', () => {
+  config.trustProxy = true;
+  try {
+    const req = {
+      socket: { remoteAddress: '10.0.0.1' },
+      headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1', 'cf-connecting-ip': '203.0.113.9' }
+    };
+    assert.strictEqual(clientIp(req), '203.0.113.9');
+  } finally {
+    config.trustProxy = false;
+  }
+});
+
+test('clientIp retient le dernier saut de X-Forwarded-For', () => {
+  // Chaque proxy ajoute l'adresse qu'il a vue : la dernière est la plus
+  // proche du serveur. Prendre la première laisserait le client décider.
+  config.trustProxy = true;
+  try {
+    const req = {
+      socket: { remoteAddress: '10.0.0.1' },
+      headers: { 'x-forwarded-for': '1.2.3.4, 198.51.100.23, 10.0.0.1' }
+    };
+    assert.strictEqual(clientIp(req), '10.0.0.1');
+  } finally {
+    config.trustProxy = false;
+  }
+});
+
+test('clientIp retombe sur le socket sans en-tête', () => {
+  config.trustProxy = true;
+  try {
+    const req = { socket: { remoteAddress: '10.0.0.1' }, headers: {} };
+    assert.strictEqual(clientIp(req), '10.0.0.1');
+    assert.strictEqual(clientIp({ headers: {} }), 'inconnue');
+  } finally {
+    config.trustProxy = false;
+  }
+});
+
+test('derrière un proxy, une IP bloquée n\'entame pas le budget des autres', async () => {
+  const { REGISTER_MAX_PER_IP } = require('../src/web/server');
+  config.trustProxy = true;
+
+  try {
+    await withServer(async base => {
+      const postFrom = (ip, body) => fetch(`${base}/api/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+        body: JSON.stringify(body)
+      });
+
+      // L'attaquant épuise son propre budget.
+      for (let i = 0; i < REGISTER_MAX_PER_IP; i++) {
+        const response = await postFrom('198.51.100.66', {
+          username: `inconnu-${i}`,
+          password: 'mot-de-passe-solide',
+          code: 'CODE-BIDON'
+        });
+        assert.strictEqual(response.status, 401, `tentative ${i}`);
+      }
+
+      assert.strictEqual((await postFrom('198.51.100.66', {
+        username: 'explorateur',
+        password: 'mot-de-passe-solide',
+        code: auth.issueLinkCode(USER).code
+      })).status, 429);
+
+      // Un autre visiteur, vu derrière le même proxy, garde son budget intact.
+      assert.strictEqual((await postFrom('203.0.113.5', {
+        username: 'explorateur',
+        password: 'mot-de-passe-solide',
+        code: auth.issueLinkCode(USER).code
+      })).status, 200);
+    });
+  } finally {
+    config.trustProxy = false;
+    resetLoginAttempts();
+  }
 });

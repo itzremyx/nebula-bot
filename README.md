@@ -351,6 +351,16 @@ derrière un NAT). Le budget épuisé renvoie `429` avec `error:
 les compteurs du pseudo et de l'IP à zéro. Compteurs en mémoire, remis à zéro
 au redémarrage (`resetLoginAttempts()` pour les tests).
 
+**Derrière un proxy.** Ces budgets, comme celui de `POST /api/register`
+(8 comptes par quart d'heure et par IP), comptent l'adresse de la connexion
+TCP. Quand le site n'est joignable qu'à travers Cloudflare ou le proxy de
+l'hébergeur, c'est l'adresse du proxy : tous les visiteurs partagent alors un
+seul budget, et huit inscriptions suffisent à bloquer le site pour tout le
+monde. Passer `trustProxy: true` dans `src/config.local.js` fait lire
+`CF-Connecting-IP` (posé par Cloudflare), à défaut le dernier saut de
+`X-Forwarded-For`. La laisser à `false` en écoute directe : n'importe qui
+pourrait alors inventer ces en-têtes et s'offrir un budget neuf à chaque essai.
+
 Changer la fenêtre, les paliers ou un module s'applique sans redémarrage : la
 commande écrit en base et met à jour la configuration en mémoire.
 

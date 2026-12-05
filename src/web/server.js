@@ -599,14 +599,49 @@ const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 const REGISTER_MAX_PER_IP = 8;
 
 /**
+ * Adresse à compter pour les budgets anonymes.
+ *
+ * Derrière un proxy, `socket.remoteAddress` est l'adresse du proxy : identique
+ * pour tous les visiteurs, donc un seul budget pour la planète. Une seule
+ * inscription ratée de trop bloquerait alors la création de comptes pour tout
+ * le monde. `config.trustProxy` autorise la lecture des en-têtes qui portent
+ * l'adresse réelle.
+ *
+ * Ordre de confiance décroissante :
+ *   1. `CF-Connecting-IP`, posé et écrasé par Cloudflare : non falsifiable
+ *      tant que le trafic passe par lui (l'accès direct au port est déjà
+ *      renvoyé en 308, donc un client ne peut pas l'inventer) ;
+ *   2. le **dernier** saut de `X-Forwarded-For` : chaque proxy ajoute
+ *      l'adresse qu'il a vue, donc c'est le dernier ajout qui est le moins
+ *      trompeur. Prendre le premier laisserait le client choisir sa clé ;
+ *   3. l'adresse du socket, faute de mieux.
+ *
+ * Sans `trustProxy`, les en-têtes sont ignorés : en écoute directe, n'importe
+ * qui pourrait les inventer pour s'offrir un budget neuf à chaque essai.
+ */
+function clientIp(req) {
+  if (config.trustProxy) {
+    const cf = String(req?.headers?.['cf-connecting-ip'] ?? '').trim();
+    if (cf) return cf;
+
+    const hops = String(req?.headers?.['x-forwarded-for'] ?? '')
+      .split(',')
+      .map(part => part.trim())
+      .filter(Boolean);
+    if (hops.length) return hops[hops.length - 1];
+  }
+
+  return req?.socket?.remoteAddress || req?.connection?.remoteAddress || 'inconnue';
+}
+
+/**
  * Clé de comptage d'une tentative : une par IP, une par pseudo. Le pseudo est
  * normalisé (minuscules, espaces retirés) pour que « Bob » et « bob » ne
  * disposent pas de deux budgets.
  */
 function loginKeys(req, username) {
-  const ip = req.socket?.remoteAddress || req.connection?.remoteAddress || 'inconnue';
   const name = String(username ?? '').trim().toLowerCase();
-  return [`ip:${ip}`, name ? `user:${name}` : null].filter(Boolean);
+  return [`ip:${clientIp(req)}`, name ? `user:${name}` : null].filter(Boolean);
 }
 
 function loginLimit(key) {
@@ -621,8 +656,7 @@ function attemptWindow(key) {
 
 /** Clé du budget de création de compte : une par adresse IP. */
 function registerKeys(req) {
-  const ip = req.socket?.remoteAddress || req.connection?.remoteAddress || 'inconnue';
-  return [`register:${ip}`];
+  return [`register:${clientIp(req)}`];
 }
 
 /**
@@ -1029,6 +1063,7 @@ module.exports = {
   REGISTER_WINDOW_MS,
   contentSecurityPolicy,
   createHandler,
+  clientIp,
   guildAccess,
   resetLoginAttempts,
   startDashboard,

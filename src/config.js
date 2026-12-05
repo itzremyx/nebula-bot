@@ -54,6 +54,14 @@ const defaults = {
   // (utile derrière un proxy qui ne transmet pas `X-Forwarded-Proto`).
   dashboardSecureCookies: false,
 
+  // Le bot est-il joignable seulement à travers un proxy (Cloudflare, proxy de
+  // l'hébergeur) ? Laisser à false si le port est joignable directement : des
+  // en-têtes comme `X-Forwarded-For` seraient alors falsifiables, et un
+  // attaquant s'offrirait un budget d'inscription neuf à chaque essai. Passer
+  // à true derrière un proxy : sinon les limites par IP comptent l'adresse du
+  // proxy, donc celles de tout le site à la fois.
+  trustProxy: false,
+
   // Durée de validité d'un code `/site-link` (minutes).
   linkCodeTtlMinutes: 10,
 

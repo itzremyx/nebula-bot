@@ -7,6 +7,28 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const PAGES = ['index', 'terms', 'privacy', 'logs', 'levels', 'modules', 'account'];
 
+const { buildLogPayload, renderLogScript } = require('../src/utils/logparse');
+
+/**
+ * Journal d'exemple pour la page logs. Il doit contenir les motifs que le test
+ * cherche (une ligne « Commande chargée », au moins une ERROR, un identifiant
+ * Discord à caviarder) : `logs/bot.log` n'étant pas versionné, un checkout
+ * neuf n'a rien d'autre à se mettre sous la dent.
+ */
+function fixtureLog() {
+  const line = (time, level, message) => `[${time}] [${level}] ${message}`;
+  return [
+    line('2026-01-01T10:00:00.000Z', 'INFO', 'Démarrage du bot'),
+    line('2026-01-01T10:00:01.000Z', 'INFO', 'Commande chargée : ban'),
+    line('2026-01-01T10:00:02.000Z', 'INFO', 'Commande chargée : kick'),
+    line('2026-01-01T10:00:03.000Z', 'INFO', 'Commande chargée : rank'),
+    line('2026-01-01T10:00:04.000Z', 'WARN', 'Salon introuvable 1575168504515137602'),
+    line('2026-01-01T10:00:05.000Z', 'ERROR', 'Échec de l’envoi du journal'),
+    line('2026-01-01T10:00:06.000Z', 'ERROR', 'Liaison refusée pour 111222333444555666'),
+    line('2026-01-01T10:00:07.000Z', 'INFO', 'Prêt : connecté en tant que Nebula')
+  ].join('\n') + '\n';
+}
+
 // --- DOM factice minimal ---------------------------------------------------
 function makeNode(tag = 'div') {
   const node = {
@@ -579,8 +601,10 @@ async function testLevels() {
 function testLogs() {
   console.log('\nlogs.html');
 
-  // Charge l'export réel généré par build-logs.js.
-  const dataCode = fs.readFileSync(path.join(ROOT, 'site', 'logs-data.js'), 'utf8');
+  // `site/logs-data.js` est un export figé, gitignoré : la CI ne l'a pas. On
+  // fabrique la même chose depuis un journal d'exemple, avec le vrai analyseur
+  // et le vrai rendu, pour tester le format réellement produit par build-logs.js.
+  const dataCode = renderLogScript(buildLogPayload(fixtureLog(), { source: 'logs/bot.log' }));
   const dataCtx = { window: {} };
   vm.createContext(dataCtx);
   vm.runInContext(dataCode, dataCtx);
