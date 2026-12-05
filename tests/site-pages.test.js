@@ -119,6 +119,15 @@ function makeDocument(ids, allSelector = []) {
 }
 
 // --- Utilitaires -----------------------------------------------------------
+/**
+ * Lit un fichier du site. Les fins de ligne sont ramenées à `\n` : un clone
+ * Windows avec `core.autocrlf=true` produit des CRLF, et les repères de balisage
+ * comparés plus bas (`'<script>\n(function () {'`) ne tomberaient plus dessus.
+ */
+function readSite(file) {
+  return fs.readFileSync(path.join(ROOT, 'site', file), 'utf8').replace(/\r\n/g, '\n');
+}
+
 function extractInlineScript(html) {
   const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   if (blocks.length !== 1) throw new Error(`attendu 1 script inline, trouvé ${blocks.length}`);
@@ -158,8 +167,8 @@ function classOfId(html, id) {
 // chiffre reste la seule information, et la page fonctionne sans CSS.
 function testIndex() {
   console.log('\nindex.html');
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
-  const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8');
+  const html = readSite('index.html');
+  const css = readSite('style.css');
 
   const stats = [...html.matchAll(/class="([^"]*)"/g)]
     .map((m) => m[1].split(/\s+/))
@@ -178,7 +187,7 @@ function testIndex() {
   // Le favicon et l'étiquette du menu valent pour les sept pages : c'est un
   // oubli par page, pas une décision de mise en page.
   for (const page of PAGES) {
-    const pageHtml = fs.readFileSync(path.join(ROOT, 'site', `${page}.html`), 'utf8');
+    const pageHtml = readSite(`${page}.html`);
     check(`${page} : favicon référencé`,
       /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/.test(pageHtml));
     check(`${page} : menu étiqueté et traduit`,
@@ -405,7 +414,7 @@ function testI18n() {
   // afficherait la clé brute au visiteur.
   const used = new Set();
   for (const page of PAGES) {
-    const html = fs.readFileSync(path.join(ROOT, 'site', `${page}.html`), 'utf8');
+    const html = readSite(`${page}.html`);
     for (const m of html.matchAll(/data-i18n(?:-html|-title)?="([^"]+)"/g)) used.add(m[1]);
     for (const m of html.matchAll(/data-i18n-attr="([^"]+)"/g)) {
       for (const pair of m[1].split(';')) {
@@ -429,7 +438,7 @@ function testI18n() {
 // --- 1. Page niveaux -------------------------------------------------------
 async function testLevels() {
   console.log('\nlevels.html');
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'levels.html'), 'utf8');
+  const html = readSite('levels.html');
   const code = extractInlineScript(html);
 
   check('plus de bloc à copier', !/copy-config|id="output"/.test(html));
@@ -621,7 +630,7 @@ function testLogs() {
     Object.values(payload.counts).reduce((a, b) => a + b, 0) === payload.totalLines
   );
 
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'logs.html'), 'utf8');
+  const html = readSite('logs.html');
   const code = extractInlineScript(html);
 
   const doc = makeDocument(['logs', 'count', 'search', 'generated', 'stat-total', 'stat-errors', 'stat-span', 'copy']);
@@ -698,7 +707,7 @@ function testLogs() {
 
 // Servie par le bot : la purge n'apparaît que si le serveur l'autorise.
 async function testLogsLive(payload) {
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'logs.html'), 'utf8');
+  const html = readSite('logs.html');
   const code = extractInlineScript(html);
 
   const calls = [];
@@ -760,7 +769,7 @@ async function testLogsLive(payload) {
 // --- 3. Page modules -------------------------------------------------------
 async function testModules() {
   console.log('\nmodules.html');
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'modules.html'), 'utf8');
+  const html = readSite('modules.html');
   const code = extractInlineScript(html);
 
   check('lien vers la page compte', /href="account\.html"/.test(html));
@@ -859,7 +868,7 @@ async function testModules() {
 
   // Une teinte par groupe dans la feuille, et pas seulement pour ceux qui sont
   // rendus ici : les quatre modules du bot ont la leur.
-  const css = fs.readFileSync(path.join(ROOT, 'site', 'style.css'), 'utf8');
+  const css = readSite('style.css');
   for (const id of ['progression', 'vocal', 'suggestions', 'accueil']) {
     check(`accent css pour ${id}`, new RegExp(`\\.module-group\\[data-group='${id}'\\]`).test(css));
   }
@@ -905,7 +914,7 @@ async function testModules() {
 // --- 4. Page compte --------------------------------------------------------
 async function testAccount() {
   console.log('\naccount.html');
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'account.html'), 'utf8');
+  const html = readSite('account.html');
   const code = extractInlineScript(html);
 
   check('un seul formulaire', (html.match(/<form/g) || []).length === 1);
