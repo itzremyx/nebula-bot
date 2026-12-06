@@ -162,6 +162,61 @@ test('un vote sur un identifiant non numérique est ignoré sans bruit', async (
   await assert.doesNotReject(() => router.execute(interaction));
 });
 
+test('un bouton qui lève obtient une réponse d\'erreur, pas un crash', async () => {
+  // `createTicketChannel` appelle `guild.channels.create`, que le faux serveur
+  // n'implémente pas : la branche bouton lève donc pour de vrai. Sans le filet
+  // du routeur, cette erreur remonterait au processus et arrêterait le bot.
+  const guild = fakeGuild({ id: 'g-bouton' });
+  const interaction = fakeInteraction({
+    command: null,
+    user: fakeUser('u-ticket'),
+    guild,
+    channel: fakeChannel('chan-bouton'),
+    permissions: []
+  });
+  interaction.client = { commands: new Map(), channels: { fetch: async () => null } };
+  interaction.isChatInputCommand = () => false;
+  interaction.isStringSelectMenu = () => false;
+  interaction.isRoleSelectMenu = () => false;
+  interaction.isChannelSelectMenu = () => false;
+  interaction.isButton = () => true;
+  interaction.customId = 'ticket_stuff';
+
+  await assert.doesNotReject(() => router.execute(interaction));
+
+  assert.equal(interaction.replies.length, 1);
+  assert.match(interaction.replies[0].content, /erreur est survenue/);
+  assert.equal(interaction.replies[0].ephemeral, true);
+});
+
+test('un menu déroulant qui lève est rattrapé de la même façon', async () => {
+  const guild = fakeGuild({ id: 'g-menu-casse' });
+  const interaction = fakeInteraction({
+    command: null,
+    user: fakeUser('u-menu'),
+    guild,
+    channel: fakeChannel('chan-menu'),
+    permissions: ['Administrator']
+  });
+  interaction.client = { commands: new Map(), channels: { fetch: async () => null } };
+  interaction.isChatInputCommand = () => false;
+  interaction.isStringSelectMenu = () => true;
+  interaction.isRoleSelectMenu = () => false;
+  interaction.isChannelSelectMenu = () => false;
+  interaction.isButton = () => false;
+  interaction.customId = 'setup_main';
+  interaction.values = ['ticket'];
+  // `createPanel(interaction.channel)` publie dans le salon courant ; ici
+  // l'envoi échoue, comme si le salon venait d'être supprimé.
+  interaction.channel.send = async () => {
+    throw new Error('salon introuvable (test)');
+  };
+
+  await assert.doesNotReject(() => router.execute(interaction));
+  assert.equal(interaction.replies.length, 1);
+  assert.match(interaction.replies[0].content, /erreur est survenue/);
+});
+
 test('un menu de configuration refuse un membre non administrateur', async () => {
   const guild = fakeGuild({ id: 'g-setup' });
   const interaction = fakeInteraction({

@@ -320,10 +320,10 @@ test('/warn survit à un membre qui refuse les messages privés', async () => {
 test('/purge filtre sur un membre et rapporte le bon nombre', async () => {
   const guild = guildWith();
   const messages = new Collection([
-    ['1', { id: '1', authorId: TARGET.id }],
-    ['2', { id: '2', authorId: 'autre' }],
-    ['3', { id: '3', authorId: TARGET.id }],
-    ['4', { id: '4', authorId: TARGET.id }]
+    ['1', { id: '1', author: { id: TARGET.id } }],
+    ['2', { id: '2', author: { id: 'autre' } }],
+    ['3', { id: '3', author: { id: TARGET.id } }],
+    ['4', { id: '4', author: { id: TARGET.id } }]
   ]);
   let deleted = null;
   const channel = fakeChannel('chan-purge');
@@ -342,7 +342,7 @@ test('/purge filtre sur un membre et rapporte le bon nombre', async () => {
   await purge.execute(interaction);
 
   assert.equal(deleted.list.length, 2);
-  assert.ok(deleted.list.every(m => m.authorId === TARGET.id));
+  assert.ok(deleted.list.every(m => m.author.id === TARGET.id));
   assert.equal(fieldValue(interaction, 'Quantité'), '2');
   assert.equal(fieldValue(interaction, 'Filtre'), `<@${TARGET.id}>`);
 });

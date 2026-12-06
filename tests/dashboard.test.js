@@ -380,6 +380,47 @@ test('POST /api/levels : session d’un non-membre refusée', async () => {
   }, client);
 });
 
+test('une panne Discord lors du contrôle de staff laisse une trace', async () => {
+  // « Pas membre » (10007) est normal et reste silencieux ; une panne d'API,
+  // elle, doit être visible : sinon un refus d'accès ne se distingue pas d'un
+  // simple manque de droits.
+  // `fakeDiscord` fabrique un serveur neuf à chaque `get` : on remplace carrément
+  // la recherche de serveur pour que l'appel de `members.fetch` soit bien celui
+  // qu'utilise `memberIsStaff`.
+  const client = {
+    guilds: {
+      cache: {
+        get: id => (id === GUILD ? {
+          id,
+          ownerId: '999',
+          members: {
+            async fetch() {
+              throw new Error('Discord injoignable (test)');
+            }
+          }
+        } : undefined)
+      }
+    }
+  };
+
+  await withServer(async ({ base }) => {
+    const cookie = await cookieFor('panne', '818181818181818181');
+
+    const response = await fetch(`${base}/api/levels`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ cooldownMs: 180000, roles: [] })
+    });
+
+    // Le refus reste un refus : l'incident ne doit pas ouvrir les droits.
+    assert.equal(response.status, 401);
+
+    const logged = fs.readFileSync(path.join(LOG_DIR, 'bot.log'), 'utf8');
+    assert.match(logged, /Invérifiable|invérifiable/);
+    assert.match(logged, /Discord injoignable \(test\)/);
+  }, client);
+});
+
 test('POST /api/levels : le propriétaire du serveur passe', async () => {
   const client = fakeDiscord({ member: memberWith([]), ownerId: '717171717171717171' });
 

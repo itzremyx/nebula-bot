@@ -41,7 +41,7 @@ module.exports = {
     }
 
     const messages = await channel.messages.fetch({ limit: config.maxPurgeCount });
-    let toDelete = messages.filter(m => !target || m.authorId === target.id).first(amount);
+    let toDelete = messages.filter(m => !target || m.author?.id === target.id).first(amount);
 
     if (toDelete.length === 0) {
       return interaction.reply({

@@ -246,8 +246,15 @@ async function memberIsStaff(user, guildId, client) {
   try {
     const member = await guild.members.fetch(user.userId);
     return isStaffMember(member, member.permissions);
-  } catch {
-    // Pas membre du serveur, ou Discord injoignable : on refuse.
+  } catch (error) {
+    // 10007 = « Unknown Member » : le compte n'est simplement pas sur ce
+    // serveur, cas normal pour un visiteur. Tout le reste (jeton invalide,
+    // Discord injoignable, réseau coupé) est un incident : sans trace, un
+    // refus d'accès serait indiscernable d'un « pas staff » et le site
+    // semblerait perdre les droits de tout le monde sans raison visible.
+    if (error?.code === 10_007 || error?.status === 404) return false;
+
+    logger.warn(`[site] Staff de ${guildId} invérifiable pour ${user.userId} : ${error?.message || error}`);
     return false;
   }
 }
