@@ -247,9 +247,6 @@
 (function () {
   'use strict';
 
-  // --- Traduction ----------------------------------------------------------
-  // La page reste lisible sans `i18n.js` (ouverte depuis le disque) : les
-  // textes de repli ci-dessous sont ceux du gabarit anglais.
   function t(key, fallback) {
     const api = window.NebulaI18n;
     if (!api || typeof api.t !== 'function') return fallback;
@@ -271,20 +268,17 @@
     return new Intl.NumberFormat('en').format(value);
   }
 
-  // --- Constantes copiées du bot -------------------------------------------
   const MAX_LEVEL = 100;
-  const XP_MIN = 15;   // src/events/leveling.js
+  const XP_MIN = 15;
   const XP_MAX = 25;
   const XP_AVG = (XP_MIN + XP_MAX) / 2;
 
-  // src/utils/levels.js : XP_COEFFICIENT = 25
   const XP_COEFFICIENT = 25;
 
   const xpForLevel = (level) => XP_COEFFICIENT * (level - 1) ** 2;
   const levelFromXp = (xp) =>
     Math.min(MAX_LEVEL, Math.floor(Math.sqrt(Math.max(0, xp) / XP_COEFFICIENT)) + 1);
 
-  // --- Formatage -----------------------------------------------------------
   const fmt = (n) => fmtNumber(Math.round(n));
 
   function fmtDuration(seconds) {
@@ -297,7 +291,6 @@
     return minutes + ' min';
   }
 
-  // --- État ----------------------------------------------------------------
   const DEFAULT_TIERS = [
     { level: 5, roleId: '' },
     { level: 10, roleId: '' },
@@ -307,10 +300,9 @@
   let cooldownSeconds = 60;
   let tiers = DEFAULT_TIERS.map((tier) => ({ ...tier }));
   let scale = 'linear';
-  // Vrai quand l'API a répondu : la page peut alors écrire avec la session.
+
   let apiOnline = false;
 
-  // --- Éléments ------------------------------------------------------------
   const cooldownSlider = document.getElementById('cooldown');
   const cooldownValue = document.getElementById('cooldown-value');
   const tiersEl = document.getElementById('tiers');
@@ -322,7 +314,6 @@
 
   const ROLE_ID = /^\d{17,20}$/;
 
-  // --- Rendu des paliers ---------------------------------------------------
   function renderTiers() {
     const frag = document.createDocumentFragment();
 
@@ -377,7 +368,6 @@
     tiersEl.replaceChildren(frag);
   }
 
-  // --- Tableau d'estimation ------------------------------------------------
   function sortedTiers() {
     return tiers
       .filter((tier) => Number.isFinite(tier.level) && tier.level >= 2 && tier.level <= MAX_LEVEL)
@@ -446,7 +436,6 @@
     tableBody.replaceChildren(frag);
   }
 
-  // --- Graphique -----------------------------------------------------------
   function renderChart() {
     const W = 720;
     const H = 300;
@@ -483,7 +472,7 @@
     for (let i = 0; i <= 4; i++) {
       const y = padT + (innerH / 4) * i;
       const value = scale === 'log'
-        ? maxXp * Math.pow(10, -4 + i) // inverse de l'échelle
+        ? maxXp * Math.pow(10, -4 + i)
         : maxXp - (maxXp / 4) * i;
 
       const label = value >= 1000 ? Math.round(value / 1000) + 'k' : Math.round(value);
@@ -517,7 +506,6 @@
       `${xFor(MAX_LEVEL).toFixed(2)},${(padT + innerH).toFixed(2)}`
     ].join(' ');
 
-    // Le remplissage passe sous la courbe : inséré juste avant elle.
     parts.splice(
       parts.length - 1,
       0,
@@ -541,7 +529,6 @@
     chartEl.insertAdjacentHTML('afterbegin', parts.join(''));
   }
 
-  // --- Orchestration -------------------------------------------------------
   function renderOutputs() {
     cooldownValue.textContent = cooldownSeconds + ' s';
     renderTable();
@@ -579,9 +566,6 @@
     });
   }
 
-  // --- Enregistrement en direct -------------------------------------------
-  // Page servie par le bot : /api/levels répond, et un compte staff connecté
-  // peut écrire la base. Ouverte depuis le disque : calculateur seul.
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
 
   function setMode(canWrite, user) {
@@ -611,8 +595,7 @@
 
   async function loadSettings() {
     try {
-      // `same-origin` envoie le cookie de session : c'est lui qui autorise
-      // l'écriture, aucun jeton n'est stocké dans la page.
+
       const response = await fetch('/api/levels', {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
@@ -685,15 +668,12 @@
 
   saveBtn.addEventListener('click', saveSettings);
 
-  // Garde-fou : `levelFromXp` sert au bot, on vérifie ici que la page et le
-  // code restent d'accord sur la courbe.
   console.assert(levelFromXp(xpForLevel(7)) === 7, 'courbe XP incohérente');
 
   if (live) {
     loadSettings();
   } else {
-    // Ouverte depuis le disque : aucun serveur derrière, donc aucun moyen
-    // d'écrire. La page reste un calculateur complet.
+
     apiOnline = false;
     saveBtn.disabled = true;
     saveMode.textContent = t('levels.modeUnavailable', 'API unavailable');

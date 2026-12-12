@@ -1,6 +1,3 @@
-// Accès au tableau de bord par identifiant Discord : propriétaires (accès
-// total), accès nominatifs en lecture seule ou en écriture, et refus des
-// comptes qui n'ont rien reçu. Le serveur HTTP réel est monté à chaque cas.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -50,7 +47,6 @@ async function withServer(run, client = null) {
   }
 }
 
-/** Compte de site pour cet identifiant Discord, et son cookie de session. */
 async function cookieFor(userId, username = `u${userId.slice(-4)}`) {
   const { hash, salt } = await auth.hashPassword('mot-de-passe-de-test');
   database_createUser(userId, username, hash, salt);
@@ -63,7 +59,7 @@ function database_createUser(userId, username, hash, salt) {
   try {
     db.createWebUser({ userId, username, passwordHash: hash, passwordSalt: salt });
   } catch {
-    // Le compte existe déjà (créé par un cas précédent) : on le réutilise.
+
   }
 }
 
@@ -77,7 +73,6 @@ function getSession(base, cookie) {
   return fetch(`${base}/api/session`, { headers: cookie ? { cookie } : {} }).then(r => r.json());
 }
 
-/** Faux client Discord : un serveur connu et un membre staff optionnel. */
 function fakeDiscord(member = null) {
   return {
     guilds: {
@@ -163,7 +158,6 @@ test('un accès lecture seule consulte mais ne peut pas enregistrer', async () =
 test('un accès écriture enregistre les réglages sans être staff du serveur', async () => {
   db.setWebAccess(GUILD, WRITER, 'write', OWNER);
 
-  // Client Discord qui ne connaît aucun membre : l'accès vient de la base.
   await withServer(async base => {
     const cookie = await cookieFor(WRITER);
 
@@ -191,7 +185,7 @@ test('un membre staff Discord garde l’écriture sans ligne en base', async () 
     const session = await getSession(base, cookie);
     assert.equal(session.access, 'write');
     assert.equal(session.canWrite, true);
-    // Staff du serveur, pas propriétaire du site : pas de gestion des accès.
+
     assert.equal(session.owner, false);
   }, fakeDiscord(staffMember(STAFF)));
 });
@@ -220,7 +214,6 @@ test('seul un propriétaire peut lister et modifier les accès', async () => {
     const refusedWrite = await postJson(base, '/api/access', { userId: READER, level: 'write' }, nobody);
     assert.equal(refusedWrite.status, 403);
 
-    // Le jeton non plus : accorder un accès permanent demande un vrai compte.
     const refusedToken = await fetch(`${base}/api/access`, {
       headers: { Authorization: 'Bearer jeton-de-test' }
     });
@@ -300,7 +293,6 @@ test('resolveLevel : propriétaire, staff, base, puis aucun accès', () => {
   assert.equal(access.resolveLevel('123456789012345678', GUILD), 'none');
   assert.equal(access.resolveLevel(null, GUILD), 'none');
 
-  // Un accès sur un serveur ne vaut pas sur un autre.
   assert.equal(access.resolveLevel('888888888888888888', 'g-autre'), 'none');
 });
 

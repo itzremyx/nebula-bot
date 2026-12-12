@@ -1,21 +1,3 @@
-/**
- * Traduction du site : anglais par défaut, détection automatique, bascule
- * manuelle mémorisée dans un cookie.
- *
- * Chaque dictionnaire (`lang/en.js`, `lang/fr.js`) publie ses chaînes dans
- * `window.NEBULA_MESSAGES.<langue>`. Ce fichier se contente de choisir la
- * langue, d'appliquer les traductions au DOM et de tenir le cookie.
- *
- * Balisage reconnu :
- *   data-i18n="clé"            texte de l'élément
- *   data-i18n-html="clé"       contenu riche (liens, code, emphase)
- *   data-i18n-attr="attr:clé;attr2:clé2"
- *   data-i18n-title="clé"      sur <html>, définit le titre du document
- *   data-lang="en|fr"          boutons de bascule
- *
- * Ordre de détection : `?lang=`, puis cookie, puis `navigator.languages`,
- * puis anglais. Aucune requête réseau : tout est local au dossier `site/`.
- */
 (function (global) {
   'use strict';
 
@@ -31,9 +13,6 @@
     return global.NEBULA_MESSAGES;
   }
 
-  /**
-   * Ramène `fr-FR`, `FR`, `fr_BE` à `fr`. Renvoie null si non pris en charge.
-   */
   function normalize(value) {
     const tag = String(value == null ? '' : value).trim().toLowerCase();
     if (!tag) return null;
@@ -79,15 +58,10 @@
     return null;
   }
 
-  /** Langue à afficher, dans l'ordre : URL, cookie, navigateur, anglais. */
   function detect() {
     return normalize(fromQuery()) || normalize(readCookie()) || fromNavigator() || DEFAULT_LANG;
   }
 
-  /**
-   * Chaîne traduite. Une clé absente de la langue courante retombe sur
-   * l'anglais, puis sur la clé elle-même — jamais d'affichage vide.
-   */
   function t(key, lang) {
     const dictionaries = store();
     const chosen = normalize(lang) || current;
@@ -107,7 +81,6 @@
     }
   }
 
-  /** Applique les traductions sous `root` (le document entier par défaut). */
   function apply(root) {
     const scope = root || global.document;
     if (!scope || typeof scope.querySelectorAll !== 'function') return;
@@ -134,7 +107,6 @@
     syncButtons(scope);
   }
 
-  /** Met à jour l'état des boutons de langue. */
   function syncButtons(root) {
     const scope = root || global.document;
     if (!scope || typeof scope.querySelectorAll !== 'function') return;
@@ -144,10 +116,6 @@
     }
   }
 
-  /**
-   * Change de langue. `persist: false` laisse le cookie intact (utile aux
-   * tests et à la première application au chargement).
-   */
   function setLang(lang, options) {
     const persist = !options || options.persist !== false;
     current = normalize(lang) || DEFAULT_LANG;

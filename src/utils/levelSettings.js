@@ -1,11 +1,3 @@
-/**
- * Réglages du système XP : fenêtre de refroidissement et paliers de rôles.
- *
- * `src/config.js` fournit les valeurs par défaut ; le staff peut les modifier
- * en jeu (/setup) ou depuis la page « Niveaux » du site, qui écrit via
- * l'API du bot. Les valeurs enregistrées vivent dans `guild_settings` et
- * prennent le pas sur le fichier de configuration.
- */
 const config = require('../config');
 const database = require('./database');
 const { MAX_LEVEL } = require('./levels');
@@ -31,10 +23,6 @@ function defaultRoles() {
   return Array.isArray(config.levelRoles) ? config.levelRoles.map(tier => ({ ...tier })) : [];
 }
 
-/**
- * Ne garde que les paliers exploitables (valeur relue depuis la base ou la
- * configuration : on ne fait pas confiance au contenu, même local).
- */
 function pruneRoles(list) {
   const roles = [];
   const seen = new Set();
@@ -53,10 +41,6 @@ function pruneRoles(list) {
   return roles.sort((a, b) => a.level - b.level);
 }
 
-/**
- * Valide un corps de requête (API du site) avant écriture.
- * Retourne { ok: true, settings } ou { ok: false, error }.
- */
 function validateLevelSettings(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, error: 'Corps attendu : objet JSON.' };
@@ -102,10 +86,6 @@ function validateLevelSettings(input) {
   return { ok: true, settings: { cooldownMs, roles } };
 }
 
-/**
- * Réglages effectifs d'un serveur : base de données d'abord, configuration
- * du fichier en repli.
- */
 function getLevelSettings(guildId) {
   let cooldownMs = defaultCooldownMs();
   let roles = defaultRoles();
@@ -122,7 +102,7 @@ function getLevelSettings(guildId) {
         const parsed = JSON.parse(storedRoles);
         if (Array.isArray(parsed)) roles = pruneRoles(parsed);
       } catch {
-        // Valeur illisible : on garde la configuration du fichier.
+
       }
     }
   }
@@ -130,10 +110,6 @@ function getLevelSettings(guildId) {
   return { cooldownMs, roles };
 }
 
-/**
- * Enregistre les réglages et met à jour l'objet `config` en mémoire pour que
- * le code qui le lit directement (purge des cooldowns) suive la même valeur.
- */
 function applyLevelSettings(guildId, { cooldownMs, roles }, { persist = true } = {}) {
   const pruned = pruneRoles(roles);
 
@@ -148,11 +124,6 @@ function applyLevelSettings(guildId, { cooldownMs, roles }, { persist = true } =
   return { cooldownMs, roles: pruned };
 }
 
-/**
- * Au démarrage : reprend les réglages enregistrés et les injecte dans `config`
- * pour que `src/events/leveling.js` (qui lit `config` directement) parte de la
- * bonne valeur. Rien n'est réécrit en base : lecture seule.
- */
 function loadPersistedLevelSettings(guildId) {
   return applyLevelSettings(guildId, getLevelSettings(guildId), { persist: false });
 }

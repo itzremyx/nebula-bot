@@ -1,4 +1,3 @@
-// XP vocal : durée mesurée en session, bonus partage d'écran et caméra.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');
@@ -12,7 +11,6 @@ const voice = require('../src/events/voiceLeveling');
 const GUILD = 'g-voice';
 const MINUTE = 60 * 1000;
 
-/** Faux client Discord : seule la résolution du serveur est utilisée. */
 function fakeClient() {
   return { guilds: { cache: new Collection() } };
 }
@@ -54,7 +52,6 @@ test('une arrivée en vocal ouvre une session', async () => {
   assert.strictEqual(session.channelId, 'chan-1');
   assert.strictEqual(session.streaming, false);
 
-  // Un changement de stream met à jour les bonus sans recréer la session.
   await voice.execute(
     { guild, member, channelId: 'chan-1', streaming: false, selfVideo: false },
     { guild, member, channelId: 'chan-1', streaming: true, selfVideo: false }
@@ -79,7 +76,6 @@ test('verser une session crédite l\'XP accumulé', () => {
   };
   voice.sessions.set(`${GUILD}-u-voice-b`, session);
 
-  // Trois minutes de partage d'écran : 3 × 2 × 2 = 12 XP.
   const flushed = voice.flushSession(session, 3 * MINUTE);
 
   assert.strictEqual(flushed.result.xp, 12);
@@ -87,7 +83,6 @@ test('verser une session crédite l\'XP accumulé', () => {
   assert.strictEqual(getXP('u-voice-b', GUILD).xp, 12);
   assert.strictEqual(session.lastAwarded, 3 * MINUTE, 'les tranches versées ne comptent plus');
 
-  // Deuxième versement immédiat : rien de plus à donner.
   assert.strictEqual(voice.flushSession(session, 3 * MINUTE + 1000), null);
 
   voice.sessions.clear();
@@ -130,7 +125,6 @@ test('la progression coupée interrompt le suivi vocal', async () => {
   assert.strictEqual(voice.sessions.size, 0, 'aucune session sans progression activée');
 });
 
-/** Faux serveur avec un cache d'états vocaux : `members` = { userId: channelId }. */
 function fakeGuildWithVoice(client, members) {
   const voiceStates = {
     cache: new Collection(
@@ -167,7 +161,6 @@ test('un membre seul dans le salon ne gagne rien', () => {
   assert.strictEqual(getXP('u-solo', GUILD).xp, 0);
   assert.strictEqual(session.lastAwarded, 5 * MINUTE, 'le temps passe même sans XP');
 
-  // Un second membre arrive : le temps suivant compte de nouveau.
   guild.voiceStates.cache.set('u-other', { channelId: 'chan-solo', member: { id: 'u-other', user: { bot: false } } });
   const flushed = voice.flushSession(session, 6 * MINUTE);
   assert.strictEqual(flushed.result.xp, 2, 'une minute à deux vaut 2 XP');
@@ -196,7 +189,6 @@ test('un membre en sourdine ne gagne rien', () => {
   assert.strictEqual(voice.flushSession(session, 4 * MINUTE), null);
   assert.strictEqual(getXP('u-deaf', GUILD).xp, 0);
 
-  // Fin de la sourdine : elle est répercutée par l'événement vocal.
   session.deaf = false;
   assert.strictEqual(voice.flushSession(session, 5 * MINUTE).result.xp, 2);
 
@@ -219,7 +211,6 @@ test('le passage en AFK ferme la session et verse ce qui est dû', async () => {
   );
   assert.ok(voice.sessions.has(`${GUILD}-u-afk`));
 
-  // Session mûre : on antidate le début pour dépasser le minimum.
   const session = voice.sessions.get(`${GUILD}-u-afk`);
   session.since = Date.now() - 5 * MINUTE;
   session.lastAwarded = Date.now() - 3 * MINUTE;

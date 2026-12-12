@@ -3,9 +3,6 @@ const { baseEmbed, THEME } = require('../../utils/embeds');
 const config = require('../../config');
 const auth = require('../../web/auth');
 
-/**
- * Adresse publique du site, pour le lien donné dans l'embed.
- */
 function siteUrl() {
   if (config.dashboardUrl) return String(config.dashboardUrl).replace(/\/+$/, '');
   const port = Number(config.dashboardPort) || 25718;

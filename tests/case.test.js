@@ -1,5 +1,3 @@
-// Commande /case : lecture des dossiers de modération (table mod_actions),
-// qui n'était jusqu'ici qu'écrite.
 const test = require('node:test');
 const assert = require('node:assert');
 const { PermissionFlagsBits } = require('discord.js');

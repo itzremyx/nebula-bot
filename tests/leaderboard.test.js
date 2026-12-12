@@ -1,4 +1,3 @@
-// /leaderboard : classement du serveur, position personnelle et cas vide.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');
@@ -13,10 +12,6 @@ const GUILD_ID = 'g-leaderboard';
 
 const leaderboard = require('../src/commands/general/leaderboard');
 
-/**
- * Serveur dont le cache de membres contient les pseudos attendus.
- * `members.cache` reste une Collection : `.get()` est ce que lit la commande.
- */
 function guildWithUsers(users) {
   const guild = fakeGuild({ id: GUILD_ID, name: 'Serveur Classement' });
   guild.members.cache = new Collection(users.map(user => [user.id, { id: user.id, user }]));
@@ -114,8 +109,7 @@ test('/leaderboard respecte l\'option limite', async () => {
 });
 
 test('/leaderboard nomme un membre absent du cache', async () => {
-  // Aucun membre fourni : la commande ne doit pas lever, juste afficher un
-  // libellé de repli.
+
   db.setXP('u-ghost', GUILD_ID, 700);
 
   const interaction = makeInteraction();

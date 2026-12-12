@@ -1,5 +1,3 @@
-// Migration du schéma `links` : une base créée avant l'ajout de la colonne
-// `status` doit rester cohérente après mise à jour du bot.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
@@ -9,10 +7,6 @@ const { DatabaseSync } = require('node:sqlite');
 
 const { bootstrapConfig } = require('./helpers/bootstrap');
 
-/**
- * Crée une base « legacy » (colonnes id/name/uuid/verified/linked_at, pas de
- * colonne `status`) et renvoie son chemin.
- */
 function createLegacyDatabase() {
   const file = path.join(os.tmpdir(), `nebula-legacy-${process.pid}-${Date.now()}.sqlite`);
   const legacy = new DatabaseSync(file);
@@ -37,7 +31,6 @@ function createLegacyDatabase() {
      VALUES (?, ?, ?, ?, ?, ?)`
   ).run('g-legacy', 'u-cracked', 'Herobrine', 'b50ad385-829d-3141-a216-7e7d7539ba7f', 0, '2024-01-02T00:00:00.000Z');
 
-  // Table mod_actions telle qu'elle existait avant la colonne `reason`.
   legacy.exec(`CREATE TABLE mod_actions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     guild_id TEXT NOT NULL,
@@ -58,14 +51,12 @@ function createLegacyDatabase() {
 const legacyPath = createLegacyDatabase();
 bootstrapConfig({ dbPath: legacyPath });
 
-// Requiert la base APRÈS avoir préparé le fichier : la migration s'exécute au
-// chargement du module.
 const db = require('../src/utils/database');
 
 test.after(() => {
-  try { db.close(); } catch { /* déjà fermée */ }
+  try { db.close(); } catch {   }
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
-    try { fs.rmSync(`${legacyPath}${suffix}`, { force: true }); } catch { /* handle ouvert */ }
+    try { fs.rmSync(`${legacyPath}${suffix}`, { force: true }); } catch {   }
   }
 });
 
@@ -81,7 +72,7 @@ test('une liaison vérifiée par Mojang reste vérifiée après migration', () =
 });
 
 test('une liaison antérieure non vérifiée reste active, pas en attente', () => {
-  // Le défaut 'pending' aurait rendu invisibles des liaisons déjà en service.
+
   const link = db.getLink('g-legacy', 'u-cracked');
   assert.strictEqual(link.status, 'linked');
 });

@@ -1,5 +1,3 @@
-// Détection du staff : permissions Discord et IDs de rôles configurés,
-// jamais le nom des rôles.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');

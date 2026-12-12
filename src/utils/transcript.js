@@ -3,18 +3,12 @@ const path = require('path');
 
 const TRANSCRIPT_DIR = path.join(__dirname, '..', '..', 'data', 'transcripts');
 
-/**
- * Garantit l'existence du dossier de transcripts.
- */
 function ensureDir() {
   if (!fs.existsSync(TRANSCRIPT_DIR)) {
     fs.mkdirSync(TRANSCRIPT_DIR, { recursive: true });
   }
 }
 
-/**
- * Échappe le contenu utilisateur pour l'insertion dans du HTML.
- */
 function escapeHtml(text) {
   return String(text)
     .replace(/&/g, '&amp;')
@@ -23,9 +17,6 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-/**
- * Met en forme le contenu d'un message (mentions, liens, code).
- */
 function formatContent(content) {
   let html = escapeHtml(content);
 
@@ -38,17 +29,12 @@ function formatContent(content) {
   return html;
 }
 
-/**
- * Génère un transcript HTML d'un salon et l'écrit sur disque.
- * Retourne { filePath, fileName, messageCount, html }.
- */
 async function buildTranscript(channel, ticket) {
   ensureDir();
 
   const messages = [];
   let lastId;
 
-  // Récupération par lots de 100, du plus récent au plus ancien
   while (messages.length < 1000) {
     const batch = await channel.messages.fetch({ limit: 100, before: lastId }).catch(() => null);
     if (!batch || batch.size === 0) break;
@@ -175,11 +161,6 @@ ${rows || '<p style="text-align:center;color:#64748b">Aucun message dans ce tick
   return { filePath, fileName, messageCount: messages.length, html };
 }
 
-/**
- * Supprime les transcripts plus vieux que `maxAgeDays`.
- * Sans ça, `data/transcripts/` grossit indéfiniment.
- * Retourne le nombre de fichiers supprimés.
- */
 function pruneTranscripts(maxAgeDays = 30, now = Date.now()) {
   if (!fs.existsSync(TRANSCRIPT_DIR)) return 0;
 

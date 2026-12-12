@@ -1,9 +1,3 @@
-// Robustesse du serveur HTTP et de la sauvegarde : ce qui casse quand une
-// dépendance échoue, et ce qui doit rester debout malgré ça.
-//
-// Le cas central : une exception dans une route ne doit pas remonter au
-// processus. `src/utils/process.js` arrête le bot sur `uncaughtException`,
-// donc une base verrouillée pendant une requête couperait aussi Discord.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -16,8 +10,6 @@ const { bootstrapConfig } = require('./helpers/bootstrap');
 const LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nebula-robust-logs-'));
 fs.writeFileSync(path.join(LOG_DIR, 'bot.log'), '', 'utf8');
 
-// Les sauvegardes de test ne doivent pas atterrir dans `data/backups/` du
-// dépôt : `scripts/backup.js` résout ses chemins au chargement.
 const BACKUP_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nebula-robust-backups-'));
 
 const config = bootstrapConfig({
@@ -51,7 +43,6 @@ async function withServer(run, client = null) {
   }
 }
 
-/** Lit le journal de test (fichier propre à ce process). */
 function readLog() {
   try {
     return fs.readFileSync(path.join(LOG_DIR, 'bot.log'), 'utf8');
@@ -63,9 +54,6 @@ function readLog() {
 test('une exception dans une route répond 500 sans tuer le serveur', async () => {
   database.upsertGuild(config.guildId, 'Serveur de test');
 
-  // On casse la lecture des réglages en base : `/api/levels` lève, et c'est
-  // exactement le genre de panne (base verrouillée) qui doit rester locale.
-  // La substitution porte sur la propriété du module, lue à chaque appel.
   const original = database.getGuildSetting;
   database.getGuildSetting = () => {
     throw new Error('base verrouillée (test)');
@@ -87,7 +75,6 @@ test('une exception dans une route répond 500 sans tuer le serveur', async () =
   assert.match(logged, /\[site\] GET \/api\/levels/);
   assert.match(logged, /base verrouillée \(test\)/);
 
-  // Et le serveur répond toujours après l'incident.
   await withServer(async ({ base }) => {
     const health = await fetch(`${base}/healthz`);
     assert.equal(health.status, 200);
@@ -117,8 +104,7 @@ test('/healthz distingue un client connecté d\'un simple jeton configuré', () 
   assert.equal(healthPayload(ready).bot, true);
   assert.equal(healthPayload(offline).ready, false);
   assert.equal(healthPayload(null).ready, false);
-  // Un jeton suffit à `bot` : « pas encore connecté » et « pas configuré »
-  // ne sont pas la même panne.
+
   assert.equal(healthPayload(null).bot, true);
 });
 
@@ -136,7 +122,7 @@ test('une base injoignable fait passer /healthz en 503', async () => {
       const payload = await response.json();
       assert.equal(payload.ok, false);
       assert.equal(payload.database, false);
-      // Le détail reste lisible : la sonde sait quoi regarder.
+
       assert.ok('sha' in payload);
     });
   } finally {
@@ -152,7 +138,6 @@ test('la sauvegarde vérifie la copie avant de faire tourner les anciennes', () 
   assert.ok(result.bytes > 0);
   assert.doesNotThrow(() => verify(result.target));
 
-  // Une copie tronquée doit être rejetée, pas acceptée sur sa seule taille.
   const broken = path.join(backupDir, 'nebula-1999-01-01-000000.sqlite');
   fs.writeFileSync(broken, 'SQLite format 3 garbage', 'utf8');
   try {

@@ -4,17 +4,12 @@ const { getLink, getLinkByMCName, getLinksByMCName, getXP, getXPRank } = require
 const { skinUrl, isValidUsername } = require('../../utils/minecraft');
 const config = require('../../config');
 
-// Libellé et couleur du statut d'une liaison
 const STATUS_LABEL = {
   verified: { label: 'Vérifié', color: config.successColor },
   linked: { label: 'Enregistré', color: THEME.accent },
   pending: { label: 'En attente de validation', color: config.warningColor }
 };
 
-/**
- * Construit l'embed d'une liaison.
- * `others` : autres membres réclamant le même pseudo (conflit).
- */
 function buildWhoisEmbed(guild, entry, discordUser, xp, rank, others = []) {
   const status = STATUS_LABEL[entry.status] ?? STATUS_LABEL.linked;
 
@@ -125,7 +120,6 @@ module.exports = {
       });
     }
 
-    // Autres membres réclamant le même pseudo (conflit en serveur cracké)
     const others = getLinksByMCName(interaction.guildId, entry.mcName)
       .filter(row => row.userId !== entry.userId);
 

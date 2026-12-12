@@ -1,6 +1,3 @@
-// Cooldown XP des messages : il doit survivre à un redémarrage du bot.
-// Régression : la fenêtre vivait uniquement dans une Map mémoire, donc un
-// redémarrage réarmait l'anti-spam et permettait de récolter deux fois l'XP.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -23,7 +20,7 @@ test('le cooldown est écrit en base et relu', () => {
 test('un redémarrage ne réarme pas le cooldown', () => {
   const cooldown = config.levelingCooldownMs ?? 60000;
   setMessageCooldown(USER, GUILD, 5_000);
-  leveling.levelingCooldowns.clear(); // simule un process neuf
+  leveling.levelingCooldowns.clear();
 
   assert.strictEqual(leveling.takeCooldown(USER, GUILD, 5_000 + cooldown - 1), false);
   assert.strictEqual(leveling.takeCooldown(USER, GUILD, 5_000 + cooldown + 1), true);
@@ -34,7 +31,7 @@ test('la Map mémoire reste prioritaire quand la base est en retard', () => {
   setMessageCooldown(USER, GUILD, 0);
 
   assert.strictEqual(leveling.takeCooldown(USER, GUILD, 100_000), true);
-  // La base a bien été mise à jour : le cooldown s'applique au message suivant.
+
   assert.strictEqual(getMessageCooldown(USER, GUILD), 100_000);
   assert.strictEqual(leveling.takeCooldown(USER, GUILD, 100_001), false);
 });
@@ -71,7 +68,6 @@ test('pruneCooldowns supprime les traces anciennes et garde les récentes', () =
   const day = 24 * 60 * 60 * 1000;
   const now = 100 * day;
 
-  // Une trace vieille de 30 jours, une de la veille : seule la première part.
   setMessageCooldown('u-vieux', GUILD, now - 30 * day);
   setMessageCooldown('u-recent', GUILD, now - day);
   takeCommandCooldown('u-vieux', GUILD, 'rank', 1000, now - 30 * day);
@@ -83,6 +79,5 @@ test('pruneCooldowns supprime les traces anciennes et garde les récentes', () =
   assert.strictEqual(getMessageCooldown('u-vieux', GUILD), null);
   assert.strictEqual(getMessageCooldown('u-recent', GUILD), now - day);
 
-  // Une seconde passe ne trouve plus rien : la fonction est idempotente.
   assert.deepStrictEqual(pruneCooldowns(7 * day, now), { commands: 0, messages: 0 });
 });

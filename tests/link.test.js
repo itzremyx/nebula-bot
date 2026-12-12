@@ -1,4 +1,3 @@
-// Liaison Minecraft en serveur cracké : statuts, conflits, demandes en attente.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -11,7 +10,7 @@ const GUILD = 'g-test-link';
 
 function reset() {
   for (const table of ['links', 'xp', 'guild_settings', 'guild_features', 'warns', 'tickets', 'auto_roles']) {
-    try { db.db.prepare(`DELETE FROM ${table} WHERE guild_id = ?`).run(GUILD); } catch { /* table absente */ }
+    try { db.db.prepare(`DELETE FROM ${table} WHERE guild_id = ?`).run(GUILD); } catch {   }
   }
 }
 
@@ -54,12 +53,11 @@ test('deux demandes en attente sur le même pseudo ne créent pas de faux confli
   db.linkAccount(GUILD, 'u-1', 'Steve', 'uuid-1', { verified: false, status: 'pending' });
   db.linkAccount(GUILD, 'u-2', 'Steve', 'uuid-1', { verified: false, status: 'pending' });
 
-  // Aucune des deux n'est prouvée : pas de propriétaire légitime.
   assert.strictEqual(db.getClaimedLinkByMCName(GUILD, 'Steve'), null);
-  // Mais chacune sait qu'elle a une demande en attente.
+
   assert.strictEqual(db.hasPendingLink(GUILD, 'Steve', 'u-1'), true);
   assert.strictEqual(db.hasPendingLink(GUILD, 'Steve', 'u-2'), true);
-  // Et pour un troisième membre, le pseudo n'est pas « pris » au sens strict.
+
   assert.strictEqual(db.getClaimedLinkByMCName(GUILD, 'Steve'), null);
 });
 
@@ -82,8 +80,7 @@ test('une liaison validée par le staff sort de l\'état pending', () => {
 });
 
 test('approuver une liaison ne prétend pas que Mojang l\'a vérifiée', () => {
-  // `verified` atteste de l'identité Mojang, pas de la décision du staff.
-  // Le forcer afficherait une vignette de skin cassée dans /whois.
+
   db.linkAccount(GUILD, 'u-1', 'Steve', 'uuid-1', { verified: false, status: 'pending' });
 
   db.approveLink(GUILD, 'u-1');
@@ -91,8 +88,7 @@ test('approuver une liaison ne prétend pas que Mojang l\'a vérifiée', () => {
 });
 
 test('approuver deux fois la même demande ne modifie rien la seconde fois', () => {
-  // Deux staffs peuvent cliquer en même temps : le second doit être informé
-  // que la demande est déjà traitée au lieu d'écraser le résultat.
+
   db.linkAccount(GUILD, 'u-1', 'Steve', 'uuid-1', { verified: false, status: 'pending' });
 
   assert.strictEqual(db.approveLink(GUILD, 'u-1'), true);
@@ -109,9 +105,9 @@ test('approuver un pseudo déjà validé pour un autre membre rétrograde l\'anc
   assert.deepStrictEqual(demoted, ['u-1']);
   assert.strictEqual(db.getLink(GUILD, 'u-1').status, 'linked');
   assert.strictEqual(db.getLink(GUILD, 'u-2').status, 'verified');
-  // Les deux liaisons sont conservées : rien n'est supprimé.
+
   assert.strictEqual(db.getLinksByMCName(GUILD, 'Herobrine').length, 2);
-  // Et le détenteur du pseudo est bien le nouveau.
+
   assert.strictEqual(db.getLinkByMCName(GUILD, 'Herobrine').userId, 'u-2');
 });
 
@@ -124,11 +120,10 @@ test('demoteOtherClaims ne touche pas les autres pseudos', () => {
 });
 
 test('getLinksByMCName renvoie les liaisons dans l\'ordre chronologique', () => {
-  // L'ordre détermine qui est retenu quand aucune liaison n'est validée.
+
   db.linkAccount(GUILD, 'u-late', 'Steve', 'uuid-1', { verified: false, status: 'linked' });
   db.linkAccount(GUILD, 'u-early', 'Steve', 'uuid-1', { verified: false, status: 'linked' });
 
-  // `linkAccount` réécrit `linked_at` : on force un ordre connu en base.
   db.db.prepare(`UPDATE links SET linked_at = ? WHERE guild_id = ? AND user_id = ?`)
     .run('2024-01-01T00:00:00.000Z', GUILD, 'u-early');
   db.db.prepare(`UPDATE links SET linked_at = ? WHERE guild_id = ? AND user_id = ?`)

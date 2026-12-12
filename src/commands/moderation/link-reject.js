@@ -3,9 +3,6 @@ const { baseEmbed } = require('../../utils/embeds');
 const { rejectLink, getLink } = require('../../utils/database');
 const config = require('../../config');
 
-/**
- * Prévient le membre du refus. N'échoue jamais.
- */
 async function notifyMember(client, userId, mcName, guild, reason) {
   try {
     const user = await client.users.fetch(userId);
@@ -90,7 +87,6 @@ module.exports = {
       });
     }
 
-    // Seul point d'attente entre la lecture du statut et l'écriture.
     await interaction.deferReply({ ephemeral: true });
 
     if (!rejectLink(interaction.guildId, target.id)) {

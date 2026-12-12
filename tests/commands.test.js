@@ -1,4 +1,3 @@
-// Chargement réel de tous les modules + validité des builders.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');

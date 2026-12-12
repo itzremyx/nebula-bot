@@ -2,18 +2,11 @@ const { addXP, getGuildFeature, getMessageCooldown, setMessageCooldown } = requi
 const { baseEmbed, THEME } = require('../utils/embeds');
 const config = require('../config');
 
-// Anti-spam : un seul gain d'XP par utilisateur et par serveur sur la fenêtre
-// de cooldown. La Map évite de lire la base à chaque message ; la base fait
-// foi pour que le cooldown survive à un redémarrage.
 const levelingCooldowns = new Map();
 
-// Gain par message, tiré au hasard : la moyenne (20) sert aussi d'estimation
-// sur la page « Niveaux » du site.
 const MESSAGE_XP_MIN = 15;
 const MESSAGE_XP_MAX = 25;
 
-// Purge périodique des entrées expirées : sans ça la Map grossit à l'infini
-// (une entrée par membre × serveur, jamais libérée).
 const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
 setInterval(() => {
   const cooldown = config.levelingCooldownMs ?? 60000;
@@ -23,10 +16,6 @@ setInterval(() => {
   }
 }, SWEEP_INTERVAL_MS).unref();
 
-/**
- * Enregistre le passage d'un membre et indique s'il peut gagner de l'XP.
- * Exporté pour les tests.
- */
 function takeCooldown(userId, guildId, now = Date.now()) {
   const cooldown = config.levelingCooldownMs ?? 60000;
   const key = `${userId}-${guildId}`;
@@ -42,10 +31,6 @@ function takeCooldown(userId, guildId, now = Date.now()) {
   return true;
 }
 
-/**
- * Attribue les rôles de récompense correspondant au niveau atteint.
- * Retourne la liste des rôles effectivement ajoutés.
- */
 async function grantLevelRoles(member, level) {
   const tiers = Array.isArray(config.levelRoles) ? config.levelRoles : [];
   if (!tiers.length) return [];
@@ -59,7 +44,6 @@ async function grantLevelRoles(member, level) {
     const role = member.guild.roles.cache.get(tier.roleId);
     if (!role) continue;
 
-    // Ne jamais tenter d'ajouter un rôle au-dessus de celui du bot
     if (member.guild.members.me.roles.highest.position <= role.position) continue;
 
     const ok = await member.roles.add(role).then(() => true).catch(() => false);
@@ -69,13 +53,6 @@ async function grantLevelRoles(member, level) {
   return granted;
 }
 
-/**
- * Annonce une montée de niveau et attribue les rôles associés.
- *
- * Partagé par l'XP des messages et l'XP vocal : le salon d'annonce dépend de
- * la source (le salon du message, ou le salon système pour le vocal).
- * Retourne le salon utilisé, ou null si aucune annonce n'a pu partir.
- */
 async function announceLevelUp({ guild, member, userId, result, channel }) {
   let granted = [];
   try {
@@ -112,7 +89,7 @@ async function announceLevelUp({ guild, member, userId, result, channel }) {
     });
     return target;
   } catch (err) {
-    // Salon inaccessible : l'événement continue, mais l'erreur reste tracée.
+
     console.error('[leveling] Message de montée de niveau non envoyé :', err.message);
     return null;
   }

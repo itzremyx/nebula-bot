@@ -3,9 +3,6 @@ const { baseEmbed } = require('../../utils/embeds');
 const { getPendingLinks, getLinkByMCName } = require('../../utils/database');
 const config = require('../../config');
 
-/**
- * Formate une demande en attente sur une ligne lisible.
- */
 function formatRequest(entry, index, guildId) {
   const owner = getLinkByMCName(guildId, entry.mcName);
   const conflict = owner && owner.userId !== entry.userId;
@@ -21,7 +18,7 @@ module.exports = {
   data: new SlashCommandBuilder()
     .setName('link-review')
     .setDescription('[Staff] Liste les demandes de liaison Minecraft à valider.')
-    .setDefaultMemberPermissions(0x20), // Gérer le serveur
+    .setDefaultMemberPermissions(0x20),
 
   async execute(interaction) {
     if (!interaction.memberPermissions?.has('ManageGuild')) {

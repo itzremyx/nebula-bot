@@ -1,4 +1,3 @@
-// Chaîne complète d'un clic de vote : handler → base → réédition du message.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');
@@ -9,7 +8,6 @@ bootstrapConfig();
 const { setSuggestionVote, getSuggestionVotes } = require('../src/utils/database');
 const interactionCreate = require('../src/events/interactionCreate');
 
-/** Message fake minimal, avec des composants relus comme ceux de discord.js. */
 function fakeMessage(id, rows) {
   const msg = {
     id,

@@ -102,7 +102,6 @@
         </div>
       </div>
 
-      <!-- ---------------------------------------------------- connecté -->
       <div class="card" id="signed" hidden>
         <div class="card__head">
           <h2 class="card__title" data-i18n="account.h2Session">Session</h2>
@@ -116,7 +115,6 @@
         </div>
       </div>
 
-      <!-- ------------------------------------------------- consentements -->
       <div class="card" id="consents" hidden>
         <div class="card__head">
           <h2 class="card__title" data-i18n="account.consents">Documents</h2>
@@ -137,7 +135,6 @@
         </p>
       </div>
 
-      <!-- --------------------------------------------- connexion / compte -->
       <div class="card" id="forms">
         <div class="card__head">
           <h2 class="card__title" data-i18n="account.h2Forms">Sign in or create an account</h2>
@@ -178,7 +175,6 @@
         <p class="field__hint" id="status" aria-live="polite">—</p>
       </div>
 
-      <!-- ------------------------------------- accès au tableau de bord -->
       <div class="card" id="access" hidden>
         <div class="card__head">
           <h2 class="card__title" data-i18n="access.h2">Dashboard access</h2>
@@ -235,7 +231,6 @@
 (function () {
   'use strict';
 
-  // --- Traduction ----------------------------------------------------------
   function t(key, fallback) {
     const api = window.NebulaI18n;
     if (!api || typeof api.t !== 'function') return fallback;
@@ -251,7 +246,6 @@
     );
   }
 
-  // --- Éléments ------------------------------------------------------------
   const signedEl = document.getElementById('signed');
   const consentsEl = document.getElementById('consents');
   const formsEl = document.getElementById('forms');
@@ -291,7 +285,6 @@
     if (sessionStatusEl) sessionStatusEl.textContent = text;
   }
 
-  // Messages d'erreur renvoyés par l'API, traduits côté page.
   const ERRORS = {
     credentials: 'account.errCredentials',
     code_invalid: 'account.errCode',
@@ -330,13 +323,10 @@
       : t('account.modeSignin', 'sign in');
   }
 
-  // --- Requêtes ------------------------------------------------------------
-  // Page servie par le bot : les comptes existent. Ouverte depuis le disque,
-  // il n'y a aucune session à ouvrir.
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
 
   async function request(path, options) {
-    // `same-origin` : le cookie de session suit la requête, sans jeton en page.
+
     const response = await fetch(path, {
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -347,7 +337,6 @@
     return { ok: response.ok, status: response.status, data };
   }
 
-  // --- Consentements -------------------------------------------------------
   function documentLabel(doc) {
     const known = t('account.doc.' + doc.key, '');
     return known || doc.label || doc.key;
@@ -454,7 +443,6 @@
     }
   }
 
-  // --- Session -------------------------------------------------------------
   function showSignedOut(guilds) {
     signedEl.hidden = true;
     consentsEl.hidden = true;
@@ -497,7 +485,7 @@
         setStatus('—');
       }
     } catch {
-      // Hors ligne : aucun compte à lire, seule la mention reste.
+
       signedEl.hidden = true;
       consentsEl.hidden = true;
       accessEl.hidden = true;
@@ -507,7 +495,6 @@
     }
   }
 
-  // --- Formulaires ---------------------------------------------------------
   async function submit(event) {
     event.preventDefault();
 
@@ -589,9 +576,6 @@
     }
   }
 
-  // --- Accès au tableau de bord --------------------------------------------
-  // Section visible uniquement pour les propriétaires du site : eux seuls
-  // peuvent accorder ou retirer l'accès d'un autre compte.
   function setAccessStatus(text) {
     accessStatusEl.textContent = text;
   }
@@ -640,8 +624,6 @@
       text.append(id, meta);
       item.appendChild(text);
 
-      // Un propriétaire tient son accès de src/config.local.js : le retirer
-      // ici donnerait l'illusion d'un changement qui n'en serait pas un.
       if (!entry.owner) {
         const remove = document.createElement('button');
         remove.type = 'button';

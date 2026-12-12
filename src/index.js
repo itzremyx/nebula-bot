@@ -17,10 +17,6 @@ const client = new Client({
 
 client.commands = new Collection();
 
-/**
- * Charge récursivement les commandes et les événements depuis un dossier.
- * category : 'commands' | 'events'
- */
 function loadDirectory(dir, category) {
   if (!fs.existsSync(dir)) return;
 
@@ -37,7 +33,7 @@ function loadDirectory(dir, category) {
     const mod = require(full);
 
     if (category === 'commands' && mod.data && mod.execute) {
-      // Le dossier d'origine sert de catégorie par défaut (utilisé par /help)
+
       if (!mod.category) mod.category = path.basename(dir);
       client.commands.set(mod.data.name, mod);
       logger.info(`Commande chargée : ${mod.data.name}`);
@@ -55,34 +51,24 @@ function loadDirectory(dir, category) {
 loadDirectory(path.join(__dirname, 'commands'), 'commands');
 loadDirectory(path.join(__dirname, 'events'), 'events');
 
-// Handlers de robustesse : promesses rejetées, exceptions, arrêt propre
-// (SIGINT / SIGTERM). Isolés dans un utilitaire pour être testables.
 installProcessHandlers({
   client,
   closeDatabase: require('./utils/database').close
 });
 
-// Réglages XP enregistrés (page « Niveaux » du site, /setup) : ils prennent le
-// pas sur src/config.js pour l'attribution des rôles dès le démarrage.
 try {
   require('./utils/levelSettings').loadPersistedLevelSettings(config.guildId);
 } catch (err) {
   logger.error(`Réglages XP non rechargés : ${err.message}`);
 }
 
-// Site public + API (journaux, réglages XP). Une panne du serveur HTTP ne doit
-// jamais empêcher le bot de se connecter à Discord : tout est encapsulé.
-// Il démarre avant la connexion Discord pour rester joignable sans jeton.
 try {
-  // Le client est transmis pour que le site vérifie, côté Discord, que le
-  // compte connecté est bien staff du serveur dont il modifie les réglages.
+
   require('./web/server').startDashboard(client);
 } catch (err) {
   logger.error(`Site public indisponible : ${err.message}`);
 }
 
-// Sans jeton, le site et l'API restent en ligne (le bot, lui, ne peut pas se
-// connecter) : le process ne sort pas, sinon le site tombe avec lui.
 if (!config.token) {
   logger.error('[FATAL] Le token du bot est manquant dans src/config.js — site seul, Discord indisponible.');
   return;

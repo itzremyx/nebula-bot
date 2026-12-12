@@ -13,7 +13,6 @@ module.exports = {
 
     client.user.setActivity('Minecraft', { type: ActivityType.Watching });
 
-    // Purge des vieux transcripts : sans ça `data/transcripts/` grossit sans fin.
     try {
       const removed = pruneTranscripts(config.transcriptRetentionDays ?? 30);
       if (removed) logger.info(`Nettoyage : ${removed} transcript(s) expiré(s) supprimé(s).`);
@@ -21,15 +20,11 @@ module.exports = {
       logger.warn(`Nettoyage des transcripts impossible : ${err.message}`);
     }
 
-    // Le site liste les serveurs sans interroger Discord : on les enregistre
-    // au démarrage. Les sessions échues sont purgées au passage.
     try {
       for (const guild of client.guilds.cache.values()) upsertGuild(guild.id, guild.name);
       const expired = pruneWebSessions();
       if (expired) logger.info(`Site : ${expired} session(s) expirée(s) purgée(s).`);
 
-      // Les cooldowns ne sont lus que pour comparer un horodatage récent :
-      // au-delà d'une semaine la ligne est morte et n'a plus d'effet.
       const pruned = pruneCooldowns();
       if (pruned.commands || pruned.messages) {
         logger.info(`Nettoyage : ${pruned.commands} cooldown(s) de commande et ${pruned.messages} de message purgés.`);

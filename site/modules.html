@@ -161,7 +161,6 @@
 (function () {
   'use strict';
 
-  // --- Traduction ----------------------------------------------------------
   function t(key, fallback) {
     const api = window.NebulaI18n;
     if (!api || typeof api.t !== 'function') return fallback;
@@ -177,7 +176,6 @@
     );
   }
 
-  // --- Éléments ------------------------------------------------------------
   const groupsEl = document.getElementById('groups');
   const guildEl = document.getElementById('guild');
   const userEl = document.getElementById('user');
@@ -186,7 +184,6 @@
   const saveBtn = document.getElementById('save');
   const reloadBtn = document.getElementById('reload');
 
-  // Champs rendus, avec leur lecture : la page n'envoie que ce qu'elle affiche.
   let fields = [];
   let guildId = null;
   let canWrite = false;
@@ -207,7 +204,6 @@
     saveBtn.disabled = !(apiOnline && canWrite);
   }
 
-  // --- Rendu d'un champ ----------------------------------------------------
   function defaultValue(field) {
     if (field.type === 'bool') return field.default ? 'on' : 'off';
     if (field.type === 'channel') {
@@ -287,7 +283,6 @@
     return row;
   }
 
-  // --- Rendu de la page ----------------------------------------------------
   function renderGroups(state) {
     groupsEl.replaceChildren();
     fields = [];
@@ -305,7 +300,7 @@
     for (const group of groups) {
       const card = document.createElement('div');
       card.className = 'card module-group';
-      // Le filet coloré du bloc vient de son identifiant de groupe.
+
       card.setAttribute('data-group', String(group.id));
 
       const head = document.createElement('div');
@@ -317,7 +312,7 @@
 
       const meta = document.createElement('span');
       meta.className = 'card__meta';
-      // Un seul réglage ne prend pas de « s » : `tf` ne connaît pas le pluriel.
+
       const count = group.fields.length;
       meta.textContent = count === 1
         ? tf('modules.groupMetaOne', { count }, '{count} setting')
@@ -355,9 +350,6 @@
     guildEl.disabled = false;
   }
 
-  // --- Chargement ----------------------------------------------------------
-  // Page servie par le bot : l'API répond et la session décide du droit
-  // d'écrire. Ouverte depuis le disque : rien à joindre, lecture seule.
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
 
   async function loadSession() {
@@ -377,8 +369,7 @@
     const query = guildId ? '?guild=' + encodeURIComponent(guildId) : '';
 
     try {
-      // `same-origin` envoie le cookie de session : c'est lui qui autorise
-      // l'écriture, aucun jeton n'est stocké dans la page.
+
       const response = await fetch('/api/modules' + query, {
         credentials: 'same-origin',
         headers: { Accept: 'application/json' }
@@ -424,7 +415,6 @@
     await loadModules();
   }
 
-  // --- Enregistrement ------------------------------------------------------
   async function save() {
     const patch = {};
     for (const field of fields) patch[field.key] = field.read();
@@ -479,8 +469,7 @@
   if (live) {
     load();
   } else {
-    // Ouverte depuis le disque : aucun serveur derrière, donc aucune valeur à
-    // afficher ni à écrire.
+
     apiOnline = false;
     saveBtn.disabled = true;
     modeEl.textContent = t('modules.modeUnavailable', 'API unavailable');

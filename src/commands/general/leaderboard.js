@@ -4,9 +4,6 @@ const { getTopXP, getXPRank, getXP } = require('../../utils/database');
 const { formatXP } = require('../../utils/levels');
 const config = require('../../config');
 
-/**
- * Formate une entrée du classement : rang, pseudo, niveau et XP.
- */
 function entryLine(position, user, data, isAuthor) {
   const rank = `\`${String(position).padStart(2, '0')}\``;
   const name = user ? user.username : 'Utilisateur inconnu';
@@ -43,7 +40,6 @@ module.exports = {
       });
     }
 
-    // Récupérer les membres en cache, sans bloquer sur des fetch réseau lents
     const lines = top.map((entry, index) => {
       const member = interaction.guild.members.cache.get(entry.userId);
       return entryLine(index + 1, member?.user, entry, entry.userId === interaction.user.id);

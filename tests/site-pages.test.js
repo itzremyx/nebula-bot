@@ -1,5 +1,3 @@
-// Harnais de test : exécute les scripts réels de site/*.html dans un DOM minimal.
-// Sert uniquement à vérifier que la page calcule ce qu'elle prétend calculer.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -9,12 +7,6 @@ const PAGES = ['index', 'terms', 'privacy', 'logs', 'levels', 'modules', 'accoun
 
 const { buildLogPayload, renderLogScript } = require('../src/utils/logparse');
 
-/**
- * Journal d'exemple pour la page logs. Il doit contenir les motifs que le test
- * cherche (une ligne « Commande chargée », au moins une ERROR, un identifiant
- * Discord à caviarder) : `logs/bot.log` n'étant pas versionné, un checkout
- * neuf n'a rien d'autre à se mettre sous la dent.
- */
 function fixtureLog() {
   const line = (time, level, message) => `[${time}] [${level}] ${message}`;
   return [
@@ -29,7 +21,6 @@ function fixtureLog() {
   ].join('\n') + '\n';
 }
 
-// --- DOM factice minimal ---------------------------------------------------
 function makeNode(tag = 'div') {
   const node = {
     tagName: tag.toUpperCase(),
@@ -44,8 +35,7 @@ function makeNode(tag = 'div') {
     hidden: false,
     attrs: {},
     listeners: {},
-    // Un DocumentFragment est aplati à l'insertion : ses enfants remplacent
-    // le fragment lui-même, comme dans un vrai navigateur.
+
     appendChild(child) {
       if (child.tagName === 'FRAGMENT') {
         this.children.push(...child.children);
@@ -75,13 +65,11 @@ function makeNode(tag = 'div') {
     addEventListener(type, fn) {
       (this.listeners[type] ||= []).push(fn);
     },
-    // Les formulaires de site/account.html remettent les champs à zéro après
-    // un envoi réussi.
+
     reset() {
       this.resetCount = (this.resetCount || 0) + 1;
     },
-    // Un vrai querySelector renvoie toujours le même nœud : on le mémorise,
-    // sinon les assertions liraient un nœud différent de celui écrit par la page.
+
     querySelector(sel) {
       this._q ||= {};
       return (this._q[sel] ||= makeNode('code'));
@@ -118,12 +106,6 @@ function makeDocument(ids, allSelector = []) {
   };
 }
 
-// --- Utilitaires -----------------------------------------------------------
-/**
- * Lit un fichier du site. Les fins de ligne sont ramenées à `\n` : un clone
- * Windows avec `core.autocrlf=true` produit des CRLF, et les repères de balisage
- * comparés plus bas (`'<script>\n(function () {'`) ne tomberaient plus dessus.
- */
 function readSite(file) {
   return fs.readFileSync(path.join(ROOT, 'site', file), 'utf8').replace(/\r\n/g, '\n');
 }
@@ -152,8 +134,6 @@ function check(label, condition, detail) {
   }
 }
 
-// Classes d'un élément repéré par son id, dans l'ordre où elles sont écrites.
-// Un test sur la chaîne d'attribut complète casserait au moindre réordonnancement.
 function classOfId(html, id) {
   const tag = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`));
   if (!tag) return null;
@@ -161,10 +141,6 @@ function classOfId(html, id) {
   return cls ? cls[1].trim().split(/\s+/).filter(Boolean) : [];
 }
 
-// --- 0. Page accueil -------------------------------------------------------
-// Les trois chiffres du dossier portent la lanterne : la couleur donne du
-// relief à des valeurs qui n'ont pas d'état. Elle ne remplace rien : le
-// chiffre reste la seule information, et la page fonctionne sans CSS.
 function testIndex() {
   console.log('\nindex.html');
   const html = readSite('index.html');
@@ -176,16 +152,10 @@ function testIndex() {
   check('les trois chiffres portent leur classe', stats.length === 3, String(stats.length));
   check('la classe a une règle dans la feuille', /\.stat__value--accent\s*\{/.test(css));
 
-  // Le nom du dossier reste visible sans couleur : la teinte ne remplace
-  // jamais le texte.
   check('chaque chiffre garde son libellé', (html.match(/class="stat__label"/g) || []).length === 3);
 
-  // Le filet devant les titres de section : même couleur de structure, posé
-  // par la feuille et pas par le balisage.
   check('filet devant les titres de section', /h2:not\(\[class\]\)::before\s*\{[^}]*background:\s*var\(--lantern\)/.test(css));
 
-  // Le favicon et l'étiquette du menu valent pour les sept pages : c'est un
-  // oubli par page, pas une décision de mise en page.
   for (const page of PAGES) {
     const pageHtml = readSite(`${page}.html`);
     check(`${page} : favicon référencé`,
@@ -199,21 +169,14 @@ function testIndex() {
   testColorFallbacks(css);
 }
 
-// --- 0 ter. Couleur : repli avant color-mix() -----------------------------
-// Toute teinte calculée est précédée de la même valeur écrite à la main : un
-// navigateur qui ignore color-mix() garde alors une couleur, au lieu de perdre
-// la déclaration entière et de retomber sur le fond de la page.
 function testColorFallbacks(css) {
   console.log('\ncouleur');
 
-  // Les commentaires citent la fonction : ils ne comptent pas comme des
-  // déclarations, sinon le test se piège lui-même.
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
 
   const mixes = [];
   const missing = [];
-  // Les règles d'un seul niveau suffisent : aucun color-mix() n'est imbriqué
-  // dans un @media de la feuille.
+
   for (const rule of bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const seen = new Set();
     for (const raw of rule[2].split(';')) {
@@ -238,10 +201,6 @@ function testColorFallbacks(css) {
   testTintContrast(bare);
 }
 
-// Chaque règle qui pose une teinte derrière du texte est déclarée ici avec la
-// couleur de ce texte et la surface de départ. Une teinte ajoutée dans la
-// feuille sans entrée dans cette table ferait échouer la couverture : c'est le
-// rappel de vérifier le contraste du nouveau couple.
 const TINTED_RULES = [
   { selector: '.nav', text: '--text-3', surface: '--bg' },
   { selector: '.nav__link:hover', text: '--text', surface: '--bg' },
@@ -258,12 +217,10 @@ const TINTED_RULES = [
   { selector: ".log-row[data-level='ERROR']", text: '--text-2', surface: '--surface' },
   { selector: ".log-row[data-level='WARN']:hover", text: '--text-2', surface: '--surface' },
   { selector: ".log-row[data-level='ERROR']:hover", text: '--text-2', surface: '--surface' },
-  // --accent n'existe que dans un .module-group : la teinte se résout en quatre
-  // valeurs et on retient la plus faible une fois composée.
+
   { selector: '.module-group', text: '--text-3', surface: '--surface', tint: '--accent' }
 ];
 
-// Teintes purement décoratives : filets et lueurs sans texte posé dessus.
 const DECORATIVE_RULES = ['.page-head::before'];
 
 function testTintContrast(css) {
@@ -289,16 +246,12 @@ function testTintContrast(css) {
   };
   const over = (fg, alpha, bg) => fg.map((c, i) => c * alpha + bg[i] * (1 - alpha));
 
-  // Un même sélecteur revient dans les @media (`.nav` passe en colonne sur
-  // mobile) : on garde toutes ses déclarations, sinon la dernière rencontrée
-  // masque la règle de base et la teinte disparaît de la lecture.
   const rules = new Map();
   for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const selector = rule[1].trim().replace(/\s+/g, ' ');
     rules.set(selector, `${rules.get(selector) || ''}${rule[2]}`);
   }
 
-  // Toute règle qui éclaircit un fond doit être déclarée : ni oubli, ni doublon.
   const declares = new Set([...TINTED_RULES.map((r) => r.selector), ...DECORATIVE_RULES]);
   const tinted = [...rules]
     .filter(([, body]) => /background/.test(body) && /color-mix\([^)]*transparent \d+%/.test(body))
@@ -321,8 +274,6 @@ function testTintContrast(css) {
       continue;
     }
 
-    // Une teinte peut être écrite dans le fond ou rangée dans une propriété
-    // intermédiaire que le fond rappelle (`--accent-soft`).
     const local = new Map();
     const mixesIn = (text_) => [...text_.matchAll(/color-mix\(\s*in srgb,\s*var\((--[\w-]+)\),\s*transparent (\d+)%/g)]
       .map((m) => ({ name: m[1], alpha: 1 - Number(m[2]) / 100 }));
@@ -331,8 +282,6 @@ function testTintContrast(css) {
       if (m && mixesIn(m[2]).length) local.set(m[1], mixesIn(m[2]));
     }
 
-    // Seules les déclarations de fond comptent : un filet de bordure ne porte
-    // pas de texte, il n'a pas à passer 4,5:1.
     const tints = [];
     for (const decl of body.split(';')) {
       const m = decl.match(/^\s*background(?:-image)?\s*:(.*)$/s);
@@ -347,7 +296,6 @@ function testTintContrast(css) {
       continue;
     }
 
-    // --accent est posé quatre fois : on teste la pire des quatre teintes.
     const accents = [...css.matchAll(/--accent:\s*var\((--[\w-]+)\)/g)].map((m) => palette[m[1]]).filter(Boolean);
 
     for (const tint of tints) {
@@ -367,7 +315,6 @@ function testTintContrast(css) {
   check('chaque teinte laisse son texte à 4,5:1', tooLow.length === 0, tooLow.join(' | '));
   check('assez de couples vérifiés', checked >= TINTED_RULES.length, String(checked));
 
-  // Le bouton s'éclaircit au survol : son texte sombre doit rester lisible.
   const btn = rules.get('.btn:hover') || '';
   const lift = btn.match(/color-mix\(\s*in srgb,\s*var\((--[\w-]+)\),\s*white (\d+)%/);
   check('le survol du bouton est calculé', Boolean(lift), btn.slice(0, 60));
@@ -378,10 +325,6 @@ function testTintContrast(css) {
   }
 }
 
-// --- 0 bis. Dictionnaires --------------------------------------------------
-// Les pages ne chargent jamais `lang/*.js` dans ce harnais : une virgule de
-// trop dans un dictionnaire laissait tout le site en anglais sans que rien ne
-// bronche. On exécute donc les deux fichiers pour ce qu'ils sont — du code.
 function testI18n() {
   console.log('\ni18n');
 
@@ -410,8 +353,6 @@ function testI18n() {
   check('aucune clé française en trop',
     fr.filter((k) => !en.includes(k)).join(', ') === '');
 
-  // Toute clé citée par une page doit exister : un attribut `data-i18n` orphelin
-  // afficherait la clé brute au visiteur.
   const used = new Set();
   for (const page of PAGES) {
     const html = readSite(`${page}.html`);
@@ -423,8 +364,7 @@ function testI18n() {
       }
     }
     for (const m of html.matchAll(/\bt\('([A-Za-z][\w.]*)'/g)) {
-      // Une clé terminée par un point est assemblée à l'exécution
-      // (`'account.doc.' + key`) : le préfixe seul n'existe pas.
+
       if (!m[1].endsWith('.')) used.add(m[1]);
     }
   }
@@ -435,7 +375,6 @@ function testI18n() {
   check('chaque clé utilisée existe en français', missingFr.length === 0, missingFr.slice(0, 8).join(', '));
 }
 
-// --- 1. Page niveaux -------------------------------------------------------
 async function testLevels() {
   console.log('\nlevels.html');
   const html = readSite('levels.html');
@@ -471,7 +410,6 @@ async function testLevels() {
   vm.createContext(ctx);
   vm.runInContext(code, ctx, { filename: 'levels.html' });
 
-  // Ouverte depuis le disque, la page ne peut pas écrire : bouton inerte.
   check('enregistrement désactivé hors du site', doc.getElementById('save').disabled === true);
   check(
     'API indisponible hors ligne',
@@ -483,33 +421,27 @@ async function testLevels() {
   const rows = table.children;
   check('trois paliers par défaut', rows.length === 3, `${rows.length} lignes`);
 
-  // Chaque ligne : [niveau, xp, messages, durée, rôle]
   const cellsOf = (row) =>
     row.children.map((c) => c.textContent.replace(/[\u202f\u00a0]/g, ' ').trim());
   const first = cellsOf(rows[0]);
   const second = cellsOf(rows[1]);
   const third = cellsOf(rows[2]);
 
-  // 25*(n-1)^2 : niveau 5 = 400, 10 = 2025, 20 = 9025
   check('niveau 5 → 400 XP', first[1] === '400', first[1]);
   check('niveau 10 → 2 025 XP', second[1] === '2,025', second[1]);
   check('niveau 20 → 9 025 XP', third[1] === '9,025', third[1]);
 
-  // messages = ceil(xp / 20)
   check('niveau 5 → 20 messages', first[2] === '20', first[2]);
   check('niveau 20 → 452 messages', third[2] === '452', third[2]);
 
-  // durée = messages × 60 s
   check('niveau 5 → 20 min', first[3] === '20 min', first[3]);
 
-  // Changer la fenêtre de refroidissement doit changer la durée.
   const slider = doc.getElementById('cooldown');
   slider.value = '120';
   slider.listeners.input[0]();
   const after = cellsOf(doc.getElementById('tier-table').children[0]);
   check('refroidissement 120 s → 40 min', after[3] === '40 min', after[3]);
 
-  // Le graphique doit produire une polyline de 100 points.
   const chart = doc.getElementById('chart');
   const polyline = (chart.html || '').match(/<polyline points="([^"]+)"/);
   check('courbe tracée', Boolean(polyline));
@@ -518,7 +450,6 @@ async function testLevels() {
     check('courbe = 100 points (niveaux 1-100)', count === 100, String(count));
   }
 
-  // --- Enregistrement direct, servi par le bot -----------------------------
   const calls = [];
   const payload = {
     cooldownMs: 90000,
@@ -585,8 +516,6 @@ async function testLevels() {
     liveDoc.getElementById('save-mode').textContent
   );
 
-  // L'utilisateur change la fenêtre avant d'enregistrer : le corps doit
-  // refléter l'état courant de la page, pas celui du chargement.
   const liveSlider = liveDoc.getElementById('cooldown');
   liveSlider.value = '120';
   liveSlider.listeners.input[0]();
@@ -606,13 +535,9 @@ async function testLevels() {
     liveDoc.getElementById('save-status').textContent);
 }
 
-// --- 2. Page journaux ------------------------------------------------------
 function testLogs() {
   console.log('\nlogs.html');
 
-  // `site/logs-data.js` est un export figé, gitignoré : la CI ne l'a pas. On
-  // fabrique la même chose depuis un journal d'exemple, avec le vrai analyseur
-  // et le vrai rendu, pour tester le format réellement produit par build-logs.js.
   const dataCode = renderLogScript(buildLogPayload(fixtureLog(), { source: 'logs/bot.log' }));
   const dataCtx = { window: {} };
   vm.createContext(dataCtx);
@@ -635,7 +560,6 @@ function testLogs() {
 
   const doc = makeDocument(['logs', 'count', 'search', 'generated', 'stat-total', 'stat-errors', 'stat-span', 'copy']);
 
-  // Les boutons de niveau sont récupérés via querySelectorAll.
   const levelButtons = ['ALL', 'INFO', 'WARN', 'ERROR'].map((level) => {
     const btn = makeNode('button');
     btn.dataset.level = level;
@@ -666,24 +590,19 @@ function testLogs() {
 
   const list = doc.getElementById('logs');
   check('une ligne par entrée', list.children.length === payload.entries.length, String(list.children.length));
-  // Le harnais ne charge pas les dictionnaires : la page retombe sur ses
-  // libellés anglais par défaut.
+
   check('compteur initial = tout', doc.getElementById('count').textContent === `${payload.totalLines} / ${payload.totalLines} lines`, doc.getElementById('count').textContent);
   check('stat erreurs = counts.ERROR', doc.getElementById('stat-errors').textContent === String(payload.counts.ERROR || 0), doc.getElementById('stat-errors').textContent);
 
-  // Le total et l'étendue portent la lanterne dans le balisage : la couleur ne
-  // dépend pas du script, la page reste correcte sans lui.
   for (const id of ['stat-total', 'stat-span']) {
     check(`${id} en lanterne`, (classOfId(html, id) || []).includes('stat__value--accent'),
       String(classOfId(html, id)));
   }
 
-  // La couleur du compte suit le niveau : rouge s'il y a des erreurs, vert sinon.
   check('couleur du compte d’erreurs',
     doc.getElementById('stat-errors').className.includes(payload.counts.ERROR > 0 ? 'stat__value--err' : 'stat__value--ok'),
     doc.getElementById('stat-errors').className);
 
-  // Filtre par niveau : seules les lignes ERROR restent visibles.
   const errorBtn = levelButtons.find((b) => b.dataset.level === 'ERROR');
   errorBtn.listeners.click[0]();
   const visible = list.children.filter((row) => !row.hidden).length;
@@ -693,7 +612,6 @@ function testLogs() {
     list.children.filter((r) => !r.hidden).every((r) => r.dataset.level === 'ERROR')
   );
 
-  // Recherche texte : "Commande chargée" doit exister dans l'export réel.
   levelButtons.find((b) => b.dataset.level === 'ALL').listeners.click[0]();
   const search = doc.getElementById('search');
   search.value = 'commande chargée';
@@ -705,7 +623,6 @@ function testLogs() {
   return testLogsLive(payload);
 }
 
-// Servie par le bot : la purge n'apparaît que si le serveur l'autorise.
 async function testLogsLive(payload) {
   const html = readSite('logs.html');
   const code = extractInlineScript(html);
@@ -766,7 +683,6 @@ async function testLogsLive(payload) {
     doc.getElementById('clear-status').textContent);
 }
 
-// --- 3. Page modules -------------------------------------------------------
 async function testModules() {
   console.log('\nmodules.html');
   const html = readSite('modules.html');
@@ -857,8 +773,6 @@ async function testModules() {
   const groups = doc.getElementById('groups').children;
   check('un bloc par groupe', groups.length === 2, String(groups.length));
 
-  // Chaque bloc porte son identifiant de groupe : c'est lui qui déclenche le
-  // filet coloré défini dans style.css. Sans l'attribut, tout redevient gris.
   check('le groupe déclare son identifiant', groups[0].getAttribute('data-group') === 'progression',
     String(groups[0].getAttribute('data-group')));
   check('le second groupe aussi', groups[1].getAttribute('data-group') === 'accueil',
@@ -866,8 +780,6 @@ async function testModules() {
   check('le bloc reçoit sa classe d’accent', /module-group/.test(groups[0].className),
     String(groups[0].className));
 
-  // Une teinte par groupe dans la feuille, et pas seulement pour ceux qui sont
-  // rendus ici : les quatre modules du bot ont la leur.
   const css = readSite('style.css');
   for (const id of ['progression', 'vocal', 'suggestions', 'accueil']) {
     check(`accent css pour ${id}`, new RegExp(`\\.module-group\\[data-group='${id}'\\]`).test(css));
@@ -876,7 +788,6 @@ async function testModules() {
   const first = groups[0].children;
   check('le groupe porte ses champs', first.length === 3, String(first.length));
 
-  // Chaque champ : [texte, contrôle]. Le contrôle du nombre est un input.
   const numberInput = first[1].children[1].children[0];
   check('valeur du nombre rendue', numberInput.value === '15', numberInput.value);
   check('unités affichées', first[1].children[1].children[1].textContent === 'XP');
@@ -891,7 +802,6 @@ async function testModules() {
   check('mode = session staff', doc.getElementById('mode').textContent === 'staff session',
     doc.getElementById('mode').textContent);
 
-  // L'utilisateur change une valeur : le corps doit refléter l'état courant.
   numberInput.value = '22';
   checkbox.checked = false;
   channelInput.value = '123456789012345678';
@@ -911,7 +821,6 @@ async function testModules() {
     doc.getElementById('status').textContent);
 }
 
-// --- 4. Page compte --------------------------------------------------------
 async function testAccount() {
   console.log('\naccount.html');
   const html = readSite('account.html');
@@ -975,7 +884,6 @@ async function testAccount() {
   check('accès masqués sans compte', doc.getElementById('access').hidden === true);
   check('serveurs listés', doc.getElementById('guild').children.length === 1);
 
-  // Passage en création de compte : le champ code apparaît.
   doc.getElementById('tab-signup').listeners.click[0]();
   check('mode création de compte', doc.getElementById('submit').textContent === 'Create the account',
     doc.getElementById('submit').textContent);
@@ -998,7 +906,6 @@ async function testAccount() {
   await testAccountOwner(html, code);
 }
 
-// Un propriétaire du site voit la section d'accès et peut en retirer un.
 async function testAccountOwner(html, code) {
   const session = {
     authenticated: true,
@@ -1066,7 +973,6 @@ async function testAccountOwner(html, code) {
   const items = doc.getElementById('access-list').children;
   check('une ligne par accès', items.length === 2, String(items.length));
 
-  // Le propriétaire n'a pas de bouton de retrait, l'autre accès en a un.
   const ownerRow = items[0].children;
   const otherRow = items[1].children;
   check('propriétaire sans bouton de retrait', ownerRow.length === 1, String(ownerRow.length));
@@ -1085,7 +991,6 @@ async function testAccountOwner(html, code) {
   check('retrait : cible', payload.userId === '222222222222222222', payload.userId);
   check('retrait : niveau nul', payload.level === null, String(payload.level));
 
-  // Saisie d'un identifiant : la validation écarte ce qui n'est pas un flocon.
   doc.getElementById('access-id').value = 'pas-un-identifiant';
   await doc.getElementById('access-grant').listeners.click[0]({ preventDefault() {} });
   const badPost = calls.filter((c) => c.url.startsWith('/api/access') && c.options.method === 'POST');

@@ -1,5 +1,3 @@
-// Auto-rôles à l'arrivée : le bug d'origine était qu'ils n'étaient donnés
-// que par le panneau /setup, jamais dans guildMemberAdd.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');

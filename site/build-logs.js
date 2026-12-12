@@ -1,8 +1,3 @@
-// Génère site/logs-data.js depuis logs/bot.log.
-// Sert d'export figé quand le site est ouvert en local, sans le bot : le
-// serveur HTTP du bot (/logs-data.js) fournit les mêmes données en direct.
-// Usage : node site/build-logs.js [--limit 500]
-
 const fs = require('fs');
 const path = require('path');
 const { readLogPayload, renderLogScript } = require('../src/utils/logparse');

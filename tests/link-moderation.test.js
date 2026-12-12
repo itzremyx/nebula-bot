@@ -1,5 +1,3 @@
-// /link-approve et /link-reject : résultat de l'écriture vérifié, réponse
-// unique (defer + editReply), et journalisation de la décision staff.
 const test = require('node:test');
 const assert = require('node:assert');
 const { PermissionFlagsBits } = require('discord.js');
@@ -19,7 +17,7 @@ function reset() {
     try {
       db.db.prepare(`DELETE FROM ${table} WHERE guild_id = ?`).run(GUILD_ID);
     } catch {
-      // Table absente du schéma : rien à nettoyer.
+
     }
   }
 }
@@ -27,10 +25,6 @@ function reset() {
 test.beforeEach(reset);
 test.after(reset);
 
-/**
- * Construit une interaction staff avec un client minimal (les MP et le salon
- * de logs ne doivent jamais faire échouer la commande).
- */
 function staffInteraction(command, options) {
   const guild = fakeGuild({ id: GUILD_ID });
   const interaction = fakeInteraction({
@@ -39,7 +33,7 @@ function staffInteraction(command, options) {
     guild,
     channel: fakeChannel(),
     options,
-    // Les commandes passent des BigInt (PermissionFlagsBits), pas des chaînes.
+
     permissions: [PermissionFlagsBits.ManageGuild]
   });
 
@@ -84,8 +78,7 @@ test('/link-approve signale une demande déjà traitée entre-temps', async () =
   db.linkAccount(GUILD_ID, member.id, 'Notch', 'uuid-1', { verified: false, status: 'pending' });
 
   const interaction = staffInteraction('link-approve', { membre: member });
-  // `deferReply` est le seul point d'attente entre la lecture du statut et
-  // l'écriture : c'est là qu'un autre staff peut trancher.
+
   interaction.deferReply = async () => {
     interaction.deferred = true;
     db.approveLink(GUILD_ID, member.id);

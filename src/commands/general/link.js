@@ -4,9 +4,6 @@ const { resolveProfile, isValidUsername, skinUrl, isCracked } = require('../../u
 const { linkAccount, getLink, getClaimedLinkByMCName } = require('../../utils/database');
 const config = require('../../config');
 
-/**
- * Notifie le salon de review si configuré. N'échoue jamais.
- */
 async function notifyStaff(interaction, profile) {
   if (!config.linkReviewChannelId) return;
 
@@ -53,7 +50,6 @@ module.exports = {
   async execute(interaction) {
     const targetUser = interaction.options.getUser('membre');
 
-    // Lier un autre membre est une action staff
     if (targetUser && !interaction.memberPermissions?.has('ManageGuild')) {
       return interaction.reply({
         embeds: [baseEmbed({
@@ -105,7 +101,6 @@ module.exports = {
 
     await interaction.deferReply({ ephemeral: true });
 
-    // En mode premium, on valide auprès de Mojang. En cracké, c'est local.
     let profile = null;
     try {
       profile = await resolveProfile(pseudo);
@@ -137,11 +132,6 @@ module.exports = {
       });
     }
 
-    // Un autre membre réclame-t-il déjà ce pseudo ?
-    // En serveur cracké, le bot ne peut pas prouver qui le possède réellement.
-    // `claimed` ignore les demandes `pending` : une simple demande en attente
-    // ne prouve rien et peut appartenir au membre lui-même, ce qui produisait
-    // un message « déjà réclamé par vous ».
     const claimed = getClaimedLinkByMCName(interaction.guildId, profile.name);
     const conflicted = Boolean(claimed) && claimed.userId !== user.id;
 
@@ -174,7 +164,6 @@ module.exports = {
       });
     }
 
-    // Le staff lie directement : liaison validée d'office
     const staffOverride = Boolean(targetUser);
     const trusted = profile.verified || staffOverride;
 

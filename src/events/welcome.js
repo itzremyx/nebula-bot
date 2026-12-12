@@ -5,8 +5,7 @@ const { applyAutoRoles } = require('../utils/roles');
 module.exports = {
   name: 'guildMemberAdd',
   async execute(member) {
-    // Les auto-rôles sont indépendants du message de bienvenue : un serveur
-    // peut vouloir donner un rôle à l'arrivée sans salon d'accueil.
+
     try {
       const granted = await applyAutoRoles(member);
       if (granted.length) {

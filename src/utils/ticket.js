@@ -10,9 +10,6 @@ const { baseEmbed, THEME } = require('./embeds');
 const { createTicket, getOpenTickets, closeTicket } = require('./database');
 const config = require('../config');
 
-/**
- * Catégories de tickets disponibles.
- */
 const CATEGORIES = [
   {
     id: 'stuff',
@@ -40,9 +37,6 @@ const CATEGORIES = [
   }
 ];
 
-/**
- * Crée le panel de tickets avec les boutons de catégories.
- */
 async function createPanel(channel) {
   const embed = baseEmbed({
     color: THEME.accent,
@@ -84,17 +78,13 @@ async function createPanel(channel) {
   await channel.send({ embeds: [embed], components: [row] });
 }
 
-/**
- * Crée un salon de ticket privé pour un utilisateur.
- */
 async function createTicketChannel(guild, user, category, interaction) {
   const categoryObj = CATEGORIES.find(c => c.id === category);
   if (!categoryObj) return null;
 
-  // Un seul ticket ouvert par membre à la fois
   const open = getOpenTickets(guild.id, user.id);
   if (open.length) {
-    // Nettoyer les tickets dont le salon a été supprimé manuellement
+
     let live = null;
     for (const entry of open) {
       if (guild.channels.cache.has(entry.channelId)) {
@@ -123,7 +113,6 @@ async function createTicketChannel(guild, user, category, interaction) {
     }
   }
 
-  // Chercher ou créer une catégorie "Tickets"
   let ticketCategory = guild.channels.cache.find(
     c => c.type === ChannelType.GuildCategory && c.name === 'Tickets'
   );
@@ -167,10 +156,8 @@ async function createTicketChannel(guild, user, category, interaction) {
     ]
   });
 
-  // Enregistrer en base
   createTicket(ticketChannel.id, guild.id, user.id, categoryObj.label);
 
-  // Embed d'ouverture dans le ticket
   const embed = baseEmbed({
     color: THEME.accent,
     author: { name: 'Support', iconURL: guild.iconURL({ dynamic: true }) },
@@ -204,7 +191,6 @@ async function createTicketChannel(guild, user, category, interaction) {
     embeds: [embed]
   });
 
-  // Confirmer à l'utilisateur via interaction
   if (interaction) {
     await interaction.reply({
       embeds: [baseEmbed({

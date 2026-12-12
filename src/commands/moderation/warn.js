@@ -46,7 +46,6 @@ module.exports = {
       channelId: interaction.channelId
     });
 
-    // Notification par message privé (si possible)
     try {
       await target.send({
         embeds: [baseEmbed({
@@ -56,7 +55,7 @@ module.exports = {
         })]
       });
     } catch (err) {
-      // MP fermé ou bot bloqué : on ignore
+
     }
 
     const warns = getWarns(interaction.guildId, target.id);

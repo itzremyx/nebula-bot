@@ -3,9 +3,6 @@ const { baseEmbed } = require('../../utils/embeds');
 const { approveLink, getLink, demoteOtherClaims } = require('../../utils/database');
 const config = require('../../config');
 
-/**
- * Prévient le membre que sa demande a été validée. N'échoue jamais.
- */
 async function notifyMember(client, userId, mcName, guild) {
   try {
     const user = await client.users.fetch(userId);
@@ -82,8 +79,6 @@ module.exports = {
       });
     }
 
-    // Seul point d'attente entre la lecture du statut et l'écriture : un autre
-    // staff peut trancher entre-temps, d'où la vérification du résultat.
     await interaction.deferReply({ ephemeral: true });
 
     if (!approveLink(interaction.guildId, target.id)) {
@@ -97,8 +92,6 @@ module.exports = {
       });
     }
 
-    // Le pseudo peut déjà être validé pour quelqu'un d'autre : on rétrograde
-    // l'ancien détenteur plutôt que de laisser deux propriétaires.
     const demoted = demoteOtherClaims(interaction.guildId, link.mcName, target.id);
 
     await notifyMember(interaction.client, target.id, link.mcName, interaction.guild);

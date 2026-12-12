@@ -168,7 +168,6 @@
 (function () {
   'use strict';
 
-  // --- Traduction ----------------------------------------------------------
   function t(key, fallback) {
     const api = window.NebulaI18n;
     if (!api || typeof api.t !== 'function') return fallback;
@@ -197,8 +196,6 @@
   let query = '';
   let rows = [];
 
-  // Servie par le bot : /api/logs répond et la page se rafraîchit seule.
-  // Ouverte depuis le disque : repli sur l'export figé de logs-data.js.
   const live = typeof fetch === 'function' && !!window.location && /^https?:$/.test(window.location.protocol);
 
   if (!window.NEBULA_LOGS && !live) {
@@ -227,7 +224,6 @@
     return hours + ' h ' + pad(minutes % 60);
   }
 
-  // Une seule passe de DOM par rendu : quelques centaines de lignes suffisent.
   function render(data) {
     rows = [];
     const frag = document.createDocumentFragment();
@@ -256,11 +252,8 @@
 
     list.replaceChildren(frag);
 
-    // Statistiques calculées sur le journal complet, pas sur le filtre.
     document.getElementById('stat-total').textContent = String(data.totalLines);
 
-    // Le compte d'erreurs prend la couleur du niveau : rouge dès qu'il en
-    // existe une, vert à zéro. Le chiffre reste la seule information.
     const errors = (data.counts && data.counts.ERROR) || 0;
     const errorsEl = document.getElementById('stat-errors');
     errorsEl.textContent = String(errors);
@@ -273,8 +266,6 @@
       ? tf('logs.liveStamp', { time: stamp }, 'Read at {time}')
       : tf('logs.exportStamp', { time: stamp }, 'Export of {time}');
 
-    // Le serveur dit si la session peut vider le journal (propriétaire ou
-    // jeton). L'export figé n'a pas ce champ : bouton caché depuis le disque.
     if (clearBtn) {
       clearBtn.hidden = data.canClear !== true;
       clearBtn.disabled = false;
@@ -361,8 +352,7 @@
           credentials: 'same-origin'
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
-        // Le rechargement réaffiche le journal (et vide le statut) : le message
-        // de confirmation se pose donc après.
+
         await loadLive(false);
         if (clearStatus) clearStatus.textContent = t('logs.clearDone', 'Logs cleared');
       } catch {
@@ -374,8 +364,7 @@
 
   if (live) {
     loadLive(true);
-    // 20 s : assez frais pour suivre un bot qui tourne, assez rare pour ne
-    // pas marteler le disque en continu.
+
     setInterval(() => loadLive(true), 20000);
   } else {
     render(window.NEBULA_LOGS);

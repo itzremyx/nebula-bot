@@ -1,4 +1,3 @@
-// Progression XP : courbe, plafond, barre de progression.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -33,7 +32,7 @@ test('la progression reste entre 0 et 100', () => {
     assert.ok(progress >= 0 && progress <= 100, `xp=${xp} → ${progress}`);
   }
   assert.strictEqual(progressFor(0, 1), 0);
-  // Courbe 25*(n-1)^2 : le niveau 2 s'ouvre à 25 XP, donc 12 XP = 48 %.
+
   assert.strictEqual(progressFor(12, 1), 48);
   assert.strictEqual(progressFor(0, MAX_LEVEL), 100);
 });
@@ -48,7 +47,7 @@ test('formatXP sépare les milliers', () => {
   assert.strictEqual(formatXP(1000), '1 000');
   assert.strictEqual(formatXP(12500), '12 500');
   assert.strictEqual(formatXP(1234567), '1 234 567');
-  // Le séparateur est une espace simple : pas d'insécable dans les embeds.
+
   assert.strictEqual(formatXP(1000), '1' + ' ' + '000');
 });
 

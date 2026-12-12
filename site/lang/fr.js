@@ -1,15 +1,9 @@
-/**
- * Chaînes françaises.
- *
- * Même jeu de clés que `en.js`, à une ligne près : une clé manquante ici
- * retombe silencieusement sur l'anglais, ce que les tests refusent.
- */
 (function () {
   'use strict';
 
   window.NEBULA_MESSAGES = window.NEBULA_MESSAGES || {};
   window.NEBULA_MESSAGES.fr = {
-    /* --- habillage ------------------------------------------------------- */
+
     'nav.label': 'Navigation principale',
     'lang.label': 'Langue',
     'nav.groupBot': 'Le bot',
@@ -26,7 +20,6 @@
     'nav.updated': 'Dernière mise à jour : 3 décembre 2026',
     'brand.meta': 'Modération · Minecraft',
 
-    /* --- accueil --------------------------------------------------------- */
     'index.title': 'Nebula — dossier de vérification',
     'index.desc': "Conditions d'utilisation, politique de confidentialité, journaux et réglages de niveaux du bot Discord Nebula.",
     'index.eyebrow': 'Dossier de vérification Discord',
@@ -76,7 +69,6 @@
       '« Niveaux » et « Modules » ne joignent que le serveur du bot : chaque calcul et ' +
       'chaque aperçu se fait dans ton navigateur.',
 
-    /* --- conditions ------------------------------------------------------ */
     'terms.title': "Conditions d'utilisation — Nebula",
     'terms.desc': "Conditions d'utilisation du bot Discord Nebula : usage, sanctions, responsabilité et résiliation.",
     'terms.eyebrow': 'Document juridique',
@@ -172,7 +164,6 @@
       '<a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>. Droit applicable : ' +
       'français, RGPD.',
 
-    /* --- confidentialité ------------------------------------------------- */
     'privacy.title': 'Politique de confidentialité — Nebula',
     'privacy.desc': 'Ce que le bot Discord Nebula enregistre réellement, pendant combien de temps, connexions sortantes et droits RGPD.',
     'privacy.eyebrow': 'Document juridique · RGPD',
@@ -364,7 +355,6 @@
       'Cette politique peut être mise à jour pour suivre une évolution du bot ou de la ' +
       'réglementation. La date de dernière mise à jour figure en haut de page.',
 
-    /* --- niveaux --------------------------------------------------------- */
     'levels.title': 'Réglage des niveaux — Nebula',
     'levels.desc': 'Courbe XP et paliers de rôles de Nebula, enregistrés directement dans la base du bot.',
     'levels.eyebrow': 'Configuration',
@@ -452,7 +442,6 @@
       '<code>src/events/leveling.js</code>. Si la courbe change dans le code, elle change aussi ' +
       'sur cette page : c’est un calcul, pas une illustration.',
 
-    /* --- journaux -------------------------------------------------------- */
     'logs.title': 'Journaux d’exécution — Nebula',
     'logs.desc': 'Dernières lignes produites par le bot Nebula, filtrables par niveau.',
     'logs.eyebrow': 'Diagnostic',
@@ -500,7 +489,6 @@
       '<span id="generated">—</span> — Source : <code>logs/bot.log</code>. Le fichier n’est pas ' +
       'versionné ; il reste sur la machine qui héberge le bot.',
 
-    /* --- modules --------------------------------------------------------- */
     'modules.title': 'Modules — Nebula',
     'modules.desc': 'Réglages Nebula par serveur : progression, vocal, suggestions et accueil.',
     'modules.eyebrow': 'Configuration',
@@ -557,7 +545,6 @@
     'modules.modeReadOnly': 'lecture seule',
     'modules.modeUnavailable': 'API indisponible',
 
-    /* --- compte ---------------------------------------------------------- */
     'account.title': 'Compte — Nebula',
     'account.desc': "Connecte-toi pour enregistrer ton acceptation des conditions et de la politique de confidentialité, serveur par serveur.",
     'account.eyebrow': 'Compte',

@@ -1,7 +1,3 @@
-// Démarrage : le gestionnaire `ready` doit réellement pouvoir enregistrer les
-// serveurs et purger les sessions. Il appelait `upsertGuild` et
-// `pruneWebSessions` sans les importer : l'erreur était avalée par le `try`,
-// le site perdait la liste des serveurs et le journal ne gardait qu'un WARN.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection, REST } = require('discord.js');
@@ -13,15 +9,12 @@ const ready = require('../src/events/ready');
 const { getGuilds } = require('../src/utils/database');
 const logger = require('../src/utils/logger');
 
-// `ready` réenregistre les slash commands sur Discord : on coupe l'appel réseau
-// pour que le test reste hermétique et hors ligne.
 const originalPut = REST.prototype.put;
 REST.prototype.put = async () => ({});
 test.after(() => {
   REST.prototype.put = originalPut;
 });
 
-/** Faux client Discord : juste ce que `ready` parcourt au démarrage. */
 function fakeClient() {
   const cache = new Collection();
   cache.set('g-ready', { id: 'g-ready', name: 'Serveur des tests' });
@@ -58,7 +51,6 @@ test('ready enregistre les serveurs sans erreur silencieuse', async () => {
 test('ready purge les sessions web échues', async () => {
   const { createWebSession, pruneWebSessions } = require('../src/utils/database');
 
-  // Une session déjà expirée : elle doit disparaître au démarrage.
   createWebSession('hash-expiree', 'u-1', new Date(Date.now() - 1000).toISOString());
 
   const warnings = [];

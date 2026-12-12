@@ -1,24 +1,7 @@
-/**
- * Handlers de robustesse du process.
- *
- * Sans eux, une promesse rejetée (API Discord en erreur, DM fermés, salon
- * supprimé…) termine le process sans laisser de trace exploitable.
- *
- * Isolé d'`index.js` pour être testable sans connexion Discord.
- */
 const logger = require('./logger');
 
 const SIGNALS = ['SIGINT', 'SIGTERM'];
 
-/**
- * Installe les handlers et retourne une fonction de désinstallation
- * (utile pour les tests).
- *
- * @param {object} options
- * @param {{ destroy: Function }} [options.client] Client Discord à fermer.
- * @param {Function} [options.closeDatabase] Fermeture de la base.
- * @param {Function} [options.exit] Remplacement de process.exit (tests).
- */
 function installProcessHandlers({ client, closeDatabase, exit = code => process.exit(code) } = {}) {
   let shuttingDown = false;
 
@@ -51,8 +34,7 @@ function installProcessHandlers({ client, closeDatabase, exit = code => process.
 
   const onException = (err) => {
     logger.error(`Exception non gérée : ${err?.stack ?? err?.message ?? err}`);
-    // Le process est dans un état douteux : on s'arrête proprement pour
-    // laisser le gestionnaire de process (pm2, systemd…) relancer.
+
     shutdown('uncaughtException', 1);
   };
 

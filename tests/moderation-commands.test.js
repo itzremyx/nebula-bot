@@ -1,7 +1,3 @@
-// Commandes de modération : ce sont les seules qui peuvent faire des dégâts
-// irréversibles (bannir, expulser, effacer des messages), et elles n'avaient
-// aucun test. On vérifie ici le contrôle de permission, le refus de modérer un
-// administrateur, la trace en base et le compte rendu dans les journaux.
 const test = require('node:test');
 const assert = require('node:assert');
 const { Collection } = require('discord.js');
@@ -27,7 +23,6 @@ const removerole = require('../src/commands/moderation/removerole');
 const MODERATOR = fakeUser('m-1');
 const TARGET = fakeUser('t-1');
 
-/** Client Discord minimal : `sendLog()` passe par `client.channels.fetch`. */
 function fakeClient() {
   const sent = [];
   return {
@@ -45,10 +40,6 @@ function fakeClient() {
   };
 }
 
-/**
- * Serveur avec des membres réels dans le cache : c'est ce que lisent `kick`,
- * `timeout` et les commandes de rôle pour vérifier qui est visé.
- */
 let guildCounter = 0;
 
 function guildWith(members = [], { id = `g-mod-${++guildCounter}` } = {}) {
@@ -62,7 +53,6 @@ function guildWith(members = [], { id = `g-mod-${++guildCounter}` } = {}) {
   return guild;
 }
 
-/** Membre visé : `administrator` décide s'il est protégé. */
 function fakeMember(user, { administrator = false, roles = [], failOn = null } = {}) {
   const member = {
     id: user.id,
@@ -103,12 +93,10 @@ function interactionFor(command, guild, { permissions = ['Administrator'], optio
   return interaction;
 }
 
-/** Titre du premier embed renvoyé, qui porte l'icône ✅ / ⚠️ / ❌. */
 function firstTitle(interaction) {
   return interaction.replies[0]?.embeds?.[0]?.data?.title;
 }
 
-/** Valeur d'un champ de l'embed, dans la réponse la plus récente. */
 function fieldValue(interaction, name) {
   const last = interaction.replies[interaction.replies.length - 1];
   const fields = last?.embeds?.[0]?.data?.fields ?? [];
@@ -159,7 +147,6 @@ test('/ban bannit, journalise et enregistre l\'action', async () => {
   assert.equal(actions[0].actionType, 'BAN');
   assert.equal(actions[0].moderatorId, MODERATOR.id);
 
-  // Le journal de modération est parti dans le salon configuré.
   assert.equal(interaction.client.sent.length, 1);
 });
 
@@ -294,14 +281,13 @@ test('/warn enregistre l\'avertissement et annonce le total', async () => {
   assert.equal(warns[0].moderatorId, MODERATOR.id);
   assert.equal(fieldValue(interaction, 'Total d\'avertissements'), '1');
 
-  // Une seconde fois, le total suit.
   await warn.execute(interaction);
   assert.equal(database.getWarns(guild.id, TARGET.id).length, 2);
   assert.equal(fieldValue(interaction, 'Total d\'avertissements'), '2');
 });
 
 test('/warn survit à un membre qui refuse les messages privés', async () => {
-  // `target.send` lève quand le MP est fermé : le warn doit quand même passer.
+
   const member = fakeMember(TARGET);
   const guild = guildWith([member]);
   const target = Object.assign(fakeUser('t-dm'), {
@@ -488,7 +474,7 @@ test('chaque commande de modération déclare sa permission par défaut', () => 
 
   for (const [name, permission] of Object.entries(expected)) {
     const command = { ban, kick, timeout, warn, purge, addrole, removerole }[name];
-    // `setDefaultMemberPermissions` stocke un BigInt : on relit la valeur brute.
+
     const declared = command.data.toJSON().default_member_permissions;
     assert.equal(BigInt(declared), require('discord.js').PermissionFlagsBits[permission], name);
   }

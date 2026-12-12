@@ -1,16 +1,9 @@
-/**
- * English strings — the site's default language.
- *
- * The HTML is authored in English, so this file mainly exists for two
- * reasons: keys used by page scripts (status messages, dynamic rows), and a
- * complete fallback when a French key is missing.
- */
 (function () {
   'use strict';
 
   window.NEBULA_MESSAGES = window.NEBULA_MESSAGES || {};
   window.NEBULA_MESSAGES.en = {
-    /* --- chrome ---------------------------------------------------------- */
+
     'nav.label': 'Main navigation',
     'lang.label': 'Language',
     'nav.groupBot': 'The bot',
@@ -27,7 +20,6 @@
     'nav.updated': 'Last updated: 3 December 2026',
     'brand.meta': 'Moderation · Minecraft',
 
-    /* --- overview -------------------------------------------------------- */
     'index.title': 'Nebula — verification dossier',
     'index.desc': 'Terms of service, privacy policy, logs and level configuration for the Nebula Discord bot.',
     'index.eyebrow': 'Discord verification dossier',
@@ -75,7 +67,6 @@
       'Nebula is a non-commercial community project. “Logs”, “Levels” and “Modules” only reach this ' +
       'bot’s own server: every calculation and preview runs in your browser.',
 
-    /* --- terms ----------------------------------------------------------- */
     'terms.title': 'Terms of service — Nebula',
     'terms.desc': 'Terms of service for the Nebula Discord bot: usage, sanctions, liability and termination.',
     'terms.eyebrow': 'Legal document',
@@ -156,7 +147,6 @@
       'Last updated: 3 December 2026. Data controller: <code>h.a.t.i.n.g</code> — contact: ' +
       '<a href="mailto:swanndurand@ik.me">swanndurand@ik.me</a>. Governing law: French, GDPR.',
 
-    /* --- privacy --------------------------------------------------------- */
     'privacy.title': 'Privacy policy — Nebula',
     'privacy.desc': 'What the Nebula Discord bot actually stores, for how long, outgoing connections and GDPR rights.',
     'privacy.eyebrow': 'Legal document · GDPR',
@@ -333,7 +323,6 @@
       'This policy may be updated to follow a change in the bot or in the regulations. The last ' +
       'update date appears at the top of the page.',
 
-    /* --- levels ---------------------------------------------------------- */
     'levels.title': 'Level configuration — Nebula',
     'levels.desc': 'Nebula XP curve and role tiers, saved straight into the bot database.',
     'levels.eyebrow': 'Configuration',
@@ -419,7 +408,6 @@
       '<code>src/events/leveling.js</code>. If the curve changes in the code, it changes on this ' +
       'page too: it is a computation, not an illustration.',
 
-    /* --- logs ------------------------------------------------------------ */
     'logs.title': 'Runtime logs — Nebula',
     'logs.desc': 'Latest lines produced by the Nebula bot, filterable by level.',
     'logs.eyebrow': 'Diagnostics',
@@ -467,7 +455,6 @@
       '<span id="generated">—</span> — Source: <code>logs/bot.log</code>. The file is not versioned; ' +
       'it stays on the machine hosting the bot.',
 
-    /* --- modules --------------------------------------------------------- */
     'modules.title': 'Modules — Nebula',
     'modules.desc': 'Per-server Nebula settings: progression, voice, suggestions and welcome.',
     'modules.eyebrow': 'Configuration',
@@ -524,7 +511,6 @@
     'modules.modeReadOnly': 'read only',
     'modules.modeUnavailable': 'API unavailable',
 
-    /* --- account --------------------------------------------------------- */
     'account.title': 'Account — Nebula',
     'account.desc': 'Sign in to record your acceptance of the terms and privacy policy, server by server.',
     'account.eyebrow': 'Account',

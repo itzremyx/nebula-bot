@@ -1,5 +1,3 @@
-// Exécution réelle de /link : plus de faux conflit ni d'auto-mention quand
-// la seule liaison existante est une demande en attente du même membre.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -60,8 +58,6 @@ test('l\'UUID est celui du serveur cracké (hors-ligne)', async () => {
 test('re-demander le même pseudo est bloqué proprement, sans auto-mention', async () => {
   const user = fakeUser('u-self');
 
-  // Cas qui posait problème : une seule demande `pending` sur ce pseudo,
-  // appartenant au membre lui-même.
   db.linkAccount(GUILD_ID, 'u-self', 'Notch', MINECRAFT_UUID, { verified: false, status: 'pending' });
 
   const interaction = await runLink(user, 'Notch');
@@ -72,7 +68,6 @@ test('re-demander le même pseudo est bloqué proprement, sans auto-mention', as
   assert.match(text, /déjà relié/i, text);
   assert.match(text, /en attente de validation par le staff/i, text);
 
-  // Aucune seconde demande créée
   assert.strictEqual(db.getPendingLinks(GUILD_ID).length, 1, `demandes : ${db.getPendingLinks(GUILD_ID).length}`);
 });
 

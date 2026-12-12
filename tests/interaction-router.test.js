@@ -1,6 +1,3 @@
-// Routeur d'interactions : c'est lui qui décide quelle commande tourne et ce
-// qui se passe quand une commande lève. Une erreur non attrapée ici remonterait
-// au processus, que `src/utils/process.js` arrête sur `uncaughtException`.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -17,7 +14,6 @@ const database = require('../src/utils/database');
 const router = require('../src/events/interactionCreate');
 const { fakeInteraction, fakeGuild, fakeUser, fakeChannel } = require('./helpers/fakes');
 
-/** Interaction de commande slash branchée sur un registre de commandes donné. */
 function slashInteraction(commandName, command, extra = {}) {
   const guild = fakeGuild({ id: extra.guildId ?? 'g-router' });
   const interaction = fakeInteraction({
@@ -101,8 +97,7 @@ test('après un deferReply, l\'erreur part en followUp', async () => {
 });
 
 test('un vote de suggestion est traité avant la branche staff', async () => {
-  // Sans ça, `suggest_` exigerait ManageMessages et un simple membre ne
-  // pourrait pas voter. Un votant sans permission doit donc être accepté.
+
   const guild = fakeGuild({ id: 'g-vote' });
   const messageId = '123456789012345678';
   let edited = null;
@@ -163,9 +158,7 @@ test('un vote sur un identifiant non numérique est ignoré sans bruit', async (
 });
 
 test('un bouton qui lève obtient une réponse d\'erreur, pas un crash', async () => {
-  // `createTicketChannel` appelle `guild.channels.create`, que le faux serveur
-  // n'implémente pas : la branche bouton lève donc pour de vrai. Sans le filet
-  // du routeur, cette erreur remonterait au processus et arrêterait le bot.
+
   const guild = fakeGuild({ id: 'g-bouton' });
   const interaction = fakeInteraction({
     command: null,
@@ -206,8 +199,7 @@ test('un menu déroulant qui lève est rattrapé de la même façon', async () =
   interaction.isButton = () => false;
   interaction.customId = 'setup_main';
   interaction.values = ['ticket'];
-  // `createPanel(interaction.channel)` publie dans le salon courant ; ici
-  // l'envoi échoue, comme si le salon venait d'être supprimé.
+
   interaction.channel.send = async () => {
     throw new Error('salon introuvable (test)');
   };
@@ -243,8 +235,7 @@ test('un menu de configuration refuse un membre non administrateur', async () =>
 });
 
 test('le menu d\'aide est accessible sans permission', async () => {
-  // Le handler d'aide est branché AVANT le garde Administrator : s'il passait
-  // derrière, `/help` serait utilisable mais son menu refusé.
+
   const guild = fakeGuild({ id: 'g-help' });
   const interaction = fakeInteraction({
     command: null,
@@ -253,8 +244,7 @@ test('le menu d\'aide est accessible sans permission', async () => {
     channel: fakeChannel(),
     permissions: []
   });
-  // Une commande réelle : sans elle la catégorie n'existe pas et le menu
-  // répondrait « catégorie introuvable », ce qui ne prouverait rien.
+
   const rank = { data: { name: 'rank', description: 'Progression' } };
   interaction.client = { commands: new Map([['rank', rank]]), channels: { fetch: async () => null } };
   interaction.isChatInputCommand = () => false;
@@ -268,6 +258,6 @@ test('le menu d\'aide est accessible sans permission', async () => {
   await router.execute(interaction);
 
   assert.equal(interaction.replies.length, 1);
-  // Une réponse d'aide, pas un refus de droit.
+
   assert.equal(interaction.replies[0].embeds?.[0]?.data?.title?.includes('❌'), false);
 });

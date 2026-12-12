@@ -1,6 +1,3 @@
-// Comptes du site : inscription par code de liaison, connexion, cookie de
-// session, expiration et déconnexion. Le serveur HTTP réel est monté à chaque
-// cas, cookies compris.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -48,14 +45,12 @@ function post(base, route, body, cookie) {
   return fetch(`${base}${route}`, { method: 'POST', headers, body: JSON.stringify(body) });
 }
 
-/** Cookie de session posé par une réponse, prêt à être renvoyé. */
 function cookieOf(response) {
   const raw = response.headers.get('set-cookie');
   assert.ok(raw, 'la réponse doit poser un cookie');
   return raw.split(';')[0];
 }
 
-/** Inscrit l'utilisateur de test et renvoie son cookie de session. */
 async function registered(base, password = 'mot-de-passe-solide') {
   const { code } = auth.issueLinkCode(USER);
   const response = await post(base, '/api/register', {
@@ -75,8 +70,7 @@ function wipe() {
 }
 
 test.beforeEach(() => {
-  // Les compteurs d'échecs sont en mémoire et indexés par IP : sans remise à
-  // zéro, tous les cas partageraient le même budget (127.0.0.1).
+
   resetLoginAttempts();
   wipe();
   db.upsertGuild(GUILD, 'Serveur Auth');
@@ -85,7 +79,7 @@ test.beforeEach(() => {
 test.after(() => wipe());
 
 test('les routes de compte exigent un secret de signature', () => {
-  // `accountsAvailable` lit `sessionSecret` puis `dashboardToken`.
+
   assert.strictEqual(auth.accountsAvailable(), true);
 });
 
@@ -139,13 +133,11 @@ test('/api/register ouvre une session et consomme le code', async () => {
     assert.match(cookie, /nebula_session=/);
     assert.match(cookie, /HttpOnly/);
     assert.match(cookie, /SameSite=Lax/);
-    // 180 jours : la session doit survivre à un redémarrage du navigateur.
+
     assert.match(cookie, /Max-Age=15552000/);
 
-    // Le code ne sert qu'une fois.
     assert.strictEqual(db.getLinkCode(code), null);
 
-    // Le mot de passe n'est jamais stocké en clair.
     const stored = db.getWebUser('explorateur');
     assert.ok(!stored.passwordHash.includes('mot-de-passe-solide'));
     assert.strictEqual(stored.userId, USER);
@@ -180,7 +172,6 @@ test('un cookie forgé est rejeté sans toucher à la base', async () => {
   await withServer(async base => {
     await registered(base);
 
-    // Signature remplacée : la vérification HMAC doit échouer avant SQL.
     const forged = 'nebula_session=jeton-invente.signature-inventee';
     const payload = await (await fetch(`${base}/api/session`, { headers: { Cookie: forged } })).json();
     assert.strictEqual(payload.authenticated, false);
@@ -219,7 +210,6 @@ test('/api/login accepte le bon mot de passe et refuse le mauvais', async () => 
     assert.strictEqual(wrong.status, 401);
     assert.strictEqual((await wrong.json()).error, 'credentials');
 
-    // Compte inconnu : même réponse, le site ne sert pas à énumérer.
     const unknown = await post(base, '/api/login', { username: 'inconnu', password: 'pas-le-bon' });
     assert.strictEqual(unknown.status, 401);
     assert.strictEqual((await unknown.json()).error, 'credentials');
@@ -245,11 +235,10 @@ test('/api/login bloque au-delà de la limite d\'échecs', async () => {
     const blocked = await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
     assert.strictEqual(blocked.status, 429);
     assert.strictEqual((await blocked.json()).error, 'too_many_attempts');
-    // Le site doit pouvoir dire combien de temps patienter.
+
     assert.ok(Number(blocked.headers.get('retry-after')) > 0);
     assert.strictEqual(blocked.headers.get('cache-control'), 'no-store');
 
-    // Le blocage ne dépend pas du mot de passe : même le bon est refusé.
     const good = await post(base, '/api/login', { username: 'EXPLORATEUR', password: 'mot-de-passe-solide' });
     assert.strictEqual(good.status, 429);
   });
@@ -259,7 +248,6 @@ test('une connexion réussie remet le compteur à zéro', async () => {
   await withServer(async base => {
     await registered(base);
 
-    // Un échec de moins que la limite, puis une réussite.
     for (let i = 0; i < LOGIN_MAX_FAILURES - 1; i++) {
       await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
     }
@@ -268,7 +256,6 @@ test('une connexion réussie remet le compteur à zéro', async () => {
       password: 'mot-de-passe-solide'
     })).status, 200);
 
-    // Le budget est reconstitué : de nouveaux échecs repartent de zéro.
     for (let i = 0; i < LOGIN_MAX_FAILURES; i++) {
       const attempt = await post(base, '/api/login', { username: 'explorateur', password: 'pas-le-bon' });
       assert.strictEqual(attempt.status, 401, `échec ${i + 1} après reconnexion`);
@@ -280,8 +267,6 @@ test('le budget par IP est plus large que celui par pseudo', async () => {
   await withServer(async base => {
     await registered(base);
 
-    // Un foyer derrière un NAT partage une IP : quelques fautes de frappe sur
-    // des pseudos différents ne doivent pas verrouiller tout le monde.
     for (let i = 0; i < LOGIN_MAX_FAILURES; i++) {
       await post(base, '/api/login', { username: `inconnu-${i}`, password: 'pas-le-bon' });
     }
@@ -290,7 +275,6 @@ test('le budget par IP est plus large que celui par pseudo', async () => {
       password: 'mot-de-passe-solide'
     })).status, 200);
 
-    // Mais l'IP finit tout de même par être coupée si l'attaquant insiste.
     resetLoginAttempts();
     for (let i = 0; i < LOGIN_MAX_IP_FAILURES; i++) {
       await post(base, '/api/login', { username: `série-${i}`, password: 'pas-le-bon' });
@@ -300,7 +284,6 @@ test('le budget par IP est plus large que celui par pseudo', async () => {
       password: 'mot-de-passe-solide'
     })).status, 429);
 
-    // Compteurs purgés (fenêtre écoulée) : les tentatives redeviennent possibles.
     resetLoginAttempts();
     assert.strictEqual((await post(base, '/api/login', {
       username: 'explorateur',
@@ -317,11 +300,9 @@ test('/api/logout efface le cookie et la session', async () => {
     assert.strictEqual(response.status, 200);
     assert.match(response.headers.get('set-cookie'), /Max-Age=0/);
 
-    // Le jeton n'est plus en base : le rejouer ne reconnecte pas.
     const payload = await (await fetch(`${base}/api/session`, { headers: { Cookie: cookie } })).json();
     assert.strictEqual(payload.authenticated, false);
 
-    // Même compte, session rouverte par la connexion.
     assert.strictEqual((await post(base, '/api/login', {
       username: 'explorateur',
       password: 'mot-de-passe-solide'
@@ -335,7 +316,6 @@ test('une session expirée est supprimée et non reconnue', async () => {
     const token = decodeURIComponent(cookie.split('=')[1]);
     const hash = auth.hashToken(token.split('.')[0]);
 
-    // Date d'expiration ramenée dans le passé.
     db.db.prepare(`UPDATE web_sessions SET expires_at = ? WHERE token_hash = ?`)
       .run(new Date(Date.now() - 1000).toISOString(), hash);
 
@@ -356,8 +336,7 @@ test('pruneWebSessions supprime les sessions échues', async () => {
 });
 
 test('routes de compte sans secret : 503 plutôt qu\'une session invérifiable', async () => {
-  // La configuration est partagée par le module : on la neutralise le temps
-  // d'un cas, puis on la restaure.
+
   const { sessionSecret, dashboardToken } = config;
   config.sessionSecret = '';
   config.dashboardToken = '';
@@ -390,8 +369,7 @@ test('/api/register est limité par adresse IP', async () => {
   const { REGISTER_MAX_PER_IP } = require('../src/web/server');
 
   await withServer(async base => {
-    // Code inventé : la tentative échoue, mais elle compte quand même — c'est
-    // le seul moyen de faire travailler le serveur sans y être invité.
+
     for (let i = 0; i < REGISTER_MAX_PER_IP; i++) {
       const response = await post(base, '/api/register', {
         username: `inconnu-${i}`,
@@ -409,13 +387,11 @@ test('/api/register est limité par adresse IP', async () => {
     assert.strictEqual(blocked.status, 429);
     assert.ok(Number(blocked.headers.get('retry-after')) > 0);
 
-    // Le compte n'a pas été créé : le blocage intervient avant la vérification.
     assert.strictEqual((await post(base, '/api/login', {
       username: 'explorateur',
       password: 'mot-de-passe-solide'
     })).status, 401);
 
-    // Budget remis à zéro (fenêtre écoulée) : l'inscription repasse.
     resetLoginAttempts();
     assert.strictEqual((await post(base, '/api/register', {
       username: 'explorateur',
@@ -429,8 +405,6 @@ test('/api/register n\'entame pas le budget des connexions', async () => {
   await withServer(async base => {
     await registered(base);
 
-    // Quelques inscriptions ratées ne doivent pas empêcher de se connecter :
-    // les deux budgets sont séparés.
     for (let i = 0; i < 3; i++) {
       await post(base, '/api/register', {
         username: `inconnu-${i}`,
@@ -449,7 +423,7 @@ test('/api/register n\'entame pas le budget des connexions', async () => {
 test('le cookie de session est `Secure` quand la requête arrive en HTTPS', async () => {
   await withServer(async base => {
     const { code } = auth.issueLinkCode(USER);
-    // Le proxy annonce le protocole : le cookie ne doit jamais repartir en clair.
+
     const response = await fetch(`${base}/api/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Forwarded-Proto': 'https' },
@@ -459,8 +433,6 @@ test('le cookie de session est `Secure` quand la requête arrive en HTTPS', asyn
     assert.strictEqual(response.status, 200);
     assert.match(response.headers.get('set-cookie'), /; Secure/);
 
-    // Sans l'en-tête, le serveur de test est en clair : pas de `Secure`, sinon
-    // le navigateur local jetterait le cookie.
     const plain = await post(base, '/api/login', {
       username: 'explorateur',
       password: 'mot-de-passe-solide'
@@ -469,16 +441,8 @@ test('le cookie de session est `Secure` quand la requête arrive en HTTPS', asyn
   });
 });
 
-// --- Adresse client derrière un proxy ---------------------------------------
-// Le bot écoute en HTTP derrière Cloudflare puis le proxy de l'hébergeur :
-// `socket.remoteAddress` y est celle du proxy, la même pour tout le monde.
-// Sans lecture des en-têtes d'acheminement, un seul budget d'inscription
-// couvrirait tout le site et huit essais ratés bloqueraient toute la planète.
-
 test('clientIp ignore les en-têtes quand trustProxy est faux', () => {
-  // En écoute directe, un en-tête est du texte fourni par le client : le
-  // croire reviendrait à le laisser choisir une clé de budget neuve à chaque
-  // essai, donc à supprimer la limite.
+
   config.trustProxy = false;
   const req = {
     socket: { remoteAddress: '10.0.0.1' },
@@ -501,8 +465,7 @@ test('clientIp préfère CF-Connecting-IP derrière un proxy', () => {
 });
 
 test('clientIp retient le dernier saut de X-Forwarded-For', () => {
-  // Chaque proxy ajoute l'adresse qu'il a vue : la dernière est la plus
-  // proche du serveur. Prendre la première laisserait le client décider.
+
   config.trustProxy = true;
   try {
     const req = {
@@ -538,7 +501,6 @@ test('derrière un proxy, une IP bloquée n\'entame pas le budget des autres', a
         body: JSON.stringify(body)
       });
 
-      // L'attaquant épuise son propre budget.
       for (let i = 0; i < REGISTER_MAX_PER_IP; i++) {
         const response = await postFrom('198.51.100.66', {
           username: `inconnu-${i}`,
@@ -554,7 +516,6 @@ test('derrière un proxy, une IP bloquée n\'entame pas le budget des autres', a
         code: auth.issueLinkCode(USER).code
       })).status, 429);
 
-      // Un autre visiteur, vu derrière le même proxy, garde son budget intact.
       assert.strictEqual((await postFrom('203.0.113.5', {
         username: 'explorateur',
         password: 'mot-de-passe-solide',

@@ -1,6 +1,3 @@
-// Événement de montée de niveau : le message d'annonce doit réellement partir.
-// Régression : le titre utilisait une variable `level` inexistante, l'erreur
-// était avalée par un `catch {}` vide et aucune annonce n'était envoyée.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -12,12 +9,11 @@ const { xpForLevel } = require('../src/utils/levels');
 const leveling = require('../src/events/leveling');
 
 const GUILD = 'g-leveling';
-// Un utilisateur par test : la base est partagée par tout le fichier.
+
 const USER_A = 'u-leveling-a';
 const USER_B = 'u-leveling-b';
 const USER_C = 'u-leveling-c';
 
-/** Faux message Discord suffisant pour déclencher une montée de niveau. */
 function fakeMessage(userId, onSend) {
   return {
     author: { id: userId, bot: false, toString: () => `<@${userId}>` },
@@ -35,7 +31,7 @@ function fakeMessage(userId, onSend) {
 
 test('une montée de niveau envoie bien le message d\'annonce', async () => {
   setGuildFeature(GUILD, 'xp_enabled', 'true');
-  addXP(USER_A, GUILD, xpForLevel(2) - 1); // à 1 XP du palier du niveau 2
+  addXP(USER_A, GUILD, xpForLevel(2) - 1);
   leveling.levelingCooldowns.clear();
 
   const envoye = [];
@@ -61,14 +57,13 @@ test('sans montée de niveau, aucun message n\'est envoyé', async () => {
 
 test('un salon inaccessible n\'interrompt pas l\'événement', async () => {
   setGuildFeature(GUILD, 'xp_enabled', 'true');
-  addXP(USER_B, GUILD, xpForLevel(3) - 1); // franchit le palier du niveau 3
+  addXP(USER_B, GUILD, xpForLevel(3) - 1);
   leveling.levelingCooldowns.clear();
 
   const erreurs = process.listeners('uncaughtException');
   const messages = [];
   const capture = (msg) => messages.push(String(msg));
 
-  // `console.error` est appelé, l'événement ne doit pas lever.
   const originalError = console.error;
   console.error = capture;
   try {

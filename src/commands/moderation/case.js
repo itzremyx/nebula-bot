@@ -3,7 +3,6 @@ const { baseEmbed } = require('../../utils/embeds');
 const { getModAction, getModActionsFor } = require('../../utils/database');
 const config = require('../../config');
 
-// Libellé lisible de chaque type d'action enregistré par les commandes.
 const ACTION_LABELS = {
   WARN: 'Avertissement',
   BAN: 'Bannissement',
@@ -20,7 +19,6 @@ const ACTION_LABELS = {
   XP_RESET: 'XP remis à zéro'
 };
 
-// Ces deux actions visent un salon : `<@id>` y afficherait une mention cassée.
 const CHANNEL_ACTIONS = new Set(['PURGE', 'SLOWMODE']);
 
 const HISTORY_LIMIT = 5;

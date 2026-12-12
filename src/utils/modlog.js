@@ -2,10 +2,6 @@ const { modLogEmbed } = require('./embeds');
 const { getGuildSetting } = require('./database');
 const config = require('../config');
 
-/**
- * Envoie un embed d'action de modération dans le salon configuré en base,
- * avec repli sur `modLogsChannelId` de src/config.js.
- */
 async function sendLog(client, data) {
   const guildId = data.guildId;
   if (!guildId) return;

@@ -1,5 +1,3 @@
-// Votes des membres sur les suggestions : enregistrement, bascule, retrait,
-// et rendu des boutons.
 const test = require('node:test');
 const assert = require('node:assert');
 

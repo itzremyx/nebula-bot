@@ -14,9 +14,6 @@ function noPermission(interaction) {
   });
 }
 
-/**
- * Construit l'embed de fermeture.
- */
 function closeEmbed(ticket, interaction, messageCount) {
   const fields = [
     { name: `Membre`, value: `<@${ticket.userId}>`, inline: true },
@@ -79,10 +76,8 @@ module.exports = {
 
     await interaction.deferReply();
 
-    // Marquer fermé tout de suite pour éviter un double appel
     closeTicket(channel.id);
 
-    // Générer le transcript avant la suppression du salon
     let transcript = null;
     try {
       transcript = await buildTranscript(channel, {
@@ -109,7 +104,6 @@ module.exports = {
       channel: channel.id
     });
 
-    // Envoyer le transcript au membre dans ses MP (si possible)
     if (transcript) {
       try {
         const user = await interaction.client.users.fetch(ticket.userId);
@@ -127,11 +121,10 @@ module.exports = {
           files: [transcript.filePath]
         });
       } catch {
-        // MP fermés : on ignore
+
       }
     }
 
-    // Publier le transcript dans le salon de logs de modération
     const logsChannelId = getGuildSetting(interaction.guildId, 'mod_logs_channel_id') || config.modLogsChannelId;
     if (transcript && logsChannelId) {
       try {

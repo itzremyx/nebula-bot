@@ -1,6 +1,3 @@
-// Serveur HTTP du bot : pages statiques, journaux et réglages XP.
-// Chaque cas monte le serveur sur un port éphémère et passe par fetch, pour
-// vérifier le comportement réel plutôt que le handler isolé.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -10,7 +7,6 @@ const path = require('node:path');
 
 const { bootstrapConfig } = require('./helpers/bootstrap');
 
-// Journal de test propre à ce process : on ne veut ni lire ni polluer logs/bot.log.
 const LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nebula-logs-'));
 fs.writeFileSync(
   path.join(LOG_DIR, 'bot.log'),
@@ -41,7 +37,6 @@ const { getLevelSettings } = require('../src/utils/levelSettings');
 
 const GUILD = config.guildId;
 
-/** Démarre le serveur sur un port libre et renvoie sa base d'URL. */
 async function startServer(client = null) {
   const server = http.createServer(createHandler(client));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -69,8 +64,6 @@ test('pages du site servies depuis site/', async () => {
     assert.match(home.headers.get('content-type'), /text\/html/);
     assert.match(await home.text(), /<html/i);
 
-    // Alias sans extension, comme les liens du menu. Le repli est en anglais,
-    // `i18n.js` ne s'exécute pas dans un simple fetch.
     const terms = await fetch(`${base}/terms`);
     assert.equal(terms.status, 200);
     assert.match(await terms.text(), /Terms of service/i);
@@ -86,9 +79,6 @@ test('les feuilles de style et les scripts sont versionnés dans les pages', asy
     const home = await fetch(`${base}/`);
     const html = await home.text();
 
-    // Le proxy devant le bot impose son propre cache aux fichiers statiques :
-    // la page doit demander une URL qui change avec le fichier, sinon une page
-    // fraîche arrive avec une ancienne feuille ou d'anciennes traductions.
     for (const name of ['fonts.css', 'style.css', 'i18n.js', 'lang/en.js', 'lang/fr.js']) {
       const pattern = new RegExp(`(?:href|src)="${name.replace('.', '\\.')}\\?v=([a-f0-9]{8})"`);
       const match = html.match(pattern);
@@ -98,7 +88,6 @@ test('les feuilles de style et les scripts sont versionnés dans les pages', asy
       assert.equal(asset.status, 200, name);
     }
 
-    // La version vient du fichier, pas de la page : deux pages la partagent.
     const levels = await (await fetch(`${base}/levels`)).text();
     assert.equal(
       html.match(/style\.css\?v=([a-f0-9]{8})/)[1],
@@ -109,7 +98,7 @@ test('les feuilles de style et les scripts sont versionnés dans les pages', asy
 
 test('fichiers hors périmètre refusés', async () => {
   await withServer(async ({ base }) => {
-    // `..` est neutralisé par path.resolve : ni config ni base ne doivent sortir.
+
     for (const target of [
       '/src/config.js',
       '/../src/config.js',
@@ -134,7 +123,6 @@ test('GET /api/logs renvoie le journal parsé', async () => {
     assert.equal(payload.counts.INFO, 1);
     assert.equal(payload.counts.ERROR, 1);
 
-    // La trace de pile reste rattachée à l'entrée ERROR.
     const error = payload.entries.find(entry => entry.level === 'ERROR');
     assert.match(error.message, /ban\.js:12:3/);
   });
@@ -171,13 +159,11 @@ test('GET /api/levels expose les réglages effectifs', async () => {
 
 test('GET /api/levels : lecture seule sans jeton ni session', async () => {
   await withServer(async ({ base }) => {
-    // Le jeton configuré n'est pas dans la page : une visite anonyme ne peut
-    // pas écrire, et la page doit le savoir pour désactiver son bouton.
+
     const anonymous = await (await fetch(`${base}/api/levels`)).json();
     assert.equal(anonymous.canWrite, false);
     assert.equal(anonymous.user, null);
 
-    // Un script qui présente le jeton, lui, peut écrire.
     const scripted = await (await fetch(`${base}/api/levels`, {
       headers: { Authorization: 'Bearer jeton-de-test' }
     })).json();
@@ -213,11 +199,11 @@ test('POST /api/levels avec un mauvais jeton est refusé', async () => {
 test('POST /api/levels rejette les valeurs invalides', async () => {
   await withServer(async ({ base }) => {
     const sent = [
-      { cooldownMs: 1, roles: [] }, // sous le plancher
-      { cooldownMs: 60000, roles: [{ level: 1, roleId: '111111111111111111' }] }, // niveau 1
-      { cooldownMs: 60000, roles: [{ level: 5, roleId: 'pas-un-id' }] }, // rôle invalide
-      { cooldownMs: 60000, roles: [{ level: 5, roleId: '123456789012345678' }, { level: 9, roleId: '123456789012345678' }] }, // doublon
-      { cooldownMs: 60000 } // roles absent
+      { cooldownMs: 1, roles: [] },
+      { cooldownMs: 60000, roles: [{ level: 1, roleId: '111111111111111111' }] },
+      { cooldownMs: 60000, roles: [{ level: 5, roleId: 'pas-un-id' }] },
+      { cooldownMs: 60000, roles: [{ level: 5, roleId: '123456789012345678' }, { level: 9, roleId: '123456789012345678' }] },
+      { cooldownMs: 60000 }
     ];
 
     for (const body of sent) {
@@ -253,26 +239,19 @@ test('POST /api/levels enregistre et persiste', async () => {
 
     assert.equal(response.status, 200);
     const saved = await response.json();
-    // Trié par niveau, comme le fait le bot à l'attribution.
+
     assert.deepEqual(saved.roles.map(tier => tier.level), [5, 20]);
 
-    // Écrit en base : un nouveau démarrage relit la même chose.
     const stored = getLevelSettings(GUILD);
     assert.equal(stored.cooldownMs, 120000);
     assert.equal(stored.roles.length, 2);
 
-    // Et `config` suit, puisque leveling.js lit ce fichier directement.
     assert.equal(config.levelingCooldownMs, 120000);
 
     database.setGuildSetting(GUILD, 'leveling_cooldown_ms', '60000');
   });
 });
 
-/**
- * Faux client Discord : un serveur connu, avec un seul membre dont on choisit
- * les permissions. C'est exactement ce que `server.js` interroge pour décider
- * si un compte connecté peut écrire.
- */
 function fakeDiscord({ guildId = GUILD, member = null, ownerId = '999' } = {}) {
   return {
     guilds: {
@@ -299,7 +278,6 @@ function fakeDiscord({ guildId = GUILD, member = null, ownerId = '999' } = {}) {
   };
 }
 
-/** Membre avec les permissions demandées (`has` prend des chaînes ici). */
 function memberWith(needed, id = '424242424242424242') {
   return {
     id,
@@ -308,13 +286,12 @@ function memberWith(needed, id = '424242424242424242') {
   };
 }
 
-/** Compte de test + cookie de session, sans passer par Discord. */
 async function cookieFor(username, userId) {
   const { hash, salt } = await auth.hashPassword('mot-de-passe-de-test');
   database.createWebUser({ userId, username, passwordHash: hash, passwordSalt: salt });
   const result = await auth.login({ username, password: 'mot-de-passe-de-test' });
   assert.equal(result.ok, true);
-  // `sessionCookie` renvoie « nom=valeur; attributs » : on ne garde que la paire.
+
   return result.cookie.split(';')[0];
 }
 
@@ -342,8 +319,7 @@ test('POST /api/levels : session staff autorisée sans jeton', async () => {
 });
 
 test('POST /api/levels : session sans permission reste en lecture seule', async () => {
-  // Membre du serveur, mais sans permission de gestion : un joueur qui crée
-  // un compte pour consulter la courbe ne doit pas pouvoir écrire.
+
   const client = fakeDiscord({ member: memberWith([]) });
 
   await withServer(async ({ base }) => {
@@ -381,12 +357,7 @@ test('POST /api/levels : session d’un non-membre refusée', async () => {
 });
 
 test('une panne Discord lors du contrôle de staff laisse une trace', async () => {
-  // « Pas membre » (10007) est normal et reste silencieux ; une panne d'API,
-  // elle, doit être visible : sinon un refus d'accès ne se distingue pas d'un
-  // simple manque de droits.
-  // `fakeDiscord` fabrique un serveur neuf à chaque `get` : on remplace carrément
-  // la recherche de serveur pour que l'appel de `members.fetch` soit bien celui
-  // qu'utilise `memberIsStaff`.
+
   const client = {
     guilds: {
       cache: {
@@ -412,7 +383,6 @@ test('une panne Discord lors du contrôle de staff laisse une trace', async () =
       body: JSON.stringify({ cooldownMs: 180000, roles: [] })
     });
 
-    // Le refus reste un refus : l'incident ne doit pas ouvrir les droits.
     assert.equal(response.status, 401);
 
     const logged = fs.readFileSync(path.join(LOG_DIR, 'bot.log'), 'utf8');
@@ -440,9 +410,7 @@ test('POST /api/levels : le propriétaire du serveur passe', async () => {
 
 test('les pages et les fichiers statiques portent les en-têtes de sécurité', async () => {
   await withServer(async ({ base }) => {
-    // Le proxy public renvoie ces fichiers tels quels : sans `nosniff`, un
-    // navigateur peut interpréter un fichier comme un autre type, et sans
-    // `Referrer-Policy` l'URL d'une page de compte part chez les sites tiers.
+
     for (const target of ['/', '/levels', '/style.css', '/favicon.svg']) {
       const response = await fetch(base + target);
       assert.equal(response.status, 200, target);
@@ -466,12 +434,9 @@ test('chaque page reçoit une CSP qui autorise son script inline', async () => {
       assert.match(policy, /frame-ancestors 'none'/, page);
       assert.match(policy, /object-src 'none'/, page);
       assert.match(policy, /base-uri 'none'/, page);
-      // Aucune origine distante : le site ne charge que ses propres fichiers.
+
       assert.ok(!/https?:\/\//.test(policy), `${page} autorise une origine distante`);
 
-      // Le hash annoncé doit correspondre au script réellement servi, sinon le
-      // navigateur bloquerait le script de la page. Certaines pages (index,
-      // terms, privacy) n'en ont aucun.
       const html = await response.text();
       const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
         .filter(match => match[1].trim());
@@ -497,8 +462,7 @@ test('une CSP sans script inline n\'ajoute pas de hash', () => {
 
 test('un POST venu d\'une origine tierce est refusé', async () => {
   await withServer(async ({ base }) => {
-    // Le navigateur joint l'origine à toute requête inter-site : si elle ne
-    // correspond pas au site servi, le cookie de session ne doit pas servir.
+
     const hostile = await fetch(`${base}/api/levels`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: 'https://exemple.test' },
@@ -507,7 +471,6 @@ test('un POST venu d\'une origine tierce est refusé', async () => {
     assert.equal(hostile.status, 403);
     assert.equal((await hostile.json()).error, 'origin');
 
-    // Même origine : la requête passe le contrôle et aboutit avec le jeton.
     const same = await fetch(`${base}/api/levels`, {
       method: 'POST',
       headers: {
@@ -524,8 +487,7 @@ test('un POST venu d\'une origine tierce est refusé', async () => {
 
 test('un accès direct en clair est renvoyé vers l\'URL publique HTTPS', async () => {
   const previous = config.dashboardUrl;
-  // `dashboardUrl` renseignée : le port du bot derrière le proxy ne doit plus
-  // servir de point d'entrée en HTTP.
+
   config.dashboardUrl = 'https://exemple.test';
 
   try {
@@ -534,7 +496,6 @@ test('un accès direct en clair est renvoyé vers l\'URL publique HTTPS', async 
       assert.equal(response.status, 308);
       assert.equal(response.headers.get('location'), 'https://exemple.test/levels');
 
-      // `/healthz` reste joignable en clair : le déploiement y lit la révision.
       const health = await fetch(`${base}/healthz`, { redirect: 'manual' });
       assert.equal(health.status, 200);
       assert.equal((await health.json()).ok, true);
@@ -561,9 +522,7 @@ test('/healthz annonce la révision déployée', async () => {
   await withServer(async ({ base }) => {
     const payload = await (await fetch(`${base}/healthz`)).json();
     assert.equal(payload.ok, true);
-    // Lancé depuis un clone local, `.deploy-sha` n'existe pas : le champ vaut
-    // `null`, et la clé est toujours présente pour que le script de
-    // déploiement puisse la lire sans test de forme.
+
     assert.ok('sha' in payload);
     assert.ok(payload.sha === null || /^[0-9a-f]{7}$/.test(payload.sha), String(payload.sha));
   });
@@ -585,8 +544,7 @@ test('GET /api/logs caviarde les identifiants Discord', async () => {
   try {
     await withServer(async ({ base }) => {
       const text = await (await fetch(`${base}/api/logs`)).text();
-      // L'identifiant complet ne doit apparaître ni dans le JSON ni dans un
-      // champ annexe : la page publique est ouverte à tous.
+
       assert.ok(!text.includes('1578129366968303777'), text);
       assert.ok(!text.includes('1575213853204152524'), text);
 
@@ -605,7 +563,7 @@ test('POST /api/logs/clear exige un droit de propriétaire', async () => {
 
   try {
     await withServer(async ({ base }) => {
-      // Anonyme : 401. Le jeton du tableau de bord, lui, vaut écriture.
+
       const anonymous = await fetch(`${base}/api/logs/clear`, { method: 'POST' });
       assert.equal(anonymous.status, 401);
       assert.equal(fs.readFileSync(file, 'utf8'), original);
@@ -617,12 +575,10 @@ test('POST /api/logs/clear exige un droit de propriétaire', async () => {
       assert.equal(cleared.status, 200);
       assert.equal((await cleared.json()).cleared, true);
 
-      // La purge laisse une seule ligne : celle qui la raconte.
       const after = fs.readFileSync(file, 'utf8');
       assert.match(after, /Journaux vidés par/);
       assert.ok(!after.includes('Bot connecté'), after);
 
-      // Rien à vider : la route reste idempotente.
       const again = await fetch(`${base}/api/logs/clear`, {
         method: 'POST',
         headers: { Authorization: 'Bearer jeton-de-test' }
@@ -657,13 +613,12 @@ test('caviardage : un identifiant n\'est masqué qu\'à sa juste place', () => {
   const { redactIds } = require('../src/utils/logparse');
 
   assert.equal(redactIds('1575213853204152524'), '1575…2524');
-  // Un nombre plus court reste lisible : un niveau d'XP ou une durée n'est
-  // pas un identifiant.
+
   assert.equal(redactIds('60000 ms'), '60000 ms');
   assert.equal(redactIds('niveau 100'), 'niveau 100');
-  // Noyé dans une suite de chiffres plus longue, ce n'est pas un flocon.
+
   assert.equal(redactIds('1231575213853204152524'), '1231575213853204152524');
-  // Deux identifiants dans la même phrase.
+
   assert.equal(redactIds('a 111111111111111111 b 222222222222222222'), 'a 1111…1111 b 2222…2222');
 });
 

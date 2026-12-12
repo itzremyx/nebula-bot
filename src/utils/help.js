@@ -9,8 +9,6 @@ const config = require('../config');
 
 const CUSTOM_ID = 'help_category';
 
-// Catégories affichées dans le menu, dans l'ordre.
-// `blurb` sert de sous-titre dans l'embed de la catégorie.
 const CATEGORIES = [
   {
     key: 'general',
@@ -49,10 +47,8 @@ const CATEGORIES = [
   }
 ];
 
-// Catégorie curatée de chaque commande. Une commande absente de cette table
-// retombe sur la catégorie de son dossier (général ou modération).
 const COMMAND_CATEGORY = {
-  // Général
+
   help: 'general',
   info: 'general',
   ping: 'general',
@@ -60,23 +56,23 @@ const COMMAND_CATEGORY = {
   serverinfo: 'general',
   avatar: 'general',
   banner: 'general',
-  // Communauté
+
   suggest: 'community',
   'nebula-fact': 'community',
   astronomy: 'community',
-  // Progression
+
   rank: 'progression',
   leaderboard: 'progression',
   'xp-give': 'progression',
   'xp-reset': 'progression',
   'xp-set': 'progression',
-  // Minecraft
+
   link: 'minecraft',
   unlink: 'minecraft',
   whois: 'minecraft',
-  // Tickets
+
   'ticket-close': 'tickets',
-  // Modération
+
   warn: 'moderation',
   warns: 'moderation',
   clearwarns: 'moderation',
@@ -94,28 +90,20 @@ const COMMAND_CATEGORY = {
   'link-approve': 'moderation',
   'link-reject': 'moderation',
   'link-review': 'moderation',
-  // Configuration
+
   setup: 'config',
   'site-link': 'config'
 };
 
 const FALLBACK_KEY = 'general';
 
-/**
- * Catégorie d'une commande : table curatée, sinon dossier d'origine.
- */
 function categoryOf(command) {
   const name = command.data.name;
   if (COMMAND_CATEGORY[name]) return COMMAND_CATEGORY[name];
 
-  // `mod.category` est posé par le chargeur (src/index.js) d'après le dossier
   return command.category === 'moderation' ? 'moderation' : FALLBACK_KEY;
 }
 
-/**
- * Répartit les commandes chargées par catégorie.
- * Retourne un objet { [clé]: [{ name, description, staffOnly }] }.
- */
 function groupCommands(commands) {
   const groups = {};
 
@@ -137,9 +125,6 @@ function groupCommands(commands) {
   return groups;
 }
 
-/**
- * Catégories non vides, dans l'ordre déclaré.
- */
 function visibleCategories(groups) {
   return CATEGORIES.filter(cat => groups[cat.key]?.length);
 }
@@ -151,9 +136,6 @@ function authorOf(guild) {
   };
 }
 
-/**
- * Embed d'accueil : sommaire des catégories et invitation à ouvrir le menu.
- */
 function buildOverviewEmbed(guild, groups) {
   const categories = visibleCategories(groups);
   const total = categories.reduce((sum, cat) => sum + groups[cat.key].length, 0);
@@ -178,9 +160,6 @@ function buildOverviewEmbed(guild, groups) {
   });
 }
 
-/**
- * Embed détaillant une catégorie : chaque commande et sa description.
- */
 function buildCategoryEmbed(guild, category, entries) {
   return baseEmbed({
     color: THEME.accent,
@@ -199,9 +178,6 @@ function buildCategoryEmbed(guild, category, entries) {
   });
 }
 
-/**
- * Menu déroulant des catégories, avec la catégorie courante présélectionnée.
- */
 function buildHelpComponents(groups, selectedKey) {
   const categories = visibleCategories(groups);
   if (!categories.length) return [];
@@ -232,9 +208,6 @@ function buildHelpComponents(groups, selectedKey) {
   return [new ActionRowBuilder().addComponents(menu)];
 }
 
-/**
- * Construit la vue (embed + menu) de la catégorie demandée.
- */
 function buildHelpView(guild, commands, selectedKey) {
   const groups = groupCommands(commands);
   const categories = visibleCategories(groups);
@@ -249,7 +222,6 @@ function buildHelpView(guild, commands, selectedKey) {
     };
   }
 
-  // Sans clé (ou avec « overview »), on affiche le sommaire
   if (!selectedKey || selectedKey === 'overview') {
     return {
       embeds: [buildOverviewEmbed(guild, groups)],
@@ -266,10 +238,6 @@ function buildHelpView(guild, commands, selectedKey) {
   };
 }
 
-/**
- * Gère la sélection d'une catégorie dans le menu d'aide.
- * `overview: true` réaffiche le sommaire au lieu d'une catégorie.
- */
 async function handleHelpInteraction(interaction) {
   const value = interaction.values[0];
   const groups = groupCommands(interaction.client.commands);

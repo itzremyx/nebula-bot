@@ -35,8 +35,6 @@ module.exports = {
     const before = getXP(target.id, interaction.guildId);
     const result = addXP(target.id, interaction.guildId, amount);
 
-    // Journal et statistiques : une modification manuelle d'XP doit rester
-    // traçable, même des mois après (qui, quand, combien, d'où à où).
     recordXPAdjustment(interaction.guildId, {
       moderatorId: interaction.user.id,
       targetId: target.id,

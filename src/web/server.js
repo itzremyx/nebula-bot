@@ -1,24 +1,3 @@
-/**
- * Petit serveur HTTP du bot : sert le site de vérification (dossier `site/`)
- * et expose les routes de données du site.
- *
- *   GET  /api/logs      journaux d'exécution, au format attendu par la page
- *   GET  /api/levels    réglages XP effectifs
- *   POST /api/levels    enregistre les réglages (compte staff requis)
- *   GET  /api/modules   réglages des modules
- *   POST /api/modules   enregistre les modules (compte staff requis)
- *   POST /api/register  crée un compte à partir d'un code de /site-link
- *   POST /api/login     ouvre une session
- *   POST /api/logout    ferme la session
- *   GET  /api/session   compte connecté, serveurs et consentements
- *   POST /api/consent   accepte un document pour un serveur
- *   GET  /api/access    accès nominatifs d'un serveur (propriétaire seul)
- *   POST /api/access    accorde un accès lecture ou écriture (propriétaire seul)
- *   POST /api/access/remove  retire l'accès d'un compte (propriétaire seul)
- *
- * `node:http` uniquement : le bot n'a pas de dépendance supplémentaire à
- * installer, et une panne du site ne doit jamais empêcher Discord de tourner.
- */
 const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
@@ -55,7 +34,6 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8'
 };
 
-// Entrées autorisées à la racine du site : pas de liste de répertoire.
 const PAGES = {
   '/': 'index.html',
   '/index.html': 'index.html',
@@ -68,12 +46,10 @@ const PAGES = {
   '/compte': 'account.html'
 };
 
-// Client Discord, transmis par src/index.js. Sert à vérifier qu'un compte
-// connecté est bien membre du staff du serveur qu'il veut modifier.
 let defaultClient = null;
 
 const MAX_BODY_BYTES = 32 * 1024;
-// Une réponse de compte contient des données personnelles : jamais de cache.
+
 const NO_STORE = { 'Cache-Control': 'no-store' };
 const DEFAULT_PORT = 25718;
 
@@ -87,26 +63,11 @@ function envPort() {
   return Number.isInteger(configured) && configured > 0 && configured < 65536 ? configured : DEFAULT_PORT;
 }
 
-// En-têtes posés sur toute réponse, statiques comprises : sans eux un
-// navigateur devine le type d'un fichier et transmet l'URL de la page aux
-// sites tiers.
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer'
 };
 
-/*
- * Politique de sécurité du contenu.
- *
- * Les pages n'embarquent qu'un script inline (le script de la page) et
- * quelques fichiers du site : tout le reste est refusé. `frame-ancestors 'none'`
- * empêche une page tierce d'afficher le tableau de bord dans une iframe pour y
- * faire cliquer un staff connecté.
- *
- * Le hash du script inline est calculé sur le HTML réellement servi (après
- * `versionAssets`) : il change donc tout seul quand une page change, sans liste
- * à tenir à jour.
- */
 const CSP_DIRECTIVES = [
   "default-src 'self'",
   "img-src 'self' data:",
@@ -134,12 +95,6 @@ function contentSecurityPolicy(html = '') {
 
 const DEFAULT_CSP = contentSecurityPolicy();
 
-/**
- * Vrai si l'origine de la requête vient du site lui-même. Une origine absente
- * (curl, jeton de tableau de bord, requête serveur à serveur) est acceptée : le
- * cookie de session est `SameSite=Lax`, il ne part pas avec une requête
- * inter-site.
- */
 function originAllowed(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -149,7 +104,7 @@ function originAllowed(req) {
     const configured = String(config.dashboardUrl || '').trim();
     if (configured) allowed.add(new URL(configured).origin);
   } catch {
-    // `dashboardUrl` mal formée : on s'appuie sur l'en-tête `Host`.
+
   }
 
   const host = req.headers.host;
@@ -161,10 +116,6 @@ function originAllowed(req) {
   return allowed.has(String(origin));
 }
 
-/**
- * Origine publique du site, si elle est en HTTPS. Sert à renvoyer en clair
- * l'accès direct au port du bot vers le proxy.
- */
 function canonicalOrigin() {
   try {
     const url = new URL(String(config.dashboardUrl || '').trim());
@@ -193,10 +144,6 @@ function sendJson(res, status, payload, extra = {}) {
   send(res, status, JSON.stringify(payload), 'application/json; charset=utf-8', extra);
 }
 
-/**
- * Lit et décode le corps JSON d'une requête.
- * Forme : { ok: true, value } ou { ok: false, status, error }.
- */
 async function readJsonBody(req) {
   let body;
   try {
@@ -212,17 +159,10 @@ async function readJsonBody(req) {
   }
 }
 
-/**
- * Vrai si la requête porte le jeton de tableau de bord.
- */
 function hasDashboardToken(req) {
   return Boolean(config.dashboardToken) && tokenMatches(config.dashboardToken, bearer(req));
 }
 
-/**
- * Jeton attendu dans l'en-tête `Authorization: Bearer …` (ou `X-Dashboard-Token`).
- * Comparaison à temps constant : la longueur est masquée par un condensat.
- */
 function tokenMatches(expected, given) {
   if (!expected || !given) return false;
   const a = crypto.createHash('sha256').update(String(expected)).digest();
@@ -230,12 +170,6 @@ function tokenMatches(expected, given) {
   return crypto.timingSafeEqual(a, b);
 }
 
-/**
- * Vrai si le compte connecté est membre du staff du serveur visé :
- * propriétaire, permission « Gérer les salons » / administrateur, ou rôle
- * listé dans `config.staffRoleIds`. Sans client Discord (site seul), la
- * réponse est toujours fausse : seul le jeton peut alors écrire.
- */
 async function memberIsStaff(user, guildId, client) {
   if (!user || !guildId || !client) return false;
 
@@ -247,11 +181,7 @@ async function memberIsStaff(user, guildId, client) {
     const member = await guild.members.fetch(user.userId);
     return isStaffMember(member, member.permissions);
   } catch (error) {
-    // 10007 = « Unknown Member » : le compte n'est simplement pas sur ce
-    // serveur, cas normal pour un visiteur. Tout le reste (jeton invalide,
-    // Discord injoignable, réseau coupé) est un incident : sans trace, un
-    // refus d'accès serait indiscernable d'un « pas staff » et le site
-    // semblerait perdre les droits de tout le monde sans raison visible.
+
     if (error?.code === 10_007 || error?.status === 404) return false;
 
     logger.warn(`[site] Staff de ${guildId} invérifiable pour ${user.userId} : ${error?.message || error}`);
@@ -259,11 +189,6 @@ async function memberIsStaff(user, guildId, client) {
   }
 }
 
-/**
- * Niveau d'accès du compte connecté sur un serveur : 'none', 'read' ou
- * 'write'. Le jeton de tableau de bord vaut toujours écriture (scripts,
- * tests, opérateur).
- */
 async function guildAccess(req, guildId, client) {
   if (hasDashboardToken(req)) return 'write';
 
@@ -274,10 +199,6 @@ async function guildAccess(req, guildId, client) {
   return access.resolveLevel(user.userId, guildId, { staff });
 }
 
-/**
- * Écriture autorisée sur un serveur : jeton de tableau de bord, compte staff
- * du serveur, propriétaire du site ou accès `write` accordé nommément.
- */
 async function mayWriteGuild(req, guildId, client) {
   return access.canWrite(await guildAccess(req, guildId, client));
 }
@@ -310,9 +231,6 @@ function readBody(req) {
   });
 }
 
-/**
- * Chemin disque d'un fichier du site, ou null si hors périmètre.
- */
 function resolveStatic(pathname) {
   const page = PAGES[pathname];
   const rel = page || pathname.replace(/^\/+/, '');
@@ -321,8 +239,6 @@ function resolveStatic(pathname) {
   const target = path.resolve(SITE_DIR, rel);
   const base = path.resolve(SITE_DIR);
 
-  // path.resolve neutralise `..` : on vérifie malgré tout le préfixe, ce qui
-  // couvre les séparateurs Windows et les chemins absolus.
   if (target !== base && !target.startsWith(base + path.sep)) return null;
 
   const ext = path.extname(target).toLowerCase();
@@ -331,16 +247,6 @@ function resolveStatic(pathname) {
   return { file: target, type: TYPES[ext] };
 }
 
-/*
- * Version des feuilles de style et des scripts du site, ajoutée aux pages sous
- * forme de `?v=…`.
- *
- * Les pages sont servies en `no-cache`, mais le proxy devant le bot réécrit
- * l'en-tête des fichiers statiques : sur le domaine public, `style.css` arrive
- * avec `max-age=14400`, donc une page fraîche peut embarquer une feuille (ou un
- * dictionnaire de traduction) vieux de quatre heures. En changeant l'URL dès que
- * le contenu change, le cache ne peut plus servir l'ancien fichier.
- */
 const ASSETS = ['fonts.css', 'style.css', 'i18n.js', 'lang/en.js', 'lang/fr.js'];
 const ASSET_VERSIONS = new Map();
 
@@ -359,10 +265,6 @@ function assetVersion(name) {
   }
 }
 
-/**
- * Ajoute `?v=<contenu>` aux références locales d'une page (`href` comme `src`).
- * Un fichier absent est laissé tel quel : la page se dégrade seule.
- */
 function versionAssets(html) {
   return ASSETS.reduce((out, name) => {
     const version = assetVersion(name);
@@ -389,20 +291,13 @@ function serveStatic(req, res, pathname, search) {
     const body = html === null ? content : Buffer.from(html, 'utf8');
 
     const headers = { 'Cache-Control': 'no-cache', ...SECURITY_HEADERS };
-    // Une page embarque son script inline : la politique doit autoriser son
-    // hash, celui du HTML effectivement envoyé.
+
     if (html !== null) headers['Content-Security-Policy'] = contentSecurityPolicy(html);
     res.writeHead(200, { 'Content-Type': found.type, 'Content-Length': body.length, ...headers });
     res.end(req.method === 'HEAD' ? undefined : body);
   });
 }
 
-/**
- * Révision déployée, écrite par l'amorceur de déploiement (`.scout/deploy-index.js`)
- * dans `.deploy-sha` à la racine. Absent (site lancé depuis un clone local) :
- * `null`. Seuls les 7 premiers caractères sont exposés — assez pour comparer
- * avec `git rev-parse --short HEAD`, sans publier d'empreinte complète.
- */
 function deployedSha() {
   try {
     const sha = fs.readFileSync(path.join(ROOT, '.deploy-sha'), 'utf8').trim();
@@ -412,11 +307,6 @@ function deployedSha() {
   }
 }
 
-/**
- * Charge utile de `/healthz`. Public, donc sans détail sensible : juste de quoi
- * savoir si le bot vit et si sa base répond. `bot` dit si le client Discord est
- * connecté (pas seulement si un jeton est configuré).
- */
 function healthPayload(discord = null) {
   let database = false;
   try {
@@ -435,37 +325,21 @@ function healthPayload(discord = null) {
     sha: deployedSha()
   };
 
-  // Une base muette est un incident : le code HTTP le dit aux sondes, sans
-  // empêcher la lecture du détail.
   if (!database) payload.ok = false;
   return payload;
 }
 
 function logFile() {
-  // Même résolution que src/utils/logger.js : relatif à la racine du projet,
-  // absolu accepté tel quel.
+
   return path.resolve(ROOT, config.logDir || 'logs', 'bot.log');
 }
 
-/**
- * Vrai si la requête peut vider le journal : propriétaire du site (session
- * ouverte) ou jeton de tableau de bord, qui vaut déjà écriture partout.
- * Un accès `write` nominatif ne suffit pas : la suppression efface l'historique
- * de tout le monde, pas seulement les réglages d'un serveur.
- */
 function canClearLogs(req) {
   if (hasDashboardToken(req)) return true;
   const user = auth.currentUser(req);
   return Boolean(user && access.isWebOwner(user.userId));
 }
 
-/**
- * POST /api/logs/clear : vide le journal d'exécution.
- *
- * Le fichier est tronqué sur place plutôt que supprimé : `src/utils/logger.js`
- * l'ouvre en ajout à chaque écriture, un fichier recréé aussitôt ne poserait
- * pas de problème, mais la troncature évite de perdre les droits du fichier.
- */
 function handleClearLogs(req, res) {
   if (!canClearLogs(req)) {
     const user = auth.currentUser(req);
@@ -485,8 +359,6 @@ function handleClearLogs(req, res) {
     return sendJson(res, 500, { error: 'Journal illisible.' }, NO_STORE);
   }
 
-  // La purge elle-même est tracée : le journal repart d'une ligne qui dit qui
-  // l'a vidé, et à quel moment.
   const who = auth.currentUser(req)?.username || 'jeton de tableau de bord';
   logger.info(`[site] Journaux vidés par ${who}`);
 
@@ -506,11 +378,6 @@ function handleLogsApi(req, res, url) {
   }
 }
 
-/**
- * /logs-data.js : même contenu que le fichier généré par `npm run site:logs`,
- * mais calculé à la demande. La page « Journaux » le charge déjà comme un
- * script, il suffit donc de le servir ici pour obtenir des données vivantes.
- */
 function handleLogsScript(res, url) {
   const requested = Number(url.searchParams.get('limit'));
   const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, 5000) : 0;
@@ -533,8 +400,7 @@ async function handleGetLevels(req, res, url, client) {
     ...settings,
     access: level,
     canWrite: access.canWrite(level),
-    // `user` permet à la page d'annoncer sous quel compte elle écrit ; `null`
-    // quand l'écriture viendra d'un jeton ou qu'aucune session n'est ouverte.
+
     user: auth.currentUser(req)?.username ?? null,
     guildId: guildId || null
   });
@@ -560,11 +426,6 @@ async function handlePostLevels(req, res, url, client) {
   sendJson(res, 200, saved);
 }
 
-/**
- * Serveur visé par la requête : `?guild=` si c'est un serveur connu du bot,
- * sinon celui de src/config.js. Le site ne peut donc rien écrire sur un
- * serveur qu'il ne connaît pas.
- */
 function requestedGuild(url, fallback = null) {
   const wanted = url?.searchParams?.get('guild');
   if (!wanted) return fallback;
@@ -607,54 +468,17 @@ async function handlePostModules(req, res, url, client) {
   sendJson(res, 200, { ...saved, access: 'write', canWrite: true, guildId });
 }
 
-/*
- * Comptes du site.
- */
-
-// Limiteur de tentatives de connexion. Un mot de passe devinable ne doit pas
-// pouvoir être essayé en boucle : on compte les échecs par adresse IP *et* par
-// pseudo, sur une fenêtre glissante. Une fois le budget épuisé, même le bon
-// mot de passe est refusé — sans cela l'attaquant continuerait d'essayer
-// indéfiniment. La fenêtre est courte (15 min) pour que le compte ne reste pas
-// verrouillé longtemps.
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
-// Un pseudo verrouillé au bout de 5 échecs : c'est lui qu'on vise. L'IP a un
-// budget plus large (20) car plusieurs personnes peuvent la partager derrière
-// un NAT, et cinq fautes de frappe ne doivent pas bloquer un foyer entier.
+
 const LOGIN_MAX_FAILURES = 5;
 const LOGIN_MAX_IP_FAILURES = 20;
-// Plafond : au-delà, on purge les clés dont toutes les tentatives sont périmées
-// plutôt que de laisser la Map grossir avec des pseudos inventés.
+
 const LOGIN_MAX_KEYS = 5000;
 const LOGIN_ATTEMPTS = new Map();
 
-// Création de compte : un code de liaison vaut un scrypt, et c'est le seul
-// chemin anonyme qui en déclenche un. Le budget est large (un foyer derrière un
-// NAT peut créer plusieurs comptes) mais borné, sur une heure.
 const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 const REGISTER_MAX_PER_IP = 8;
 
-/**
- * Adresse à compter pour les budgets anonymes.
- *
- * Derrière un proxy, `socket.remoteAddress` est l'adresse du proxy : identique
- * pour tous les visiteurs, donc un seul budget pour la planète. Une seule
- * inscription ratée de trop bloquerait alors la création de comptes pour tout
- * le monde. `config.trustProxy` autorise la lecture des en-têtes qui portent
- * l'adresse réelle.
- *
- * Ordre de confiance décroissante :
- *   1. `CF-Connecting-IP`, posé et écrasé par Cloudflare : non falsifiable
- *      tant que le trafic passe par lui (l'accès direct au port est déjà
- *      renvoyé en 308, donc un client ne peut pas l'inventer) ;
- *   2. le **dernier** saut de `X-Forwarded-For` : chaque proxy ajoute
- *      l'adresse qu'il a vue, donc c'est le dernier ajout qui est le moins
- *      trompeur. Prendre le premier laisserait le client choisir sa clé ;
- *   3. l'adresse du socket, faute de mieux.
- *
- * Sans `trustProxy`, les en-têtes sont ignorés : en écoute directe, n'importe
- * qui pourrait les inventer pour s'offrir un budget neuf à chaque essai.
- */
 function clientIp(req) {
   if (config.trustProxy) {
     const cf = String(req?.headers?.['cf-connecting-ip'] ?? '').trim();
@@ -670,11 +494,6 @@ function clientIp(req) {
   return req?.socket?.remoteAddress || req?.connection?.remoteAddress || 'inconnue';
 }
 
-/**
- * Clé de comptage d'une tentative : une par IP, une par pseudo. Le pseudo est
- * normalisé (minuscules, espaces retirés) pour que « Bob » et « bob » ne
- * disposent pas de deux budgets.
- */
 function loginKeys(req, username) {
   const name = String(username ?? '').trim().toLowerCase();
   return [`ip:${clientIp(req)}`, name ? `user:${name}` : null].filter(Boolean);
@@ -685,27 +504,21 @@ function loginLimit(key) {
   return key.startsWith('ip:') ? LOGIN_MAX_IP_FAILURES : LOGIN_MAX_FAILURES;
 }
 
-/** Fenêtre de comptage associée à une clé. */
 function attemptWindow(key) {
   return key.startsWith('register:') ? REGISTER_WINDOW_MS : LOGIN_WINDOW_MS;
 }
 
-/** Clé du budget de création de compte : une par adresse IP. */
 function registerKeys(req) {
   return [`register:${clientIp(req)}`];
 }
 
-/**
- * Vrai si l'une des clés a épuisé son budget. Retourne aussi le délai (ms)
- * avant la prochaine tentative autorisée, pour l'en-tête `Retry-After`.
- */
 function loginBlocked(keys, at = Date.now()) {
   let worst = 0;
   for (const key of keys) {
     const window = attemptWindow(key);
     const stamps = (LOGIN_ATTEMPTS.get(key) ?? []).filter(t => at - t < window);
     if (stamps.length < loginLimit(key)) continue;
-    // La plus ancienne des tentatives retenues libère la place.
+
     const wait = window - (at - Math.min(...stamps));
     if (wait > worst) worst = wait;
   }
@@ -730,9 +543,6 @@ function clearLoginFailures(keys) {
   for (const key of keys) LOGIN_ATTEMPTS.delete(key);
 }
 
-/**
- * Vide les compteurs. Appelé par les tests, jamais par le bot.
- */
 function resetLoginAttempts() {
   LOGIN_ATTEMPTS.clear();
 }
@@ -756,8 +566,6 @@ function handleRegister(req, res) {
       secure: auth.isSecureRequest(req)
     });
 
-    // Route anonyme : chaque tentative ratée compte, y compris un code inventé.
-    // Un compte créé, lui, ne consomme rien.
     if (!result.ok) recordLoginFailure(keys);
 
     if (!result.ok) return sendJson(res, statusForAuthError(result.error), { error: result.error }, NO_STORE);
@@ -773,8 +581,6 @@ function handleLogin(req, res) {
   return withJson(req, res, async body => {
     const keys = loginKeys(req, body.username);
 
-    // Budget épuisé (IP ou pseudo) ? On répond avant même de hacher : inutile
-    // de payer un scrypt pour une tentative qu'on refuse.
     const retryInMs = loginBlocked(keys);
     if (retryInMs > 0) {
       return sendJson(res, 429, { error: 'too_many_attempts' }, {
@@ -789,8 +595,6 @@ function handleLogin(req, res) {
       secure: auth.isSecureRequest(req)
     });
 
-    // Même réponse pour un compte inconnu et un mot de passe faux : rien ne
-    // doit dire au visiteur si le pseudo existe.
     if (!result.ok) {
       recordLoginFailure(keys);
       return sendJson(res, 401, { error: result.error }, NO_STORE);
@@ -808,10 +612,6 @@ function handleLogout(req, res) {
   return sendJson(res, 200, { ok: true }, { ...NO_STORE, 'Set-Cookie': auth.closeSession(req) });
 }
 
-/**
- * État de la session : compte connecté, serveurs connus et consentements
- * document par document. `?guild=` choisit le serveur dont on lit les accords.
- */
 function handleSession(req, res, url, client = null) {
   const user = auth.currentUser(req);
   const guilds = db.getGuilds();
@@ -827,22 +627,12 @@ function handleSession(req, res, url, client = null) {
     guilds,
     guildId,
     consent: guildId ? consents.consentState(user.userId, guildId) : null,
-    // Niveau sur le serveur sélectionné, pour que la page sache quoi montrer
-    // avant même de charger les réglages. `owner` autorise la gestion des accès.
+
     access: level,
     canWrite: access.canWrite(level),
     owner: access.isWebOwner(user.userId)
   }, NO_STORE));
 }
-
-/*
- * Gestion des accès au tableau de bord.
- *
- * Réservée aux comptes listés dans `config.webOwnerIds` : accorder un accès
- * en écriture revient à donner le droit de modifier les réglages du serveur.
- * Le jeton de tableau de bord n'est pas accepté ici, pour qu'un jeton égaré ne
- * permette pas de se créer un accès permanent.
- */
 
 function requireOwner(req, res) {
   const user = auth.currentUser(req);
@@ -880,11 +670,8 @@ function handlePostAccess(req, res, url) {
     const userId = String(body.userId ?? '').trim();
     if (!access.isValidUserId(userId)) return sendJson(res, 400, { error: 'invalid_user' }, NO_STORE);
 
-    // Un propriétaire a déjà l'écriture partout : enregistrer une ligne le
-    // rendrait supprimable, alors qu'il suffit d'être dans config.webOwnerIds.
     if (access.isWebOwner(userId)) return sendJson(res, 400, { error: 'owner' }, NO_STORE);
 
-    // `null` retire l'accès, ce qui évite une route supplémentaire côté page.
     if (body.level === null || body.level === undefined) {
       const removed = db.removeWebAccess(guildId, userId);
       logger.info(`[site] Accès retiré (${userId}, ${guildId}) par ${user.username}`);
@@ -914,9 +701,6 @@ function handleConsent(req, res) {
   });
 }
 
-/**
- * Décode le corps JSON puis délègue. Réponse 400 si le JSON est invalide.
- */
 async function withJson(req, res, handler) {
   const parsed = await readJsonBody(req);
   if (!parsed.ok) return sendJson(res, parsed.status, { error: parsed.error }, NO_STORE);
@@ -939,9 +723,7 @@ const ACCOUNT_ROUTES = new Set([
 ]);
 
 function createHandler(client = null) {
-  // Le client Discord permet d'autoriser un compte connecté membre du staff
-  // du serveur visé. `startDashboard` le transmet ; les tests peuvent passer
-  // un faux client.
+
   const discord = client ?? defaultClient;
 
   async function dispatch(req, res) {
@@ -954,24 +736,16 @@ function createHandler(client = null) {
 
     const pathname = url.pathname;
 
-    // En-têtes valables pour toutes les réponses. Les pages remplacent la
-    // politique du contenu par une version qui autorise leur script inline.
     res.setHeader('Content-Security-Policy', DEFAULT_CSP);
     if (auth.isSecureTransport(req)) {
       res.setHeader('Strict-Transport-Security', 'max-age=15552000');
     }
 
-    // Accès direct en clair au port du bot : dès qu'une URL publique HTTPS est
-    // configurée, on y renvoie. `/healthz` reste joignable en HTTP pour que le
-    // script de déploiement puisse lire la révision servie.
     if (req.method !== 'CONNECT' && pathname !== '/healthz' && !auth.isSecureTransport(req)) {
       const canonical = canonicalOrigin();
       if (canonical) return redirect(res, canonical + pathname + url.search);
     }
 
-    // Une écriture venue d'une origine tierce est refusée : le navigateur n'en
-    // enverrait pas sans une page hostile, et le cookie de session ne doit pas
-    // servir de laissez-passer à un formulaire distant.
     if (req.method === 'POST' && !originAllowed(req)) {
       return sendJson(res, 403, { error: 'origin' }, NO_STORE);
     }
@@ -1008,8 +782,6 @@ function createHandler(client = null) {
       return sendJson(res, 405, { error: 'Méthode non autorisée.' });
     }
 
-    // Les routes de compte ont besoin d'un secret de signature : sans lui, les
-    // sessions ouvertes ne pourraient jamais être vérifiées.
     if (pathname.startsWith('/api/') && ACCOUNT_ROUTES.has(pathname) && !auth.accountsAvailable()) {
       return sendJson(res, 503, {
         error: 'Comptes désactivés : renseigne `dashboardToken` dans src/config.local.js.'
@@ -1045,15 +817,6 @@ function createHandler(client = null) {
     return serveStatic(req, res, pathname, url.search);
   }
 
-  /**
-   * Filet du routeur : une exception dans une route ne doit jamais remonter au
-   * processus. `src/utils/process.js` traite un `uncaughtException` comme fatal
-   * et arrête le bot — donc une base momentanément verrouillée pendant une
-   * requête couperait aussi Discord. On répond 500 et on garde la trace.
-   *
-   * Les en-têtes peuvent déjà être partis (réponse en cours d'écriture) : dans
-   * ce cas on ne peut plus rien annoncer au client, on coupe la connexion.
-   */
   return async function handler(req, res) {
     try {
       return await dispatch(req, res);
@@ -1070,14 +833,8 @@ function createHandler(client = null) {
   };
 }
 
-/**
- * Démarre le serveur. Ne lève jamais : en cas d'échec (port occupé, dossier
- * `site/` absent) le bot continue de fonctionner sans le site.
- */
 function startDashboard(client = null) {
-  // Le client Discord sert à vérifier qu'un compte connecté est bien staff du
-  // serveur qu'il modifie. Sans lui (site démarré seul), seule la session
-  // reste inutilisable en écriture : le jeton prend le relais.
+
   if (client) defaultClient = client;
 
   if (config.dashboardEnabled === false) {

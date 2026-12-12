@@ -1,12 +1,3 @@
-/**
- * Modules de réglage : un registre déclaratif, une entrée par valeur
- * modifiable, et trois opérations — lire, valider, enregistrer.
- *
- * Tout ce qui se règle sans redémarrer passe par ici, que ce soit depuis
- * `/setup` ou depuis la page « Modules » du site (qui écrit via l'API du bot).
- * Ajouter un réglage = ajouter une entrée dans `SETTINGS` : la page, l'API et
- * la validation suivent sans autre modification.
- */
 const config = require('../config');
 const database = require('./database');
 const { getLevelSettings, applyLevelSettings } = require('./levelSettings');
@@ -20,10 +11,6 @@ const GROUP_LABELS = {
   accueil: 'Salons et accueil'
 };
 
-/**
- * Entrée adossée à `guild_settings` : lecture et écriture typées, valeur
- * par défaut quand rien n'est enregistré.
- */
 function storedSetting({ storage = 'guild_settings', ...spec }) {
   const read = guildId => {
     const raw = storage === 'guild_features'
@@ -51,11 +38,6 @@ function storedSetting({ storage = 'guild_settings', ...spec }) {
   return { ...spec, storage, read, write };
 }
 
-/**
- * Le cooldown des messages vit dans `levelSettings` : cette entrée y délègue
- * pour que `src/events/leveling.js`, qui lit `config` directement, suive la
- * même valeur sans redémarrage.
- */
 const levelingCooldown = {
   key: 'leveling_cooldown_ms',
   group: 'progression',
@@ -153,20 +135,12 @@ const SETTINGS = [
 
 const BY_KEY = new Map(SETTINGS.map(entry => [entry.key, entry]));
 
-/**
- * Valeur effective d'un réglage pour un serveur, valeur par défaut comprise.
- * `null` si la clé n'existe pas : le registre fait foi, pas l'appelant.
- */
 function getModuleValue(guildId, key) {
   const entry = BY_KEY.get(key);
   if (!entry) return null;
   return entry.read(guildId);
 }
 
-/**
- * État lisible par le site : groupes → champs, avec leur valeur effective et
- * la valeur par défaut (pour que la page signale ce qui est personnalisé).
- */
 function getModuleState(guildId) {
   const groups = new Map();
 
@@ -200,10 +174,6 @@ function getModuleState(guildId) {
   };
 }
 
-/**
- * Convertit une valeur reçue du site en valeur canonique du registre.
- * Retourne { ok: true, value } ou { ok: false, error }.
- */
 function normalizeValue(entry, input) {
   if (entry.type === 'bool') {
     if (typeof input === 'boolean') return { ok: true, value: input };
@@ -221,7 +191,6 @@ function normalizeValue(entry, input) {
     return { ok: true, value };
   }
 
-  // Salon : identifiant Discord, ou chaîne vide pour revenir au défaut.
   const text = String(input ?? '').trim();
   if (text === '') return { ok: true, value: '' };
   if (!CHANNEL_ID.test(text)) return { ok: false, error: `${entry.label} : identifiant de salon invalide.` };
@@ -229,10 +198,6 @@ function normalizeValue(entry, input) {
   return { ok: true, value: text };
 }
 
-/**
- * Valide un lot de réglages. Les clés inconnues sont refusées plutôt
- * qu'ignorées : une faute de frappe ne doit pas passer pour un succès.
- */
 function validateModules(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { ok: false, error: 'Corps attendu : objet JSON de réglages.' };
@@ -256,9 +221,6 @@ function validateModules(input) {
   return { ok: true, patch };
 }
 
-/**
- * Enregistre un lot validé et retourne l'état relu depuis la base.
- */
 function applyModules(guildId, patch) {
   if (!guildId) throw new Error('Aucun serveur configuré : `guildId` est vide.');
 

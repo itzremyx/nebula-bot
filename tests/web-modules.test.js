@@ -1,5 +1,3 @@
-// API des modules : lecture de l'état, écriture protégée par jeton, validation.
-// Chaque cas monte le vrai serveur HTTP sur un port éphémère.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -65,7 +63,7 @@ test('GET /api/modules expose les groupes et leurs valeurs par défaut', async (
 
     const payload = await response.json();
     assert.strictEqual(payload.guildId, GUILD);
-    // Sans en-tête, la visite est anonyme : la page reste en lecture seule.
+
     assert.strictEqual(payload.canWrite, false);
     assert.strictEqual(payload.user, null);
 
@@ -147,7 +145,6 @@ test('POST /api/modules écrit le cooldown XP dans les réglages de niveaux', as
     const response = await post(base, { leveling_cooldown_ms: 120000 }, { Authorization: `Bearer ${TOKEN}` });
     assert.strictEqual(response.status, 200);
 
-    // Le registre délègue à levelSettings : les deux vues doivent concorder.
     assert.strictEqual(getLevelSettings(GUILD).cooldownMs, 120000);
   });
 });
@@ -155,9 +152,9 @@ test('POST /api/modules écrit le cooldown XP dans les réglages de niveaux', as
 test('POST /api/modules rejette les valeurs invalides', async () => {
   await withServer(async base => {
     const sent = [
-      { voice_min_members: 0 }, // sous le plancher
-      { voice_min_members: 11 }, // au-dessus du plafond
-      { voice_min_members: 2.5 }, // pas un entier
+      { voice_min_members: 0 },
+      { voice_min_members: 11 },
+      { voice_min_members: 2.5 },
       { suggestion_threshold: -1 },
       { welcome_channel_id: 'pas-un-salon' },
       { reglage_inconnu: 1 },

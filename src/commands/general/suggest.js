@@ -5,9 +5,6 @@ const { voteRow } = require('../../utils/suggestions');
 const { getModuleValue } = require('../../utils/modules');
 const config = require('../../config');
 
-/**
- * « 45 secondes », « 2 minutes » : une durée lisible plutôt qu'un nombre de ms.
- */
 function formatDelay(ms) {
   const seconds = Math.ceil(ms / 1000);
   if (seconds < 60) return `${seconds} secondes`;
@@ -39,8 +36,6 @@ module.exports = {
       });
     }
 
-    // Le cooldown se règle par serveur (page Modules). Il porte sur le membre,
-    // pas sur le salon : envoyer trois idées d'affilée n'aide personne.
     const cooldownMs = getModuleValue(interaction.guildId, 'suggest_cooldown_ms');
     const cooldown = takeCommandCooldown(interaction.user.id, interaction.guildId, 'suggest', cooldownMs);
     if (!cooldown.allowed) {
@@ -82,8 +77,6 @@ module.exports = {
 
       const msg = await channel.send({ embeds: [embed] });
 
-      // Les customId portent l'ID du message, connu seulement après l'envoi.
-      // Accepter / Refuser reste réservé au staff ; les votes sont ouverts à tous.
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId(`suggest_approve_${msg.id}`)
@@ -121,4 +114,3 @@ module.exports = {
     }
   }
 };
-

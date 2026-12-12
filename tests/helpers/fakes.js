@@ -1,5 +1,3 @@
-// Faux objets Discord (Collection, pas Map : `.find()` / `.last()` crashent
-// avec une Map — cf. pièges connus du projet).
 const { Collection } = require('discord.js');
 
 function fakeUser(id, tag = `${id}#0001`) {
@@ -8,8 +6,7 @@ function fakeUser(id, tag = `${id}#0001`) {
     tag,
     bot: false,
     username: tag.split('#')[0],
-    // Indispensable : sans `toString`, les embeds contiennent l'objet au lieu
-    // d'une mention.
+
     toString: () => `<@${id}>`,
     createdTimestamp: Date.now() - 86_400_000,
     displayAvatarURL: () => 'https://example.com/avatar.png'

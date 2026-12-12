@@ -1,4 +1,3 @@
-// /rank : affichage du niveau, de la barre de progression et de l'XP restant.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -26,7 +25,6 @@ function makeInteraction(options = {}) {
   });
 }
 
-/** Description de l'embed renvoyé par la commande. */
 function descriptionOf(interaction) {
   return interaction.replies[0].embeds[0].data.description;
 }
@@ -49,12 +47,11 @@ test('/rank décrit un membre sans XP au niveau 1', async () => {
   assert.strictEqual(interaction.replies.length, 1);
   assert.strictEqual(fieldOf(interaction, 'Niveau').value, '`1`');
 
-  // Le titre de palier le plus bas s'applique dès le niveau 1.
   assert.match(descriptionOf(interaction), /Poussière d'étoile/);
 });
 
 test('/rank affiche la barre de progression et l\'XP restant', async () => {
-  // 2025 XP = palier du niveau 10 : la barre doit être vide, sans reste.
+
   db.setXP(AUTHOR, GUILD_ID, xpForLevel(10));
   const interaction = makeInteraction();
   await rank.execute(interaction);
@@ -74,7 +71,6 @@ test('/rank remplit la barre à mi-parcours', async () => {
   const interaction = makeInteraction();
   await rank.execute(interaction);
 
-  // 7 blocs sur 14 : la proportion se lit dans la chaîne.
   assert.match(descriptionOf(interaction), /`▰{7}▱{7}`/);
 });
 

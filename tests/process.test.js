@@ -1,13 +1,9 @@
-// Handlers de robustesse du process : promesse rejetée, exception, SIGINT.
 const test = require('node:test');
 const assert = require('node:assert');
 
 const { bootstrapConfig } = require('./helpers/bootstrap');
 bootstrapConfig();
 
-// Les handlers sont invoqués directement (via process.listeners) plutôt
-// qu'émis : `process.emit('uncaughtException')` remonte aussi au runner de
-// tests, qui le traite comme un échec.
 const { installProcessHandlers, SIGNALS } = require('../src/utils/process');
 
 const logger = require('../src/utils/logger');

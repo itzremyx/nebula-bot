@@ -1,4 +1,3 @@
-// Utilitaires Minecraft : UUID hors-ligne, formatage, mode du serveur.
 const test = require('node:test');
 const assert = require('node:assert');
 
@@ -13,9 +12,6 @@ const {
   skinUrl
 } = require('../src/utils/minecraft');
 
-// Valeur de référence connue : MD5('OfflinePlayer:Notch') avec les bits de
-// version 3 et de variante RFC 4122 forcés. C'est l'UUID qu'attribue un
-// serveur cracké, et celui qu'on retrouve sur les sites de skins hors-ligne.
 const NOTCH_OFFLINE_UUID = 'b50ad385-829d-3141-a216-7e7d7539ba7f';
 
 test('offlineUuid reproduit l\'UUID hors-ligne de référence', () => {
@@ -23,14 +19,12 @@ test('offlineUuid reproduit l\'UUID hors-ligne de référence', () => {
 });
 
 test('offlineUuid suit la casse du pseudo, comme un serveur Minecraft', () => {
-  // MD5('OfflinePlayer:Notch') et MD5('OfflinePlayer:notch') diffèrent :
-  // normaliser ici produirait un UUID que le serveur ne reconnaîtrait pas.
+
   assert.notStrictEqual(offlineUuid('notch'), offlineUuid('Notch'));
 });
 
 test('offlineUuid positionne la version 3 et la variante RFC 4122', () => {
-  // Le 13e caractère (index 14, après le premier tiret) code la version,
-  // le 17e (index 19) la variante.
+
   const uuid = offlineUuid('Steve');
   assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-3[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
 });
@@ -70,8 +64,7 @@ test('le mode par défaut du projet est cracked', () => {
 });
 
 test('skinUrl est nulle sans identité prouvée', () => {
-  // En cracké, l'UUID hors-ligne ne correspond à aucun skin : Crafatar
-  // renverrait une image cassée.
+
   assert.strictEqual(skinUrl(NOTCH_OFFLINE_UUID, false), null);
   assert.strictEqual(skinUrl(null, true), null);
   assert.match(skinUrl(NOTCH_OFFLINE_UUID, true), /avatars\/b50ad385-829d-3141-a216-7e7d7539ba7f/);

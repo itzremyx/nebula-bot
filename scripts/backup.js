@@ -1,18 +1,9 @@
-// Sauvegarde de la base SQLite : `npm run backup`.
-//
-// `VACUUM INTO` produit un fichier unique et cohérent même quand le bot tourne
-// (il lit sous transaction, sans bloquer les écritures plus longtemps qu'un
-// checkpoint). Copier le fichier à la main marcherait aussi, mais laisserait
-// de côté le journal et donnerait une base tronquée si une écriture tombe au
-// mauvais moment.
 const fs = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
 const config = require('../src/config');
 
-// Assez pour revenir en arrière sur les dernières semaines sans remplir le
-// disque : chaque fichier pèse la taille de la base.
 const KEEP = Number(process.env.NEBULA_BACKUP_KEEP || 10);
 
 const ROOT = path.join(__dirname, '..');
@@ -28,7 +19,6 @@ function stamp(date = new Date()) {
   ].join('-') + '-' + [pad(date.getHours()), pad(date.getMinutes()), pad(date.getSeconds())].join('');
 }
 
-/** Fichiers de sauvegarde, du plus ancien au plus récent. */
 function existing() {
   if (!fs.existsSync(backupDir)) return [];
   return fs.readdirSync(backupDir)
@@ -37,7 +27,6 @@ function existing() {
     .map(name => path.join(backupDir, name));
 }
 
-/** Premier nom libre pour cet horodatage (deux sauvegardes dans la même seconde). */
 function targetFor(base) {
   let candidate = path.join(backupDir, `nebula-${base}.sqlite`);
   for (let n = 2; fs.existsSync(candidate); n++) {
@@ -46,15 +35,6 @@ function targetFor(base) {
   return candidate;
 }
 
-/**
- * Vérifie qu'une copie est réellement exploitable.
- *
- * Une taille plausible ne prouve rien : une base tronquée ou corrompue passe
- * `statSync`. `PRAGMA integrity_check` lit les pages et l'arbre B, ce qui
- * attrape une copie partielle. Le contrôle se fait sur le fichier produit,
- * pas sur l'original, et avant la rotation — une sauvegarde douteuse ne doit
- * surtout pas chasser la précédente, qui est peut-être la dernière bonne.
- */
 function verify(target) {
   const copy = new DatabaseSync(target);
   try {
@@ -79,7 +59,6 @@ function backup() {
   fs.mkdirSync(backupDir, { recursive: true });
   const target = targetFor(stamp());
 
-  // La cible ne doit pas exister : `VACUUM INTO` refuse d'écraser un fichier.
   const db = new DatabaseSync(dbPath);
   try {
     db.exec(`VACUUM INTO '${target.replace(/'/g, "''")}'`);
@@ -92,13 +71,11 @@ function backup() {
   try {
     verify(target);
   } catch (error) {
-    // Le fichier douteux ne doit pas rester dans le dossier : il passerait
-    // pour une sauvegarde valable au prochain démarrage.
+
     fs.rmSync(target, { force: true });
     throw new Error(`${path.relative(ROOT, target)} rejetée (${error.message})`);
   }
 
-  // Rotation : on ne garde que les dernières sauvegardes.
   const files = existing();
   for (const old of files.slice(0, Math.max(0, files.length - KEEP))) {
     fs.rmSync(old, { force: true });

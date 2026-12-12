@@ -15,7 +15,6 @@ module.exports = {
   async execute(interaction) {
     const target = interaction.options.getUser('membre');
 
-    // Retirer la liaison d'un autre membre est une action staff
     if (target && !interaction.memberPermissions?.has('ManageGuild')) {
       return interaction.reply({
         embeds: [baseEmbed({

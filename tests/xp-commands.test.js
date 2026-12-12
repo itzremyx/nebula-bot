@@ -1,4 +1,3 @@
-// Commandes staff de gestion de l'XP : /xp-give, /xp-reset, /xp-set.
 const test = require('node:test');
 const assert = require('node:assert');
 

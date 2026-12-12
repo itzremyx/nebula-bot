@@ -96,9 +96,6 @@ function buildSetupStatusEmbed(guild) {
   });
 }
 
-/**
- * Petit embed d'aide affiché avant un sélecteur (salon, rôle...).
- */
 function selectorEmbed(title, description) {
   return baseEmbed({
     color: THEME.accent,
@@ -107,14 +104,6 @@ function selectorEmbed(title, description) {
   });
 }
 
-/**
- * Signale une erreur de handler sans jamais lever à son tour.
- *
- * `src/index.js` branche cet événement sans filet et `src/utils/process.js`
- * traite une exception non gérée comme fatale : une erreur remontée d'ici
- * arrêterait tout le bot. La réponse elle-même peut échouer (interaction
- * expirée, salon supprimé), d'où le second `try`.
- */
 async function reportError(interaction, error) {
   const label = interaction.customId || interaction.commandName || interaction.type;
   logger.error(`Interaction ${label} : ${error?.stack || error?.message || error}`);
@@ -135,8 +124,7 @@ async function reportError(interaction, error) {
 module.exports = {
   name: 'interactionCreate',
   async execute(interaction) {
-    // Filet unique : aucun handler (menu, bouton, commande) ne doit pouvoir
-    // remonter jusqu'au processus, où l'erreur serait fatale.
+
     try {
       await dispatch(interaction);
     } catch (error) {
@@ -146,7 +134,7 @@ module.exports = {
 };
 
 async function dispatch(interaction) {
-  // --- Commandes slash ---
+
   if (interaction.isChatInputCommand()) {
     const command = interaction.client.commands.get(interaction.commandName);
     if (!command) return;
@@ -167,7 +155,6 @@ async function dispatch(interaction) {
     return;
   }
 
-  // --- Menus déroulants (string select) ---
   if (interaction.isStringSelectMenu()) {
     if (interaction.customId === 'roles_toggle_select') {
       await handleRolesInteraction(interaction);
@@ -318,7 +305,6 @@ async function dispatch(interaction) {
     return;
   }
 
-  // --- Sélection de rôle (role select) ---
   if (interaction.isRoleSelectMenu()) {
     if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
 
@@ -353,7 +339,6 @@ async function dispatch(interaction) {
     return;
   }
 
-  // --- Sélection de salon (channel select) ---
   if (interaction.isChannelSelectMenu()) {
     if (!interaction.memberPermissions?.has('Administrator')) return noPermission(interaction);
 
@@ -400,7 +385,6 @@ async function dispatch(interaction) {
     return;
   }
 
-  // --- Boutons (ticket et suggestions) ---
   if (interaction.isButton()) {
     if (interaction.customId.startsWith('roles_toggle')) {
       await handleRolesInteraction(interaction);
@@ -411,8 +395,6 @@ async function dispatch(interaction) {
       await createTicketChannel(interaction.guild, interaction.user, category, interaction);
     }
 
-    // Vote d'un membre : traité avant la branche staff, qui capte tout
-    // `suggest_` et exigerait ManageMessages.
     if (interaction.customId.startsWith('suggest_vote_')) {
       const match = interaction.customId.match(/^suggest_vote_(up|down)_(\d+)$/);
       if (!match) return;
@@ -429,7 +411,6 @@ async function dispatch(interaction) {
         logger.warn(`[suggest] Vote non rafraîchi : ${err.message}`);
       }
 
-      // Une suggestion qui atteint son seuil prévient le staff, une seule fois.
       try {
         await announceThreshold(interaction.channel, messageId, votes);
       } catch (err) {
@@ -484,8 +465,6 @@ async function dispatch(interaction) {
           { name: `Statut`, value: `\`${status.label}\` · par ${interaction.user}`, inline: true }
         );
 
-        // La décision fige la suggestion : les boutons staff disparaissent,
-        // les votes restent lisibles mais ne bougent plus.
         const finalVotes = getSuggestionVotes(messageId);
         await msg.edit({ embeds: [embed], components: [voteRow(messageId, finalVotes, { disabled: true })] });
         updateSuggestionStatus(messageId, action === 'approve' ? 'approved' : 'rejected');

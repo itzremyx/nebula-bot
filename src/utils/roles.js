@@ -11,9 +11,6 @@ const { getGuildFeature, setGuildFeature } = require('./database');
 const MAX_BUTTONS = 25;
 const CUSTOM_ID = 'roles_toggle';
 
-/**
- * Construit l'embed du panel de rôles.
- */
 function buildRolesEmbed(guild, roles) {
   return baseEmbed({
     color: THEME.accent,
@@ -42,10 +39,6 @@ function buildRolesEmbed(guild, roles) {
   });
 }
 
-/**
- * Construit les composants du panel de rôles.
- * Au-delà de 25 rôles, on bascule sur un menu déroulant.
- */
 function buildRolesComponents(roles) {
   if (roles.length <= MAX_BUTTONS) {
     const rows = [];
@@ -81,10 +74,6 @@ function buildRolesComponents(roles) {
   return [new ActionRowBuilder().addComponents(select)];
 }
 
-/**
- * Publie (ou met à jour) le panel de rôles dans un salon.
- * Retourne l'ID du message publié.
- */
 async function publishRolesPanel(channel, guild, roles) {
   const embed = buildRolesEmbed(guild, roles);
   const components = buildRolesComponents(roles);
@@ -96,7 +85,7 @@ async function publishRolesPanel(channel, guild, roles) {
       await existing.edit({ embeds: [embed], components });
       return existing.id;
     } catch {
-      // Message supprimé : on en republie un neuf
+
     }
   }
 
@@ -105,21 +94,12 @@ async function publishRolesPanel(channel, guild, roles) {
   return message.id;
 }
 
-/**
- * Résout les IDs d'auto-rôles d'un serveur en objets Role existants.
- */
 function resolveAutoRoles(guild, roleIds) {
   return roleIds
     .map(id => guild.roles.cache.get(id))
     .filter(Boolean);
 }
 
-/**
- * Applique les auto-rôles à un membre qui vient d'arriver.
- * Appelé depuis `guildMemberAdd` : sans ça, les rôles configurés via
- * `/setup` ne sont donnés qu'au clic sur le panel, jamais à l'arrivée.
- * Retourne la liste des rôles effectivement ajoutés.
- */
 async function applyAutoRoles(member) {
   const { getAutoRoles } = require('./database');
 
@@ -132,7 +112,7 @@ async function applyAutoRoles(member) {
   const granted = [];
   for (const role of resolveAutoRoles(member.guild, allowed)) {
     if (member.roles.cache.has(role.id)) continue;
-    // Ne jamais tenter d'ajouter un rôle au-dessus (ou égal à) celui du bot
+
     if (me.roles.highest.position <= role.position) continue;
 
     const ok = await member.roles.add(role).then(() => true).catch(() => false);
@@ -142,9 +122,6 @@ async function applyAutoRoles(member) {
   return granted;
 }
 
-/**
- * Gère un clic sur un bouton du panel de rôles, ou une sélection multiple.
- */
 async function handleRolesInteraction(interaction) {
   const config = require('../config');
   const { getAutoRoles } = require('./database');
@@ -160,7 +137,6 @@ async function handleRolesInteraction(interaction) {
     });
   }
 
-  // Menu déroulant (plus de 25 rôles)
   if (interaction.isStringSelectMenu()) {
     const wanted = interaction.values.filter(id => allowed.includes(id));
     const member = interaction.member;
@@ -186,7 +162,6 @@ async function handleRolesInteraction(interaction) {
     return replyRolesResult(interaction, added, removed);
   }
 
-  // Bouton : bascule un rôle unique
   const roleId = interaction.customId.split(':')[1];
   if (!allowed.includes(roleId)) {
     return interaction.reply({
@@ -238,9 +213,6 @@ async function handleRolesInteraction(interaction) {
   return replyRolesResult(interaction, has ? [] : [role.name], has ? [role.name] : []);
 }
 
-/**
- * Réponse éphémère listant les rôles ajoutés/retirés.
- */
 function replyRolesResult(interaction, added, removed) {
   const config = require('../config');
 

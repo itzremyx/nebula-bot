@@ -1,5 +1,3 @@
-// Rotation des journaux : sans plafond, `logs/bot.log` grossissait sans fin sur
-// le disque du serveur (une ligne par commande, pour toujours).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -32,8 +30,7 @@ test('un journal sous le plafond n\'est pas archivé', () => {
 });
 
 test('un journal au-delà du plafond est archivé puis réécrit', () => {
-  // 5 Mo de remplissage : au-delà du plafond, la rotation bascule le fichier en
-  // `.1` et repart d'un fichier neuf.
+
   fs.writeFileSync(BOT_LOG, 'x'.repeat(5 * 1024 * 1024 + 1), 'utf8');
   logger.info('après rotation');
 
@@ -51,8 +48,6 @@ test('une seule archive est conservée', () => {
     logger.warn(`tour ${i}`);
   }
 
-  // Deux fichiers par journal au maximum : le courant et un archivé. Sans cela
-  // les archives rempliraient le disque à la place du journal.
   const files = fs.readdirSync(DIR).filter(name => name.startsWith('bot.log'));
   assert.deepStrictEqual(files.sort(), ['bot.log', 'bot.log.1']);
 });

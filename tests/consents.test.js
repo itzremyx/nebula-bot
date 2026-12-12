@@ -1,4 +1,3 @@
-// Consentements aux documents légaux : serveur par serveur, versionnés.
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
@@ -117,14 +116,12 @@ test('les accords sont cloisonnés par serveur', () => {
   assert.strictEqual(other.complete, false);
   assert.ok(other.documents.every(document => document.accepted === false));
 
-  // Le premier serveur reste complet.
   assert.strictEqual(consents.consentState(USER, GUILD).complete, true);
 });
 
 test('une version périmée ne vaut plus accord', () => {
   consents.acceptDocument(USER, GUILD, 'terms');
 
-  // Le texte change : la version enregistrée n'est plus la version courante.
   db.db.prepare(`UPDATE consents SET version = '0.9' WHERE user_id = ? AND guild_id = ? AND document = ?`)
     .run(USER, GUILD, 'terms');
 
@@ -170,7 +167,6 @@ test('POST /api/consent enregistre l\'accord du compte connecté', async () => {
     assert.strictEqual(consent.complete, false);
     assert.strictEqual(consent.documents.find(document => document.key === 'terms').accepted, true);
 
-    // Relu par la session : l'accord a bien été persisté pour ce serveur.
     const session = await (await fetch(`${base}/api/session?guild=${GUILD}`, { headers: { Cookie: cookie } })).json();
     assert.strictEqual(session.consent.documents.find(document => document.key === 'terms').accepted, true);
   });

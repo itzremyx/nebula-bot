@@ -1,9 +1,3 @@
-/* Nebula — feuille unique pour le site public.
-   Palette reprise de src/config.js : ardoise, une seule lanterne bleue.
-   Tout est sur une grille de 4px. */
-
-/* ---------------------------------------------------------------- base */
-
 :root {
   --bg: #0b0d14;
   --surface: #11141c;
@@ -21,8 +15,6 @@
   --warn: #d0a35e;
   --err: #d97673;
 
-  /* Accents des modules : une teinte par groupe, même clarté que la lanterne
-     (contraste >= 7:1 sur chaque surface) pour distinguer les blocs d'un œil. */
   --accent-sky: #7cbdf2;
   --accent-mint: #6ccfa5;
   --accent-amber: #e0b25f;
@@ -84,9 +76,7 @@ kbd,
 }
 
 code {
-  /* 0.88em tombe à 10,6 px dans un contexte déjà réduit (légendes, cellules) :
-     le plancher garde le code lisible. Le plafond ramène le corps à 13 px, comme
-     les champs de saisie : sans lui, 0,88 × 15 px donnait 13,2 px. */
+
   font-size: clamp(12px, 0.88em, 13px);
   color: var(--text);
   background: var(--surface-2);
@@ -107,15 +97,11 @@ kbd {
   border-radius: 4px;
 }
 
-/* --------------------------------------------------------------- shell */
-
 .shell {
   display: grid;
   grid-template-columns: var(--nav-w) minmax(0, 1fr);
   min-height: 100vh;
 }
-
-/* ------------------------------------------------------------ side nav */
 
 .nav {
   position: sticky;
@@ -125,8 +111,7 @@ kbd {
   padding: 24px 16px;
   border-right: 1px solid var(--hairline);
   background: var(--bg);
-  /* Une lueur bleue tombe du haut du menu : la colonne se lit comme la source
-     de la couleur de la page. Repli rgba d'abord, color-mix ensuite. */
+
   background-image: linear-gradient(180deg, rgba(124, 189, 242, 0.07), transparent 320px);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-sky), transparent 93%), transparent 320px);
   display: flex;
@@ -209,7 +194,6 @@ kbd {
   box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
-/* Le trait coloré double le fond : la page courante se repère sans la couleur. */
 .nav__link[aria-current='page']::before {
   content: '';
   position: absolute;
@@ -260,7 +244,6 @@ kbd {
   word-break: break-word;
 }
 
-/* Langue : deux boutons courts plutôt qu'un menu déroulant. */
 .lang {
   display: inline-flex;
   gap: 2px;
@@ -295,8 +278,6 @@ kbd {
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
 }
 
-/* ------------------------------------------------------------- content */
-
 .main {
   min-width: 0;
   padding: 40px 32px 96px;
@@ -316,13 +297,11 @@ kbd {
   margin-bottom: 32px;
   padding: 20px 0 24px;
   border-bottom: 1px solid var(--hairline);
-  /* Voile bleu vers le bas : l'en-tête se détache du fond sans image. */
+
   background-image: linear-gradient(180deg, rgba(124, 189, 242, 0.07), transparent 70%);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--accent-sky), transparent 93%), transparent 70%);
 }
 
-/* La règle d'ouverture : le bleu de la lanterne glisse vers le lilas puis
-   s'efface. Elle décore, elle n'informe pas : la page reste lisible sans elle. */
 .page-head::before {
   content: '';
   position: absolute;
@@ -366,8 +345,6 @@ h1 {
   letter-spacing: -0.01em;
 }
 
-/* Un filet de couleur devant les titres de section : le rythme de la page
-   se voit d'un coup d'œil, sans dépendre de la seule couleur du texte. */
 h2:not([class]) {
   display: flex;
   align-items: center;
@@ -429,8 +406,6 @@ li::marker {
   color: var(--text-3);
 }
 
-/* --------------------------------------------------------- en bref */
-
 .brief {
   list-style: none;
   margin: 0 0 24px;
@@ -455,8 +430,6 @@ li::marker {
   font-family: var(--mono);
 }
 
-/* -------------------------------------------------------------- cards */
-
 .grid {
   display: grid;
   gap: 12px;
@@ -466,8 +439,6 @@ li::marker {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-/* Les cartes de chiffres reçoivent le bleu du haut : un bloc coloré isole les
-   valeurs du reste du texte, qui reste sur la surface neutre. */
 .grid--3 .card {
   background-image: linear-gradient(180deg, rgba(127, 168, 221, 0.08), transparent 120px);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--lantern), transparent 92%), transparent 120px);
@@ -515,14 +486,10 @@ li::marker {
   color: var(--text-3);
 }
 
-/* Les chiffres du dossier portent la lanterne : la couleur donne du relief à
-   des valeurs qui n'ont pas d'état (ni succès ni erreur). */
 .stat__value--accent {
   color: var(--lantern);
 }
 
-/* Les deux tonalités servent des valeurs mesurées : une erreur comptée ou
-   aucune. Jamais seules, le chiffre porte l'information. */
 .stat__value--ok {
   color: var(--ok);
 }
@@ -530,8 +497,6 @@ li::marker {
 .stat__value--err {
   color: var(--err);
 }
-
-/* ------------------------------------------------------------- tables */
 
 .table-wrap {
   border: 1px solid var(--hairline);
@@ -562,8 +527,7 @@ th {
   color: var(--text-3);
   padding: 10px 16px;
   background: var(--surface-2);
-  /* Filet de lanterne sous les en-têtes : la grille du tableau se repère d'un
-     coup d'œil. La teinte du fond reste faible pour garder 4,5:1 sur --text-3. */
+
   background-image: linear-gradient(180deg, rgba(127, 168, 221, 0.05), transparent);
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--lantern), transparent 95%), transparent);
   border-bottom: 1px solid rgba(127, 168, 221, 0.28);
@@ -601,8 +565,6 @@ td code {
   white-space: nowrap;
 }
 
-/* ------------------------------------------------------------- badges */
-
 .tag {
   display: inline-flex;
   align-items: center;
@@ -616,8 +578,6 @@ td code {
   white-space: nowrap;
 }
 
-/* Chaque étiquette teinte son propre fond : le contour seul se perdait dans
-   les cellules. Le mot écrit reste la seule information ; la couleur la double. */
 .tag--ok {
   color: var(--ok);
   border-color: rgba(111, 174, 139, 0.32);
@@ -647,8 +607,6 @@ td code {
   flex: none;
 }
 
-/* -------------------------------------------------------------- notes */
-
 .note {
   display: flex;
   gap: 12px;
@@ -657,7 +615,7 @@ td code {
   border-left: 2px solid var(--warn);
   border-radius: var(--r-card);
   background: var(--surface);
-  /* Le filet ambre se prolonge en lavis qui s'éteint vers la droite. */
+
   background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.10), transparent 280px);
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 90%), transparent 280px);
   margin: 16px 0 24px;
@@ -680,8 +638,6 @@ td code {
   margin-bottom: 4px;
 }
 
-/* -------------------------------------------------------------- code */
-
 pre {
   margin: 0 0 16px;
   padding: 16px;
@@ -702,8 +658,6 @@ pre code {
   color: inherit;
   font-size: inherit;
 }
-
-/* ----------------------------------------------------------- controls */
 
 .field {
   display: flex;
@@ -823,7 +777,7 @@ input[type='search']::placeholder {
 }
 
 .btn:hover {
-  /* Repli pour les navigateurs sans color-mix() : même teinte, calculée ici. */
+
   background: #92b5e2;
   border-color: #92b5e2;
   background: color-mix(in srgb, var(--lantern), white 15%);
@@ -889,8 +843,6 @@ input[type='search']::placeholder {
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--hairline-strong);
 }
-
-/* --------------------------------------------------------------- logs */
 
 .logs-bar {
   display: flex;
@@ -974,8 +926,6 @@ input[type='search']::placeholder {
   color: var(--err);
 }
 
-/* Un lavis sur toute la ligne : l'erreur se repère en parcourant la liste.
-   Le mot ERROR dans la colonne de niveau reste la marque de référence. */
 .log-row[data-level='WARN'] {
   background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.07), transparent 240px);
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 93%), transparent 240px);
@@ -986,8 +936,6 @@ input[type='search']::placeholder {
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--err), transparent 91%), transparent 240px);
 }
 
-/* Le survol monte d'un cran sans franchir la limite : au-delà de 10 % d'ambre
-   (12 % de rouge), --text-3 tombe sous 4,5:1 sur le lavis. */
 .log-row[data-level='WARN']:hover {
   background-image: linear-gradient(90deg, rgba(208, 163, 94, 0.10), transparent 240px);
   background-image: linear-gradient(90deg, color-mix(in srgb, var(--warn), transparent 90%), transparent 240px);
@@ -1004,8 +952,6 @@ input[type='search']::placeholder {
   color: var(--text-3);
   font-size: 13px;
 }
-
-/* ------------------------------------------------------------- levels */
 
 .levels {
   display: grid;
@@ -1089,8 +1035,6 @@ input[type='search']::placeholder {
   margin: 12px 0 0;
 }
 
-/* ------------------------------------------------------------ modules */
-
 .module-groups {
   display: flex;
   flex-direction: column;
@@ -1098,13 +1042,9 @@ input[type='search']::placeholder {
   margin-top: 12px;
 }
 
-/* Un filet coloré par groupe : la couleur seule ne suffit pas à identifier un
-   bloc, le titre reste lisible sans elle. */
 .module-group {
   --accent: var(--lantern);
-  /* Le fond teinté dérive de l'accent du groupe : une seule valeur à changer
-     par teinte, et le fond ne peut plus diverger du filet. Le repli garde le
-     bloc lisible si color-mix() n'est pas reconnu. */
+
   --accent-soft: rgba(127, 168, 221, 0.09);
   --accent-soft: color-mix(in srgb, var(--accent), transparent 91%);
   border-left: 3px solid var(--accent);
@@ -1147,8 +1087,6 @@ input[type='search']::placeholder {
   color: var(--accent);
 }
 
-/* Case à cocher et curseur reprennent la teinte du groupe : la couleur reste
-   un repère, jamais la seule information. */
 .module-group .module-field__control input[type='checkbox'] {
   accent-color: var(--accent);
 }
@@ -1200,8 +1138,7 @@ input[type='search']::placeholder {
 .module-field__control input[type='checkbox'] {
   width: 16px;
   height: 16px;
-  /* Sans taille explicite, la case hérite du « medium » du navigateur
-     (13,33 px) : une valeur hors grille pour un élément qui n'a pas de texte. */
+
   font-size: 13px;
   margin: 0;
   accent-color: var(--lantern);
@@ -1214,8 +1151,6 @@ input[type='search']::placeholder {
   color: var(--text-3);
   white-space: nowrap;
 }
-
-/* -------------------------------------------------------------- account */
 
 .consent-list {
   list-style: none;
@@ -1307,8 +1242,6 @@ input[type='search']::placeholder {
   font-size: 12px;
 }
 
-/* -------------------------------------------------------------- links */
-
 .link-rows {
   display: flex;
   flex-direction: column;
@@ -1333,8 +1266,6 @@ input[type='search']::placeholder {
   border-bottom: 0;
 }
 
-/* Une flèche en lanterne dès l'état normal : la liste se lit comme un sommaire
-   cliquable sans avoir à survoler chaque ligne. */
 .link-row__arrow {
   flex: none;
   color: var(--lantern);
@@ -1370,8 +1301,6 @@ input[type='search']::placeholder {
   opacity: 1;
 }
 
-/* ---------------------------------------------------------- responsive */
-
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -1395,7 +1324,6 @@ input[type='search']::placeholder {
     display: none;
   }
 
-  /* Le contact reste visible : c'est la seule adresse du dossier. */
   .nav__foot {
     display: block;
     margin: 0;
