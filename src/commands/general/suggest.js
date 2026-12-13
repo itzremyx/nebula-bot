@@ -3,6 +3,7 @@ const { baseEmbed, THEME } = require('../../utils/embeds');
 const { createSuggestion, getGuildFeature, takeCommandCooldown } = require('../../utils/database');
 const { voteRow } = require('../../utils/suggestions');
 const { getModuleValue } = require('../../utils/modules');
+const logger = require('../../utils/logger');
 const config = require('../../config');
 
 function formatDelay(ms) {
@@ -106,7 +107,7 @@ module.exports = {
         ephemeral: true
       });
     } catch (err) {
-      console.error('[suggest] Erreur :', err.message);
+      logger.error(`[suggest] Erreur : ${err.message}`);
       await interaction.reply({
         embeds: [baseEmbed({ color: config.errorColor, title: `❌ Impossible d'envoyer la suggestion.` })],
         ephemeral: true

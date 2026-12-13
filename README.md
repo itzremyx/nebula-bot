@@ -178,7 +178,7 @@ rendre un compte reconnaissable, et la même personne se suit d'une ligne à l'a
    | `warningColor` | `0xa8823c` | Ambre éteint : avertissement |
    | `logDir` | `logs` | Journaux (`bot.log`, `moderation.log`), relatifs à la racine |
    | `dbPath` | `data/nebula.sqlite` | Base SQLite |
-   | `backupDir` | `data/backups` | Copies écrites par `npm run backup` |
+   | `backupDir` | `data/backups` | Copies écrites par `npm run backup` et toutes les 6 h en service |
    | `levelingCooldownMs` | `60000` | Anti-spam XP : un gain par minute et par membre |
    | `dashboardEnabled` | `true` | Sert le dossier `site/` en HTTP |
    | `dashboardPort` | `25718` | Port d'écoute (`SERVER_PORT`, puis `PORT`, sinon celui-ci) |
@@ -227,6 +227,7 @@ Environment=NODE_ENV=production
 ```bash
 npm run lint          # contrôle syntaxique de tous les fichiers .js
 npm test
+npm run test:coverage # même suite avec un plancher de couverture (CI)
 ```
 
 La suite couvre le chargement des commandes, les permissions par défaut, la liaison

@@ -31,7 +31,7 @@ jobs:
         run: npm run lint
 
       - name: Tests du bot
-        run: npm test
+        run: npm run test:coverage
 
       - name: Tests du site
         run: npm run test:site

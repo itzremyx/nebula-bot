@@ -3,7 +3,14 @@ const fs = require('fs');
 const path = require('path');
 const config = require('./config');
 const logger = require('./utils/logger');
+const { validateConfig } = require('./utils/configCheck');
 const { installProcessHandlers } = require('./utils/process');
+
+const problems = validateConfig(config);
+if (problems.length) {
+  for (const problem of problems) logger.error(`[FATAL] ${problem}`);
+  process.exit(1);
+}
 
 const client = new Client({
   intents: [
@@ -62,6 +69,18 @@ try {
   logger.error(`Réglages XP non rechargés : ${err.message}`);
 }
 
+const { backup } = require('../scripts/backup');
+
+const BACKUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+setInterval(() => {
+  try {
+    const { target, bytes } = backup();
+    logger.info(`Sauvegarde automatique : ${path.basename(target)} (${(bytes / 1024).toFixed(0)} Ko)`);
+  } catch (error) {
+    logger.warn(`Sauvegarde automatique impossible : ${error.message}`);
+  }
+}, BACKUP_INTERVAL_MS).unref();
+
 try {
 
   require('./web/server').startDashboard(client);
@@ -72,11 +91,6 @@ try {
 if (!config.token) {
   logger.error('[FATAL] Le token du bot est manquant dans src/config.js — site seul, Discord indisponible.');
   return;
-}
-
-if (!config.guildId) {
-  logger.error('[FATAL] Le GUILD_ID est manquant dans src/config.js');
-  process.exit(1);
 }
 
 client.login(config.token).catch(err => {

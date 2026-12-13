@@ -162,9 +162,17 @@ function testIndex() {
       /<link rel="icon" href="favicon\.svg" type="image\/svg\+xml">/.test(pageHtml));
     check(`${page} : menu étiqueté et traduit`,
       /<nav class="nav" aria-label="Main navigation" data-i18n-attr="aria-label:nav\.label">/.test(pageHtml));
+    check(`${page} : lien canonique`,
+      /<link rel="canonical" href="https:\/\/nebulapanel\.enzonic\.dev\//.test(pageHtml));
+    check(`${page} : aperçu Open Graph`,
+      /<meta property="og:title" content="[^"]+">/.test(pageHtml)
+        && /<meta property="og:url" content="https:\/\/nebulapanel\.enzonic\.dev\//.test(pageHtml));
   }
 
   check('favicon dessiné', fs.existsSync(path.join(ROOT, 'site', 'favicon.svg')));
+  check('robots.txt publié', fs.existsSync(path.join(ROOT, 'site', 'robots.txt')));
+  check('sitemap publié et valide',
+    /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">[\s\S]*<\/urlset>/.test(readSite('sitemap.xml')));
 
   testColorFallbacks(css);
 }
